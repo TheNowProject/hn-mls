@@ -75,7 +75,7 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
     const channels = getComputedStyle(element).backgroundColor.match(/[\d.]+/gu)?.map(Number) ?? []
     return channels.length === 4 ? channels[3] : 1
   })
-  expect(blockerAlpha).toBeLessThanOrEqual(0.3)
+  expect(blockerAlpha).toBe(0)
 
   await currentTarget(page).hover()
   await expect(guide).toBeVisible()

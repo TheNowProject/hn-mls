@@ -77,7 +77,6 @@ button {
 .spotlight-blocker {
   position: fixed;
   z-index: 1000;
-  background: rgba(7, 17, 29, 0.28);
   pointer-events: auto;
 }
 
