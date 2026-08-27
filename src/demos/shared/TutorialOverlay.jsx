@@ -97,7 +97,6 @@ export function TutorialOverlay({
   const [pointerActive, setPointerActive] = useState(false)
   const [focusActive, setFocusActive] = useState(false)
   const [guideDismissed, setGuideDismissed] = useState(false)
-  const [pinnedTarget, setPinnedTarget] = useState(null)
   const pointerExitTimerRef = useRef(null)
   const updatePointerActive = useCallback((active) => {
     window.clearTimeout(pointerExitTimerRef.current)
@@ -114,10 +113,7 @@ export function TutorialOverlay({
     setFocusActive(active)
   }, [])
   const rect = useTargetRect(stepConfig.target, updatePointerActive, updateFocusActive)
-  const guidePinned = pinnedTarget === stepConfig.target
-  const guideVisible = !guideDismissed && (
-    pointerActive || focusActive || guidePinned
-  )
+  const guideVisible = !guideDismissed && (pointerActive || focusActive)
 
   useEffect(() => {
     const dismissGuide = (event) => {
@@ -126,7 +122,6 @@ export function TutorialOverlay({
       setPointerActive(false)
       setFocusActive(false)
       setGuideDismissed(true)
-      setPinnedTarget(null)
     }
 
     window.addEventListener('keydown', dismissGuide)
@@ -219,21 +214,6 @@ export function TutorialOverlay({
             </select>
           </label>
           <span>{step} / {chapter.steps.length}</span>
-          <button
-            type="button"
-            className="tutorial-help"
-            data-tutorial-help
-            aria-controls="tutorial-guide"
-            aria-expanded={guideVisible}
-            onClick={() => {
-              setGuideDismissed(false)
-              setPinnedTarget((current) => (
-                current === stepConfig.target ? null : stepConfig.target
-              ))
-            }}
-          >
-            {guidePinned ? 'Ẩn guide' : guideVisible ? 'Giữ guide' : 'Xem guide'}
-          </button>
         </div>
         <div className="tutorial-progress" aria-hidden="true">
           <i style={{ width: `${(step / chapter.steps.length) * 100}%` }} />

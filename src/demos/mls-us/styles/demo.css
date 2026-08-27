@@ -149,16 +149,6 @@ button {
   font-weight: 600;
 }
 
-.tutorial-help {
-  padding: 4px 8px;
-  border: 1px solid #d2a64c;
-  border-radius: 6px;
-  color: #75500a;
-  background: #fff8e8;
-  font-size: 11px;
-  font-weight: 700;
-}
-
 .tutorial-progress {
   height: 3px;
   margin: 8px 0 7px;

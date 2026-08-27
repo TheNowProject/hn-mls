@@ -99,12 +99,7 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
   await expect(guide).toBeHidden()
   await page.locator('[data-chapter-select]').focus()
 
-  await page.locator('[data-tutorial-help]').click()
-  await expect(guide).toBeVisible()
-  await page.locator('[data-tutorial-help]').click()
-  await expect(guide).toBeHidden()
-
-  await page.locator('[data-tutorial-help]').click()
+  await expect(page.locator('[data-tutorial-help]')).toHaveCount(0)
   await currentTarget(page).click()
   await expectPosition(page, 'listing', 2)
   await expect(guide).toBeHidden()
