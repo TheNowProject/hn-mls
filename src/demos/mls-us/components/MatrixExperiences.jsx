@@ -213,7 +213,7 @@ function DashboardStep({ onTarget }) {
   return (
     <MatrixShell activeNav="MY MATRIX">
       <div className="mx-page-heading">
-        <div>
+        <div data-tutorial-annotation="listing-dashboard-scope">
           <p className="mx-eyebrow">MY MATRIX</p>
           <h1>My Listings</h1>
         </div>
@@ -241,7 +241,10 @@ function DashboardStep({ onTarget }) {
           </div>
 
           <div className="mx-table-scroll">
-            <table className="mx-data-table mx-my-listings">
+            <table
+              className="mx-data-table mx-my-listings"
+              data-tutorial-annotation="listing-dashboard-inventory"
+            >
               <thead>
                 <tr>
                   <th aria-label="Select" />
@@ -286,7 +289,10 @@ function DashboardStep({ onTarget }) {
           </ActionBar>
         </div>
 
-        <aside className="mx-dashboard-side">
+        <aside
+          className="mx-dashboard-side"
+          data-tutorial-annotation="listing-dashboard-watch"
+        >
           <Panel title="News & Alerts" icon="◉">
             <p>There are no active news postings.</p>
           </Panel>
@@ -306,13 +312,22 @@ function TaxResolveStep({ onTarget }) {
     <MatrixShell activeNav="MY MATRIX">
       <div className="mx-content-narrow">
         <Panel title="Add a New Property" icon="✚" className="mx-add-property-panel">
-          <div className="mx-source-tabs" role="tablist" aria-label="Property source">
+          <div
+            className="mx-source-tabs"
+            role="tablist"
+            aria-label="Property source"
+            data-tutorial-annotation="listing-tax-source"
+          >
             <InertButton role="tab" className="mx-source-tab">Fill from Existing Listing</InertButton>
             <InertButton role="tab" aria-selected="true" className="mx-source-tab is-active">Fill From Realist Tax</InertButton>
             <InertButton role="tab" className="mx-source-tab">Start with a blank Property</InertButton>
           </div>
 
-          <div className="mx-property-type-strip" aria-label="Selected Property type">
+          <div
+            className="mx-property-type-strip"
+            aria-label="Selected Property type"
+            data-tutorial-annotation="listing-property-type"
+          >
             <span>Property Type</span>
             <strong>Residential</strong>
             <i aria-hidden="true">✓ selected</i>
@@ -329,7 +344,7 @@ function TaxResolveStep({ onTarget }) {
             <small>Enter exact values only</small>
           </div>
 
-          <div className="mx-tax-grid">
+          <div className="mx-tax-grid" data-tutorial-annotation="listing-tax-criteria">
             <InertSelect label="County" value="Tarrant" required />
             <Field label="Tax ID" value="" />
             <Field label="Street Number" value="1842" required />
@@ -340,7 +355,7 @@ function TaxResolveStep({ onTarget }) {
             <Field label="Owner First Name" value="" />
           </div>
 
-          <div className="mx-tax-match">
+          <div className="mx-tax-match" data-tutorial-annotation="listing-tax-candidate">
             <span className="mx-tax-house" aria-hidden="true">⌂</span>
             <div>
               <strong>Ready to resolve from Tarrant County records</strong>
@@ -369,7 +384,12 @@ function ListingFormStep({ onTarget }) {
   return (
     <MatrixShell activeNav="MY MATRIX" compact>
       <Panel title="Residential" icon="✚" className="mx-listing-form-panel">
-        <div className="mx-step-tabs" role="tablist" aria-label="Residential listing sections">
+        <div
+          className="mx-step-tabs"
+          role="tablist"
+          aria-label="Residential listing sections"
+          data-tutorial-annotation="listing-form-sections"
+        >
           {LISTING_TABS.map((tab, index) => (
             <InertButton
               key={tab}
@@ -388,7 +408,7 @@ function ListingFormStep({ onTarget }) {
         </div>
 
         <div className="mx-form-columns">
-          <section>
+          <section data-tutorial-annotation="listing-form-property">
             <h3>Property</h3>
             <InertSelect label="Property Sub Type" value="Single Family Residence" required />
             <InertSelect label="Property Attached YN" value="No" required />
@@ -398,7 +418,7 @@ function ListingFormStep({ onTarget }) {
             <Field label="City" value="Arlington" required />
           </section>
 
-          <section>
+          <section data-tutorial-annotation="listing-form-agreement">
             <h3>Listing Agreement</h3>
             <InertSelect label="Listing Agreement Type" value="Exclusive Right To Sell" required />
             <InertSelect label="Transaction Type" value="For Sale" required />
@@ -429,7 +449,7 @@ function ListingFormStep({ onTarget }) {
           </section>
         </div>
 
-        <div className="mx-completion-strip">
+        <div className="mx-completion-strip" data-tutorial-annotation="listing-form-readiness">
           <span><b>Property source:</b> Realist Tax · Tarrant County</span>
           <span><b>Required fields:</b> 24 of 24 complete</span>
           <span><b>Next:</b> Capture seller signature</span>
@@ -477,7 +497,7 @@ function RemineStep({ onTarget }) {
 
         <main className="rm-main">
           <div className="rm-crumbs">Documents / Listing agreements / <b>{PROPERTY.address}</b></div>
-          <div className="rm-page-head">
+          <div className="rm-page-head" data-tutorial-annotation="listing-sign-status">
             <div>
               <span className="rm-kicker">EXCLUSIVE RIGHT TO SELL</span>
               <h1>{PROPERTY.address}</h1>
@@ -487,7 +507,10 @@ function RemineStep({ onTarget }) {
           </div>
 
           <div className="rm-workspace-grid">
-            <section className="rm-document-card">
+            <section
+              className="rm-document-card"
+              data-tutorial-annotation="listing-sign-document"
+            >
               <div className="rm-document-toolbar">
                 <span>1 / 4</span>
                 <div>
@@ -517,12 +540,12 @@ function RemineStep({ onTarget }) {
                 <span>Document name</span>
                 <InertInput value="Copper Finch — Listing Agreement" />
               </label>
-              <div className="rm-recipient">
+              <div className="rm-recipient" data-tutorial-annotation="listing-sign-seller">
                 <span className="rm-recipient-number">1</span>
                 <div><strong>{SELLER_FIXTURE.name}</strong><span>Seller · {SELLER_FIXTURE.email}</span></div>
                 <span className="rm-role-pill">Needs to sign</span>
               </div>
-              <div className="rm-recipient">
+              <div className="rm-recipient" data-tutorial-annotation="listing-sign-agent">
                 <span className="rm-recipient-number">2</span>
                 <div><strong>{PROPERTY.agent}</strong><span>Listing agent · {AGENT_FIXTURE.email}</span></div>
                 <span className="rm-role-pill rm-role-pill--copy">Receives a copy</span>
@@ -569,7 +592,10 @@ function ValidationStep({ onTarget }) {
 
         <div className="mx-validation-grid">
           <section className="mx-status-information">
-            <div className="mx-form-section-title">
+            <div
+              className="mx-form-section-title"
+              data-tutorial-annotation="listing-active-status"
+            >
               <strong>Status Information</strong>
               <span>MLS Number: {PROPERTY.mls}</span>
             </div>
@@ -580,7 +606,10 @@ function ValidationStep({ onTarget }) {
                 authorized Matrix users. Property data, listing terms, photos and representation
                 documents have been reviewed.
               </p>
-              <div className="mx-final-property">
+              <div
+                className="mx-final-property"
+                data-tutorial-annotation="listing-active-summary"
+              >
                 <img src={PHOTO_PATHS[0]} alt={`Front exterior of ${PROPERTY.address}`} />
                 <div>
                   <strong>{PROPERTY.address}</strong>
@@ -598,13 +627,16 @@ function ValidationStep({ onTarget }) {
             <span className="mx-success-kicker">VALIDATION SUCCESSFUL</span>
             <h2>Ready to publish</h2>
             <p>All 42 Matrix input rules have passed.</p>
-            <ul>
+            <ul data-tutorial-annotation="listing-active-validation">
               <li><span>✓</span> Property identity resolved</li>
               <li><span>✓</span> Required listing fields complete</li>
               <li><span>✓</span> Listing agreement signed</li>
               <li><span>✓</span> Photos and public remarks added</li>
             </ul>
-            <div className="mx-validation-agent">
+            <div
+              className="mx-validation-agent"
+              data-tutorial-annotation="listing-active-agent"
+            >
               <span>Listing agent</span>
               <strong>{PROPERTY.agent}</strong>
               <small>{PROPERTY.brokerage}</small>
@@ -650,7 +682,7 @@ function SearchHistoryStep({ onTarget }) {
   return (
     <MatrixShell activeNav="SEARCH">
       <div className="mx-search-page">
-        <div className="mx-search-title-row">
+        <div className="mx-search-title-row" data-tutorial-annotation="history-search-scope">
           <div>
             <p className="mx-eyebrow">RESIDENTIAL QUICK SEARCH</p>
             <h1>Find a property</h1>
@@ -662,7 +694,7 @@ function SearchHistoryStep({ onTarget }) {
           <section className="mx-search-card">
             <h2>Location</h2>
             <p>Search by an exact address or MLS number.</p>
-            <div className="mx-search-fields">
+            <div className="mx-search-fields" data-tutorial-annotation="history-search-address">
               <Field label="Street Number" value="1842" required />
               <Field label="Street Name" value="Copper Finch" required />
               <InertSelect label="Street Type" value="Court" />
@@ -670,7 +702,7 @@ function SearchHistoryStep({ onTarget }) {
               <Field label="Zip Code" value="76005" />
               <Field label="MLS Number" value="" />
             </div>
-            <div className="mx-criteria-line">
+            <div className="mx-criteria-line" data-tutorial-annotation="history-search-filters">
               <span>Property Type</span>
               <b>Residential</b>
               <span>Status</span>
@@ -688,7 +720,7 @@ function SearchHistoryStep({ onTarget }) {
             </ActionBar>
           </section>
 
-          <aside className="mx-search-guide">
+          <aside className="mx-search-guide" data-tutorial-annotation="history-search-saved">
             <span className="mx-guide-icon" aria-hidden="true">⌖</span>
             <h2>Search residential listings</h2>
             <p>Use the exact street number and street name to see every Listing associated with the Property.</p>
@@ -713,12 +745,12 @@ function SearchResultsStep({ onTarget }) {
     <MatrixShell activeNav="SEARCH">
       <div className="mx-results-page">
         <InertButton className="mx-try-search">★ Try Our New Search</InertButton>
-        <div className="mx-view-tabs">
+        <div className="mx-view-tabs" data-tutorial-annotation="history-results-view">
           <InertButton>☷ Criteria</InertButton>
           <InertButton>▧ Map</InertButton>
           <InertButton className="is-active">▦ Results</InertButton>
         </div>
-        <div className="mx-results-toolbar">
+        <div className="mx-results-toolbar" data-tutorial-annotation="history-results-count">
           <span>Previous</span><span>Next</span><b>1–4 of 4</b><span>Checked 0</span><span className="mx-link">All</span><span>· None · Page</span>
           <span className="mx-toolbar-spacer" />
           <span>Display</span><b className="mx-fake-select">Agent Single Line⌄</b><span>at</span><b className="mx-small-select">25⌄</b><span>per page</span>
@@ -726,7 +758,7 @@ function SearchResultsStep({ onTarget }) {
 
         <div className="mx-table-scroll">
           <table className="mx-data-table mx-results-table">
-            <thead>
+            <thead data-tutorial-annotation="history-results-columns">
               <tr>
                 <th aria-label="Select" />
                 <th>#</th>
@@ -753,7 +785,14 @@ function SearchResultsStep({ onTarget }) {
                   <td><span className="mx-link">{row.mls}</span></td>
                   <td>RESI</td>
                   <td>Single Family</td>
-                  <td><span className={cx('mx-status', row.status === 'Active' ? 'mx-status--active' : '')}>{row.status}</span></td>
+                  <td>
+                    <span
+                      className={cx('mx-status', row.status === 'Active' ? 'mx-status--active' : '')}
+                      data-tutorial-annotation={index === 0 ? "history-results-active" : undefined}
+                    >
+                      {row.status}
+                    </span>
+                  </td>
                   <td>
                     {index === 0 ? (
                       <TargetButton
@@ -796,7 +835,9 @@ function ListingDetailStep({ onTarget }) {
           <span className="mx-toolbar-spacer" />
           <span>Display</span><b className="mx-fake-select">Agent Full⌄</b><span>at</span><b className="mx-small-select">1⌄</b><span>per page</span>
         </div>
-        <h1><span className="mx-checkbox" /> {PROPERTY.address}, Arlington, Texas 76005</h1>
+        <h1 data-tutorial-annotation="history-detail-property">
+          <span className="mx-checkbox" /> {PROPERTY.address}, Arlington, Texas 76005
+        </h1>
         <div className="mx-detail-tabs" role="tablist" aria-label="Listing detail sections">
           {['Listing', 'Tax', 'Photos', 'History', 'Parcel Map', 'Flood Map', 'Foreclosure', 'Supplements'].map((item) => (
             item === 'History' ? (
@@ -810,14 +851,22 @@ function ListingDetailStep({ onTarget }) {
                 {item}
               </TargetButton>
             ) : (
-              <InertButton key={item} role="tab" className={cx('mx-detail-tab', item === 'Photos' && 'is-active')}>
+              <InertButton
+                key={item}
+                role="tab"
+                className={cx('mx-detail-tab', item === 'Photos' && 'is-active')}
+                data-tutorial-annotation={item === 'Photos' ? "history-detail-photos-tab" : undefined}
+              >
                 {item}
               </InertButton>
             )
           ))}
         </div>
 
-        <div className="mx-listing-summary-strip">
+        <div
+          className="mx-listing-summary-strip"
+          data-tutorial-annotation="history-detail-listing"
+        >
           <span><b>MLS#:</b> {PROPERTY.mls}</span>
           <span className="mx-status mx-status--active">Active</span>
           <span><b>Property Type:</b> Residential</span>
@@ -825,7 +874,11 @@ function ListingDetailStep({ onTarget }) {
           <span><b>LP:</b> {PROPERTY.price}</span>
         </div>
 
-        <div className="mx-photo-gallery" aria-label="Property photos">
+        <div
+          className="mx-photo-gallery"
+          aria-label="Property photos"
+          data-tutorial-annotation="history-detail-gallery"
+        >
           {PHOTO_PATHS.map((src, index) => (
             <figure key={src}>
               <img src={src} alt={`${PROPERTY.address}, view ${index + 1}`} />
@@ -856,13 +909,17 @@ function MatrixHistoryStep({ onTarget }) {
               role="tab"
               aria-selected={item === 'History' ? 'true' : undefined}
               className={cx('mx-detail-tab', item === 'History' && 'is-active')}
+              data-tutorial-annotation={item === 'History' ? "history-matrix-tab" : undefined}
             >
               {item}
             </InertButton>
           ))}
         </div>
 
-        <div className="mx-listing-summary-strip">
+        <div
+          className="mx-listing-summary-strip"
+          data-tutorial-annotation="history-matrix-current"
+        >
           <span><b>MLS#:</b> {PROPERTY.mls}</span>
           <span className="mx-status mx-status--active">Active</span>
           <span><b>Property Type:</b> Residential</span>
@@ -871,7 +928,10 @@ function MatrixHistoryStep({ onTarget }) {
         </div>
 
         <div className="mx-history-layout">
-          <section className="mx-history-card">
+          <section
+            className="mx-history-card"
+            data-tutorial-annotation="history-matrix-records"
+          >
             <div className="mx-history-heading">
               <div><span>Listing history</span><strong>Four MLS records for this Property</strong></div>
               <small>Most recent first</small>
@@ -893,7 +953,7 @@ function MatrixHistoryStep({ onTarget }) {
             <div className="mx-public-record-brand"><span>R</span><div><strong>Realist</strong><small>Tax &amp; Public Records</small></div></div>
             <h2>Continue with public records</h2>
             <p>Open the linked Property record to review recorded transfers, mortgages, and foreclosure notices.</p>
-            <dl>
+            <dl data-tutorial-annotation="history-public-preview">
               <div><dt>Parcel ID</dt><dd>{PROPERTY.parcelId}</dd></div>
               <div><dt>Last market sale</dt><dd>$452,000 · Apr 18, 2023</dd></div>
               <div><dt>Mortgage records</dt><dd>2</dd></div>

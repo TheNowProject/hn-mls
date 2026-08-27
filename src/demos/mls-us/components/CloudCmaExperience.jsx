@@ -73,11 +73,15 @@ function CloudCmaLogo() {
   );
 }
 
-function CloudCmaHeader() {
+function CloudCmaHeader({ annotationKey }) {
   return (
     <header className="cma-header">
       <CloudCmaLogo />
-      <nav className="cma-header__nav" aria-label="Cloud CMA navigation">
+      <nav
+        className="cma-header__nav"
+        aria-label="Cloud CMA navigation"
+        data-tutorial-annotation={annotationKey}
+      >
         {[
           "Home",
           "CMA",
@@ -104,11 +108,15 @@ function CloudCmaHeader() {
   );
 }
 
-function WizardProgress({ active }) {
+function WizardProgress({ active, annotationKey }) {
   const stages = ["Criteria", "Listings", "Customize", "Publish"];
 
   return (
-    <ol className="cma-wizard" aria-label="CMA report progress">
+    <ol
+      className="cma-wizard"
+      aria-label="CMA report progress"
+      data-tutorial-annotation={annotationKey}
+    >
       {stages.map((stage, index) => {
         const stageNumber = index + 1;
         const isCurrent = stageNumber === active;
@@ -144,9 +152,18 @@ function ReportThumbnail() {
   );
 }
 
-function RecentReportCard({ name, address, views = 0, featured = false }) {
+function RecentReportCard({
+  name,
+  address,
+  views = 0,
+  featured = false,
+  annotationKey,
+}) {
   return (
-    <article className={`cma-report-card ${featured ? "is-featured" : ""}`}>
+    <article
+      className={`cma-report-card ${featured ? "is-featured" : ""}`}
+      data-tutorial-annotation={annotationKey}
+    >
       <div className="cma-report-card__body">
         <ReportThumbnail />
         <div className="cma-report-card__copy">
@@ -190,6 +207,7 @@ function DashboardStep({ onTarget }) {
         </TargetButton>
         <RecentReportCard
           featured
+          annotationKey="cma-recent-report"
           name="Market Review"
           address="3816 Wisteria Ridge, Arlington, TX 76005"
           views={4}
@@ -248,9 +266,12 @@ function CriteriaStep({ onTarget }) {
           Fetch Listings
         </TargetButton>
       </div>
-      <WizardProgress active={1} />
+      <WizardProgress active={1} annotationKey="cma-criteria-progress" />
 
-      <section className="cma-subject-panel">
+      <section
+        className="cma-subject-panel"
+        data-tutorial-annotation="cma-subject-property"
+      >
         <img
           src={`${ASSET_ROOT}/property-01.webp`}
           alt={`Front exterior of ${subject.address}`}
@@ -283,7 +304,7 @@ function CriteriaStep({ onTarget }) {
       <section className="cma-method-card">
         <h2>How do you want to get comparative listings?</h2>
         <div className="cma-method-grid">
-          <div>
+          <div data-tutorial-annotation="cma-exact-listings">
             <div className="cma-method-heading">
               <span className="cma-radio is-selected" aria-hidden="true" />
               <div>
@@ -302,7 +323,7 @@ function CriteriaStep({ onTarget }) {
             </label>
             <small>Separate MLS numbers with commas, spaces, or new lines.</small>
           </div>
-          <div>
+          <div data-tutorial-annotation="cma-quick-search">
             <div className="cma-method-heading">
               <span className="cma-radio" aria-hidden="true" />
               <div>
@@ -335,7 +356,10 @@ function ComparableRow({ comparable, index }) {
   const adjustment = ["Adjusted +$8,000", "Adjusted −$12,000", "Excluded", "No adjustment"][index];
 
   return (
-    <article className={`cma-comp-row ${isExcluded ? "is-excluded" : ""}`}>
+    <article
+      className={`cma-comp-row ${isExcluded ? "is-excluded" : ""}`}
+      data-tutorial-annotation={index === 0 ? "cma-comparable-row" : undefined}
+    >
       <img src={comparable.image} alt={`Exterior of ${comparable.address}`} />
       <div className="cma-comp-row__copy">
         <h3>{comparable.address}</h3>
@@ -382,9 +406,9 @@ function ListingsStep({ onTarget }) {
           <span aria-hidden="true">→</span>
         </TargetButton>
       </div>
-      <WizardProgress active={2} />
+      <WizardProgress active={2} annotationKey="cma-listings-progress" />
 
-      <section className="cma-map-card">
+      <section className="cma-map-card" data-tutorial-annotation="cma-comparable-map">
         <div className="cma-map-canvas">
           <img src={`${ASSET_ROOT}/osm-arlington.webp`} alt="Map of Arlington comparable listings" />
           <span className="cma-subject-pin" title="Subject Property" aria-label="Subject Property">
@@ -431,7 +455,10 @@ function ListingsStep({ onTarget }) {
             ))}
           </div>
         </section>
-        <aside className="cma-summary-panel">
+        <aside
+          className="cma-summary-panel"
+          data-tutorial-annotation="cma-comparable-summary"
+        >
           <h2>Summary of Listings</h2>
           <div className="cma-status-counts">
             <span><i className="is-active" /> Active <strong>1</strong></span>
@@ -484,9 +511,9 @@ function CustomizeStep({ onTarget }) {
           <span aria-hidden="true">→</span>
         </TargetButton>
       </div>
-      <WizardProgress active={3} />
+      <WizardProgress active={3} annotationKey="cma-customize-progress" />
 
-      <section className="cma-theme-row">
+      <section className="cma-theme-row" data-tutorial-annotation="cma-report-theme">
         <div>
           <span>Theme</span>
           <strong>Modern Slate</strong>
@@ -507,7 +534,7 @@ function CustomizeStep({ onTarget }) {
       </section>
 
       <div className="cma-customize-layout">
-        <aside className="cma-library-panel">
+        <aside className="cma-library-panel" data-tutorial-annotation="cma-page-library">
           <div className="cma-panel-heading">
             <div>
               <span>Page Library</span>
@@ -529,7 +556,7 @@ function CustomizeStep({ onTarget }) {
           ))}
         </aside>
 
-        <section className="cma-selected-panel">
+        <section className="cma-selected-panel" data-tutorial-annotation="cma-selected-pages">
           <div className="cma-panel-heading">
             <div>
               <span>Presentation</span>
@@ -562,12 +589,15 @@ function PublishStep({ onTarget }) {
           <p className="cma-kicker">Comparative Market Analysis</p>
           <h1>Publish CMA</h1>
         </div>
-        <span className="cma-published-status">
+        <span
+          className="cma-published-status"
+          data-tutorial-annotation="cma-report-ready"
+        >
           <span aria-hidden="true">✓</span>
           Report ready
         </span>
       </div>
-      <WizardProgress active={4} />
+      <WizardProgress active={4} annotationKey="cma-publish-progress" />
 
       <div className="cma-publish-layout">
         <section className="cma-ready-card">
@@ -592,7 +622,10 @@ function PublishStep({ onTarget }) {
               View Live
             </TargetButton>
           </div>
-          <div className="cma-sharing-options">
+          <div
+            className="cma-sharing-options"
+            data-tutorial-annotation="cma-sharing-options"
+          >
             <h3>Sharing options</h3>
             <InertButton>✉ <span>Email Report</span></InertButton>
             <InertButton>▣ <span>Copy PDF Link</span></InertButton>
@@ -600,7 +633,11 @@ function PublishStep({ onTarget }) {
           </div>
         </section>
 
-        <section className="cma-output-preview" aria-label="Published CMA report preview">
+        <section
+          className="cma-output-preview"
+          aria-label="Published CMA report preview"
+          data-tutorial-annotation="cma-report-preview"
+        >
           <div className="cma-output-preview__paper">
             <span>Comparative Market Analysis</span>
             <h2>{subject.address}</h2>
@@ -643,7 +680,7 @@ export function CmaChapter({ step, onTarget }) {
 
   return (
     <section className="cma-experience" aria-label="Cloud CMA workflow">
-      <CloudCmaHeader />
+      <CloudCmaHeader annotationKey={normalizedStep === 1 ? "cma-product-nav" : undefined} />
       <StepView onTarget={onTarget} />
     </section>
   );

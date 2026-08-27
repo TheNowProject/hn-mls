@@ -37,16 +37,31 @@ test('the US MLS tutorial defines the approved 5-4-5 chapter sequence', () => {
   )
 })
 
-test('every tutorial step has a unique public id and spotlight target', () => {
+test('every tutorial step defines explanatory annotations and one narrative CTA', () => {
   const steps = CHAPTERS.flatMap(({ steps: chapterSteps }) => chapterSteps)
   const ids = steps.map(({ id }) => id)
   const targets = steps.map(({ target }) => target)
+  const annotationTargets = steps.flatMap(({ annotations }) => annotations.map(({ target }) => target))
 
   assert.equal(steps.length, 14)
   assert.ok(ids.every((id) => typeof id === 'string' && id.length > 0))
   assert.ok(targets.every((target) => typeof target === 'string' && target.length > 0))
+  assert.ok(steps.every(({ screen }) => typeof screen === 'string' && screen.length > 0))
+  assert.ok(steps.every(({ annotations }) => annotations.length >= 2))
+  assert.ok(steps.every(({ annotations }) => annotations.every(({ target, title, body }) => (
+    typeof target === 'string' && target.length > 0
+    && typeof title === 'string' && title.length > 0
+    && typeof body === 'string' && body.length > 0
+  ))))
+  assert.ok(steps.every(({ cta }) => (
+    typeof cta.title === 'string' && cta.title.length > 0
+    && typeof cta.body === 'string' && cta.body.length > 0
+    && typeof cta.next === 'string' && cta.next.length > 0
+  )))
   assert.equal(new Set(ids).size, steps.length)
   assert.equal(new Set(targets).size, steps.length)
+  assert.equal(new Set(annotationTargets).size, annotationTargets.length)
+  assert.ok(annotationTargets.every((target) => !targets.includes(target)))
 })
 
 test('valid deep links round-trip through the public query-string interface', () => {
@@ -107,6 +122,9 @@ test('a step transitions only when its configured tutorial action is used', () =
         ? position
         : { chapter: position.chapter, step: position.step + 1 },
     )
+    for (const annotation of chapter.steps[position.step - 1].annotations) {
+      assert.equal(resolveTutorialAction(position.chapter, position.step, annotation.target), null)
+    }
     assert.equal(resolveTutorialAction(position.chapter, position.step, `${target}-wrong`), null)
   }
 

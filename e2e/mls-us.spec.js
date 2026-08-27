@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { CHAPTERS as TUTORIAL_CHAPTERS } from '../src/demos/mls-us/tutorialConfig.js'
 
 const CHAPTER_STEP_COUNTS = {
   listing: 5,
@@ -18,6 +19,10 @@ function currentTarget(page) {
   return page.locator('[data-tutorial-target="true"]')
 }
 
+function getStepConfig(chapter, step) {
+  return TUTORIAL_CHAPTERS.find(({ id }) => id === chapter).steps[step - 1]
+}
+
 async function expectPosition(page, chapter, step) {
   const root = tutorialRoot(page)
   await expect(root).toHaveAttribute('data-chapter', chapter)
@@ -31,6 +36,12 @@ async function expectPosition(page, chapter, step) {
   }).toEqual({ chapter, step: String(step) })
   await expect(currentTarget(page)).toHaveCount(1)
   await expect(currentTarget(page)).toBeVisible()
+  const stepConfig = getStepConfig(chapter, step)
+  await expect(page.locator('[data-tutorial-highlight="cta"]')).toHaveCount(1)
+  await expect(page.locator('[data-tutorial-highlight="info"]')).toHaveCount(stepConfig.annotations.length)
+  for (const annotation of stepConfig.annotations) {
+    await expect(page.locator(`[data-tutorial-annotation="${annotation.target}"]`)).toHaveCount(1)
+  }
 }
 
 async function openGuide(page) {
@@ -82,17 +93,50 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
   await expect(page.locator('.tutorial-controller')).toHaveCount(0)
   await expect(guide.locator('[data-tutorial-guide-controls]')).toHaveCount(1)
   await expect(page.locator('[data-tutorial-back]')).toBeDisabled()
-  await expect(currentTarget(page)).toHaveAttribute('aria-describedby', /tutorial-step-description/u)
-  const blockerAlpha = await page.locator('.spotlight-blocker').first().evaluate((element) => {
-    const channels = getComputedStyle(element).backgroundColor.match(/[\d.]+/gu)?.map(Number) ?? []
-    return channels.length === 4 ? channels[3] : 1
-  })
-  expect(blockerAlpha).toBe(0)
+  await expect(currentTarget(page)).toHaveAttribute('aria-describedby', /tutorial-cta-description/u)
+  await expect(page.locator('.spotlight-blocker')).toHaveCount(0)
+
+  const listingStep = getStepConfig('listing', 1)
+  const firstInfo = page.locator('[data-tutorial-highlight="info"]').first()
+  await firstInfo.hover()
+  await expect(guide).toBeVisible()
+  await expect(guide).toHaveAttribute('data-tutorial-guide-kind', 'info')
+  await expect(guide).toContainText(listingStep.annotations[0].title)
+  await expect(guide).toContainText(listingStep.annotations[0].body)
+  await expect(guide.locator('[data-tutorial-guide-controls]')).toHaveCount(0)
+  await firstInfo.click()
+  await expectPosition(page, 'listing', 1)
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeHidden()
+  await firstInfo.evaluate((element) => element.blur())
+
+  await firstInfo.focus()
+  await expect(guide).toBeVisible()
+  await expect(guide).toHaveAttribute('data-tutorial-guide-kind', 'info')
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeHidden()
+  await expect(firstInfo).toBeFocused()
 
   await currentTarget(page).hover()
   await expect(guide).toBeVisible()
+  await expect(guide).toHaveAttribute('data-tutorial-guide-kind', 'cta')
+  await expect(guide).toContainText(listingStep.cta.title)
+  await expect(guide).toContainText(`Tiếp theo: ${listingStep.cta.next}`)
   await expect(guide).not.toHaveAttribute('inert', '')
   await expect(guide.locator('[data-tutorial-guide-controls]')).toBeVisible()
+  const ctaHighlightBox = await page.locator('[data-tutorial-highlight="cta"]').boundingBox()
+  const ctaTargetBox = await currentTarget(page).boundingBox()
+  expect(ctaHighlightBox.width).toBeGreaterThan(ctaTargetBox.width)
+  expect(ctaHighlightBox.height).toBeGreaterThan(ctaTargetBox.height)
+  const ringStyles = await page.locator('.tutorial-highlight').evaluateAll((elements) => elements.map((element) => ({
+    kind: element.dataset.tutorialHighlight,
+    borderColor: getComputedStyle(element).borderTopColor,
+    borderWidth: getComputedStyle(element).borderTopWidth,
+  })))
+  const infoRing = ringStyles.find(({ kind }) => kind === 'info')
+  const ctaRing = ringStyles.find(({ kind }) => kind === 'cta')
+  expect(ctaRing.borderColor).not.toBe(infoRing.borderColor)
+  expect(Number.parseFloat(ctaRing.borderWidth)).toBeGreaterThan(Number.parseFloat(infoRing.borderWidth))
   const targetBox = await currentTarget(page).boundingBox()
   const guideBox = await guide.boundingBox()
   await page.mouse.move(
@@ -127,6 +171,7 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
   await currentTarget(page).focus()
   await currentTarget(page).press('Enter')
   await expectPosition(page, 'listing', 2)
+  await openGuide(page)
   await expect(page.locator('[data-tutorial-back]')).toBeEnabled()
 
   await clickGuideControl(page, '[data-tutorial-back]')
@@ -150,6 +195,26 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
   await chooseChapter(page, 'history')
   await chooseChapter(page, 'cma')
   await chooseChapter(page, 'listing')
+})
+
+test('moving directly to another highlight after Escape opens its explanation', async ({ page }) => {
+  await page.goto('/demo/mls-us/?chapter=listing&step=2')
+  await expectPosition(page, 'listing', 2)
+
+  const guide = page.locator('[data-tutorial-guide]')
+  const sourceHighlight = page.locator('[data-tutorial-highlight-key="listing-tax-source"]')
+  const nextHighlight = page.locator('[data-tutorial-highlight-key="listing-property-type"]')
+
+  await sourceHighlight.hover()
+  await expect(guide).toBeVisible()
+  await guide.hover()
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeHidden()
+
+  await nextHighlight.hover({ position: { x: 8, y: 8 } })
+  await expect(guide).toBeVisible()
+  await expect(guide).toHaveAttribute('data-tutorial-guide-kind', 'info')
+  await expect(guide).toContainText('Loại Property')
 })
 
 test('the guided journey completes all 14 actions in Listing, History, and CMA', async ({ page }) => {
@@ -232,8 +297,59 @@ test('all tutorial media is local, fully loaded, and contains no video', async (
   expect(externalRequests).toEqual([])
 })
 
-test('the contextual guide and its controls stay inside the viewport and never cover the target', async ({ page }) => {
-  test.setTimeout(180_000)
+test('every explanatory point and CTA stays usable without covering its highlighted region', async ({ page }) => {
+  test.setTimeout(240_000)
+
+  const overlaps = (first, second) => !(
+    first.x + first.width <= second.x
+    || second.x + second.width <= first.x
+    || first.y + first.height <= second.y
+    || second.y + second.height <= first.y
+  )
+
+  const checkPoint = async ({ anchor, chapter, step, viewport, kind, expectedText }) => {
+    const coachmark = page.locator('[data-tutorial-guide]')
+    await page.mouse.move(1, 1)
+    await anchor.hover()
+    await expect(
+      coachmark,
+      `${kind} guide for ${chapter}/${step}: ${expectedText}`,
+    ).toBeVisible()
+    await expect(coachmark).toHaveAttribute('data-tutorial-guide-kind', kind)
+    await expect(coachmark).toContainText(expectedText)
+
+    if (kind === 'cta') {
+      await expect(coachmark.locator('[data-tutorial-guide-controls]')).toBeVisible()
+      await expect(coachmark).toContainText('Tiếp theo:')
+    } else {
+      await expect(coachmark.locator('[data-tutorial-guide-controls]')).toHaveCount(0)
+    }
+
+    const anchorBox = await anchor.boundingBox()
+    const coachmarkBox = await coachmark.boundingBox()
+    expect(anchorBox).not.toBeNull()
+    expect(coachmarkBox).not.toBeNull()
+
+    const guideIsBelow = await coachmark.evaluate((element) => element.classList.contains('is-below'))
+    const bridgeY = guideIsBelow
+      ? (anchorBox.y + anchorBox.height + coachmarkBox.y) / 2
+      : (coachmarkBox.y + coachmarkBox.height + anchorBox.y) / 2
+    await page.mouse.move(anchorBox.x + anchorBox.width / 2, bridgeY)
+    await page.waitForTimeout(450)
+    await expect(coachmark).toBeVisible()
+
+    expect(
+      overlaps(coachmarkBox, anchorBox),
+      `${kind} guide ${chapter}/${step} at ${viewport.width}px`,
+    ).toBe(false)
+    expect(coachmarkBox.x).toBeGreaterThanOrEqual(0)
+    expect(coachmarkBox.y).toBeGreaterThanOrEqual(0)
+    expect(coachmarkBox.x + coachmarkBox.width).toBeLessThanOrEqual(viewport.width)
+    expect(coachmarkBox.y + coachmarkBox.height).toBeLessThanOrEqual(viewport.height)
+
+    await page.keyboard.press('Escape')
+    await expect(coachmark).toBeHidden()
+  }
 
   for (const viewport of [
     { width: 1440, height: 900 },
@@ -244,38 +360,38 @@ test('the contextual guide and its controls stay inside the viewport and never c
     for (const { chapter, step } of ORDERED_POSITIONS) {
       await page.goto(`/demo/mls-us/?chapter=${chapter}&step=${step}`)
       await expectPosition(page, chapter, step)
-
-      const coachmark = page.locator('[data-tutorial-guide]')
-      await currentTarget(page).hover()
-      await expect(coachmark).toBeVisible()
-      await expect(coachmark.locator('[data-tutorial-guide-controls]')).toBeVisible()
       await expect(page.locator('.tutorial-controller')).toHaveCount(0)
+      const stepConfig = getStepConfig(chapter, step)
+      const ctaTargetBox = await currentTarget(page).boundingBox()
+      const infoHighlights = page.locator('[data-tutorial-highlight="info"]')
 
-      const targetBox = await currentTarget(page).boundingBox()
-      const coachmarkBox = await coachmark.boundingBox()
-      expect(targetBox).not.toBeNull()
-      expect(coachmarkBox).not.toBeNull()
+      for (let index = 0; index < await infoHighlights.count(); index += 1) {
+        const infoBox = await infoHighlights.nth(index).boundingBox()
+        expect(
+          overlaps(infoBox, ctaTargetBox),
+          `info highlight ${stepConfig.annotations[index].target} overlaps CTA at ${chapter}/${step} (${viewport.width}px)`,
+        ).toBe(false)
+      }
 
-      const guideIsBelow = await coachmark.evaluate((element) => element.classList.contains('is-below'))
-      const bridgeY = guideIsBelow
-        ? (targetBox.y + targetBox.height + coachmarkBox.y) / 2
-        : (coachmarkBox.y + coachmarkBox.height + targetBox.y) / 2
-      await page.mouse.move(targetBox.x + targetBox.width / 2, bridgeY)
-      await page.waitForTimeout(550)
-      await expect(coachmark).toBeVisible()
+      for (const [index, annotation] of stepConfig.annotations.entries()) {
+        await checkPoint({
+          anchor: page.locator('[data-tutorial-highlight="info"]').nth(index),
+          chapter,
+          step,
+          viewport,
+          kind: 'info',
+          expectedText: annotation.title,
+        })
+      }
 
-      const overlaps = (first, second) => !(
-        first.x + first.width <= second.x
-        || second.x + second.width <= first.x
-        || first.y + first.height <= second.y
-        || second.y + second.height <= first.y
-      )
-
-      expect(overlaps(coachmarkBox, targetBox), `guide ${chapter}/${step} at ${viewport.width}px`).toBe(false)
-      expect(coachmarkBox.x).toBeGreaterThanOrEqual(0)
-      expect(coachmarkBox.y).toBeGreaterThanOrEqual(0)
-      expect(coachmarkBox.x + coachmarkBox.width).toBeLessThanOrEqual(viewport.width)
-      expect(coachmarkBox.y + coachmarkBox.height).toBeLessThanOrEqual(viewport.height)
+      await checkPoint({
+        anchor: currentTarget(page),
+        chapter,
+        step,
+        viewport,
+        kind: 'cta',
+        expectedText: stepConfig.cta.title,
+      })
     }
   }
 })

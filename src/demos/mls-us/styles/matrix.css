@@ -49,7 +49,6 @@
   position: relative;
   z-index: 3;
   outline: none;
-  animation: mx-target-pulse 1.8s ease-in-out infinite;
 }
 
 .mx-experience [data-tutorial-target="true"]:focus-visible,
@@ -57,11 +56,6 @@
 .rl-experience [data-tutorial-target="true"]:focus-visible {
   outline: 3px solid #ffbd16;
   outline-offset: 3px;
-}
-
-@keyframes mx-target-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 183, 0, .2), 0 2px 7px rgba(0, 45, 66, .18); }
-  50% { box-shadow: 0 0 0 7px rgba(255, 183, 0, .32), 0 2px 7px rgba(0, 45, 66, .18); }
 }
 
 /* Matrix shell */
@@ -954,10 +948,4 @@
   .rm-paper { min-width: 380px; }
   .rl-property-summary { grid-template-columns: 160px minmax(320px,1fr) 210px; }
   .rl-property-summary > img { width: 160px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mx-experience [data-tutorial-target="true"],
-  .rm-experience [data-tutorial-target="true"],
-  .rl-experience [data-tutorial-target="true"] { animation: none; }
 }
