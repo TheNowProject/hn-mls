@@ -77,9 +77,8 @@ button {
 .spotlight-blocker {
   position: fixed;
   z-index: 1000;
-  background: rgba(7, 17, 29, 0.72);
+  background: rgba(7, 17, 29, 0.28);
   pointer-events: auto;
-  backdrop-filter: saturate(0.55);
 }
 
 .spotlight-top {
@@ -107,24 +106,24 @@ button {
 .spotlight-ring {
   position: fixed;
   z-index: 1001;
-  border: 3px solid #f2b544;
+  border: 2px solid #e4a62e;
   border-radius: 8px;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 10px rgba(242, 181, 68, 0.24);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.82), 0 0 0 7px rgba(228, 166, 46, 0.18);
   pointer-events: none;
-  animation: tutorial-pulse 1.8s ease-in-out infinite;
+  animation: tutorial-pulse 2.2s ease-in-out infinite;
 }
 
-.tutorial-coachmark {
+.tutorial-controller {
   position: fixed;
   z-index: 1003;
-  width: 354px;
-  min-height: 184px;
-  padding: 17px 18px 15px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  color: #f8fafc;
-  background: #101a28;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.36);
+  width: min(430px, calc(100vw - 36px));
+  padding: 10px 12px 9px;
+  border: 1px solid rgba(110, 124, 139, 0.3);
+  border-radius: 11px;
+  color: #25313d;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 9px 28px rgba(31, 43, 54, 0.16);
+  backdrop-filter: blur(8px);
   pointer-events: auto;
 }
 
@@ -133,7 +132,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: #b7c1ce;
+  color: #667381;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -141,22 +140,32 @@ button {
 }
 
 .tutorial-meta select {
-  max-width: 190px;
-  padding: 5px 27px 5px 8px;
-  border: 1px solid #435063;
+  max-width: 165px;
+  padding: 4px 25px 4px 7px;
+  border: 1px solid #c5cdd5;
   border-radius: 6px;
-  color: #fff;
-  background: #1d2a3b;
+  color: #26323e;
+  background: #fff;
   font-size: 12px;
   font-weight: 600;
 }
 
+.tutorial-help {
+  padding: 4px 8px;
+  border: 1px solid #d2a64c;
+  border-radius: 6px;
+  color: #75500a;
+  background: #fff8e8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .tutorial-progress {
   height: 3px;
-  margin: 11px 0 16px;
+  margin: 8px 0 7px;
   overflow: hidden;
   border-radius: 999px;
-  background: #324054;
+  background: #dfe5ea;
 }
 
 .tutorial-progress i {
@@ -167,39 +176,104 @@ button {
   transition: width 200ms ease;
 }
 
-.tutorial-coachmark p {
-  min-height: 48px;
-  margin: 0;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.55;
+.tutorial-controller-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tutorial-controller-footer > span {
+  color: #596674;
+  font-size: 11px;
 }
 
 .tutorial-actions {
   display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 15px;
+  flex: 0 0 auto;
+  gap: 9px;
 }
 
 .tutorial-actions button {
-  padding: 7px 0;
+  padding: 3px 0;
   border: 0;
-  color: #b9c4d1;
+  color: #536170;
   background: transparent;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .tutorial-actions button:hover:not(:disabled),
 .tutorial-actions button:focus-visible {
-  color: #fff;
+  color: #17212d;
 }
 
 .tutorial-actions button:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.tutorial-coachmark {
+  position: fixed;
+  z-index: 1002;
+  width: 332px;
+  padding: 12px 14px 13px;
+  border: 1px solid #d8c28e;
+  border-left: 4px solid #dda126;
+  border-radius: 10px;
+  color: #27323d;
+  background: rgba(255, 253, 247, 0.97);
+  box-shadow: 0 12px 34px rgba(31, 43, 54, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: auto;
+  transform: translateY(5px) scale(0.985);
+  transform-origin: center;
+  transition: opacity 130ms ease, visibility 130ms ease, transform 130ms ease;
+}
+
+.tutorial-coachmark::before {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 25px;
+  content: '';
+}
+
+.tutorial-coachmark.is-below::before {
+  bottom: 100%;
+}
+
+.tutorial-coachmark.is-above::before {
+  top: 100%;
+}
+
+.tutorial-coachmark.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.tutorial-coachmark[aria-hidden='true'] {
+  pointer-events: none;
+}
+
+.tutorial-coachmark strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #846017;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.tutorial-coachmark p {
+  margin: 0;
+  color: #27323d;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 .chapter-complete-backdrop {
@@ -324,8 +398,8 @@ button {
 }
 
 @keyframes tutorial-pulse {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 6px rgba(242, 181, 68, 0.18); }
-  50% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 12px rgba(242, 181, 68, 0.3); }
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.82), 0 0 0 5px rgba(228, 166, 46, 0.13); }
+  50% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.82), 0 0 0 9px rgba(228, 166, 46, 0.22); }
 }
 
 @media (prefers-reduced-motion: reduce) {

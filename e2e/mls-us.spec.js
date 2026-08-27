@@ -65,10 +65,54 @@ async function finishCurrentChapter(page, chapter) {
 test('tutorial starts at Listing and its controls navigate, go back, and reset', async ({ page }) => {
   await page.goto('/demo/mls-us/')
   await expectPosition(page, 'listing', 1)
-  await expect(page.getByRole('region', { name: 'Hướng dẫn thao tác' })).toBeVisible()
+  const controller = page.getByRole('navigation', { name: 'Điều khiển hướng dẫn' })
+  const guide = page.locator('[data-tutorial-guide]')
+  await expect(controller).toBeVisible()
+  await expect(guide).toBeHidden()
   await expect(page.locator('[data-tutorial-back]')).toBeDisabled()
+  await expect(currentTarget(page)).toHaveAttribute('aria-describedby', /tutorial-step-description/u)
+  const blockerAlpha = await page.locator('.spotlight-blocker').first().evaluate((element) => {
+    const channels = getComputedStyle(element).backgroundColor.match(/[\d.]+/gu)?.map(Number) ?? []
+    return channels.length === 4 ? channels[3] : 1
+  })
+  expect(blockerAlpha).toBeLessThanOrEqual(0.3)
 
-  await expect(currentTarget(page)).toBeFocused()
+  await currentTarget(page).hover()
+  await expect(guide).toBeVisible()
+  const targetBox = await currentTarget(page).boundingBox()
+  const guideBox = await guide.boundingBox()
+  await page.mouse.move(
+    (targetBox.x + targetBox.width / 2 + guideBox.x + guideBox.width / 2) / 2,
+    (targetBox.y + targetBox.height / 2 + guideBox.y + guideBox.height / 2) / 2,
+  )
+  await page.waitForTimeout(550)
+  await expect(guide).toBeVisible()
+  await guide.hover()
+  await expect(guide).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeHidden()
+
+  await page.locator('[data-chapter-select]').focus()
+  await currentTarget(page).focus()
+  await expect(guide).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeHidden()
+  await page.locator('[data-chapter-select]').focus()
+
+  await page.locator('[data-tutorial-help]').click()
+  await expect(guide).toBeVisible()
+  await page.locator('[data-tutorial-help]').click()
+  await expect(guide).toBeHidden()
+
+  await page.locator('[data-tutorial-help]').click()
+  await currentTarget(page).click()
+  await expectPosition(page, 'listing', 2)
+  await expect(guide).toBeHidden()
+  await page.locator('[data-tutorial-back]').click()
+  await expectPosition(page, 'listing', 1)
+  await expect(guide).toBeHidden()
+
+  await currentTarget(page).focus()
   await currentTarget(page).press('Enter')
   await expectPosition(page, 'listing', 2)
   await expect(page.locator('[data-tutorial-back]')).toBeEnabled()
@@ -84,7 +128,8 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
   await page.getByRole('button', { name: 'MY MATRIX' }).evaluate((button) => button.click())
   await expectPosition(page, 'listing', 1)
 
-  await expect(currentTarget(page)).toBeFocused()
+  await currentTarget(page).focus()
+  await expect(guide).toBeVisible()
   await currentTarget(page).press('Space')
   await expectPosition(page, 'listing', 2)
   await page.locator('[data-tutorial-reset]').click()
@@ -118,7 +163,9 @@ test('every tutorial step is directly addressable without replaying earlier acti
   for (const [index, { chapter, step }] of ORDERED_POSITIONS.entries()) {
     await page.goto(`/demo/mls-us/?chapter=${chapter}&step=${step}`)
     await expectPosition(page, chapter, step)
-    await expect(currentTarget(page)).toBeFocused()
+    await expect(page.locator('[data-tutorial-guide]')).toBeHidden()
+    await currentTarget(page).focus()
+    await expect(page.locator('[data-tutorial-guide]')).toBeVisible()
     await currentTarget(page).press(index % 2 === 0 ? 'Enter' : 'Space')
 
     if (step === CHAPTER_STEP_COUNTS[chapter]) {
@@ -173,7 +220,7 @@ test('all tutorial media is local, fully loaded, and contains no video', async (
   expect(externalRequests).toEqual([])
 })
 
-test('the coachmark stays inside the viewport and never covers its target', async ({ page }) => {
+test('the controller and contextual guide stay inside the viewport and never cover the target', async ({ page }) => {
   test.setTimeout(180_000)
 
   for (const viewport of [
@@ -186,26 +233,44 @@ test('the coachmark stays inside the viewport and never covers its target', asyn
       await page.goto(`/demo/mls-us/?chapter=${chapter}&step=${step}`)
       await expectPosition(page, chapter, step)
 
-      const coachmark = page.locator('.tutorial-coachmark')
+      const coachmark = page.locator('[data-tutorial-guide]')
+      const controller = page.locator('[data-tutorial-controller]')
+      await currentTarget(page).hover()
       await expect(coachmark).toBeVisible()
+      await expect(controller).toBeVisible()
 
       const targetBox = await currentTarget(page).boundingBox()
       const coachmarkBox = await coachmark.boundingBox()
+      const controllerBox = await controller.boundingBox()
       expect(targetBox).not.toBeNull()
       expect(coachmarkBox).not.toBeNull()
+      expect(controllerBox).not.toBeNull()
 
-      const overlaps = !(
-        coachmarkBox.x + coachmarkBox.width <= targetBox.x
-        || targetBox.x + targetBox.width <= coachmarkBox.x
-        || coachmarkBox.y + coachmarkBox.height <= targetBox.y
-        || targetBox.y + targetBox.height <= coachmarkBox.y
+      const guideIsBelow = await coachmark.evaluate((element) => element.classList.contains('is-below'))
+      const bridgeY = guideIsBelow
+        ? (targetBox.y + targetBox.height + coachmarkBox.y) / 2
+        : (coachmarkBox.y + coachmarkBox.height + targetBox.y) / 2
+      await page.mouse.move(targetBox.x + targetBox.width / 2, bridgeY)
+      await page.waitForTimeout(550)
+      await expect(coachmark).toBeVisible()
+
+      const overlaps = (first, second) => !(
+        first.x + first.width <= second.x
+        || second.x + second.width <= first.x
+        || first.y + first.height <= second.y
+        || second.y + second.height <= first.y
       )
 
-      expect(overlaps, `${chapter}/${step} at ${viewport.width}px`).toBe(false)
+      expect(overlaps(coachmarkBox, targetBox), `guide ${chapter}/${step} at ${viewport.width}px`).toBe(false)
+      expect(overlaps(controllerBox, targetBox), `controller ${chapter}/${step} at ${viewport.width}px`).toBe(false)
       expect(coachmarkBox.x).toBeGreaterThanOrEqual(0)
       expect(coachmarkBox.y).toBeGreaterThanOrEqual(0)
       expect(coachmarkBox.x + coachmarkBox.width).toBeLessThanOrEqual(viewport.width)
       expect(coachmarkBox.y + coachmarkBox.height).toBeLessThanOrEqual(viewport.height)
+      expect(controllerBox.x).toBeGreaterThanOrEqual(0)
+      expect(controllerBox.y).toBeGreaterThanOrEqual(0)
+      expect(controllerBox.x + controllerBox.width).toBeLessThanOrEqual(viewport.width)
+      expect(controllerBox.y + controllerBox.height).toBeLessThanOrEqual(viewport.height)
     }
   }
 })

@@ -111,6 +111,7 @@ export function MlsUsDemo() {
 
       {!completedChapter && (
         <TutorialOverlay
+          key={stepConfig.target}
           chapter={chapter}
           chapters={CHAPTERS}
           step={position.step}
