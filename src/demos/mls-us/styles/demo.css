@@ -112,21 +112,7 @@ button {
   animation: tutorial-pulse 2.2s ease-in-out infinite;
 }
 
-.tutorial-controller {
-  position: fixed;
-  z-index: 1003;
-  width: min(430px, calc(100vw - 36px));
-  padding: 10px 12px 9px;
-  border: 1px solid rgba(110, 124, 139, 0.3);
-  border-radius: 11px;
-  color: #25313d;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 9px 28px rgba(31, 43, 54, 0.16);
-  backdrop-filter: blur(8px);
-  pointer-events: auto;
-}
-
-.tutorial-meta {
+.tutorial-guide-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -138,8 +124,8 @@ button {
   text-transform: uppercase;
 }
 
-.tutorial-meta select {
-  max-width: 165px;
+.tutorial-guide-meta select {
+  max-width: 145px;
   padding: 4px 25px 4px 7px;
   border: 1px solid #c5cdd5;
   border-radius: 6px;
@@ -165,25 +151,16 @@ button {
   transition: width 200ms ease;
 }
 
-.tutorial-controller-footer {
+.tutorial-guide-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.tutorial-controller-footer > span {
-  color: #596674;
-  font-size: 11px;
-}
-
-.tutorial-actions {
-  display: flex;
-  flex: 0 0 auto;
+  justify-content: flex-end;
   gap: 9px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(132, 96, 23, 0.18);
 }
 
-.tutorial-actions button {
+.tutorial-guide-actions button {
   padding: 3px 0;
   border: 0;
   color: #536170;
@@ -192,12 +169,12 @@ button {
   font-weight: 600;
 }
 
-.tutorial-actions button:hover:not(:disabled),
-.tutorial-actions button:focus-visible {
+.tutorial-guide-actions button:hover:not(:disabled),
+.tutorial-guide-actions button:focus-visible {
   color: #17212d;
 }
 
-.tutorial-actions button:disabled {
+.tutorial-guide-actions button:disabled {
   opacity: 0.35;
   cursor: default;
 }

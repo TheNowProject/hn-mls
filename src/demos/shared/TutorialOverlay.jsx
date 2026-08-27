@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 const VIEWPORT_GUTTER = 18
 const COACHMARK_WIDTH = 332
-const COACHMARK_HEIGHT = 112
+const COACHMARK_HEIGHT = 176
 const TARGET_DESCRIPTION_ID = 'tutorial-step-description'
 
 function clamp(value, min, max) {
@@ -14,6 +14,7 @@ function useTargetRect(targetKey, setPointerActive, setFocusActive) {
 
   useLayoutEffect(() => {
     let frameId
+    let focusFrameId
 
     const target = document.querySelector(
       `[data-step-target="${CSS.escape(targetKey)}"][data-tutorial-target="true"]`,
@@ -57,12 +58,25 @@ function useTargetRect(targetKey, setPointerActive, setFocusActive) {
       setPointerActive(false)
     }
     const showForFocus = () => setFocusActive(true)
-    const hideForFocus = () => setFocusActive(false)
+    const hideForFocus = (event) => {
+      const guide = document.getElementById('tutorial-guide')
+      if (event.relatedTarget instanceof Node && guide?.contains(event.relatedTarget)) return
+      setFocusActive(false)
+    }
+    const enterGuideWithKeyboard = (event) => {
+      if (event.key !== 'Tab' || event.shiftKey) return
+      event.preventDefault()
+      setFocusActive(true)
+      focusFrameId = requestAnimationFrame(() => {
+        document.querySelector('#tutorial-guide [data-chapter-select]')?.focus({ preventScroll: true })
+      })
+    }
 
     target.addEventListener('pointerenter', showForPointer)
     target.addEventListener('pointerleave', hideForPointer)
     target.addEventListener('focus', showForFocus)
     target.addEventListener('blur', hideForFocus)
+    target.addEventListener('keydown', enterGuideWithKeyboard)
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     scheduleMeasure()
     window.addEventListener('resize', scheduleMeasure)
@@ -70,11 +84,13 @@ function useTargetRect(targetKey, setPointerActive, setFocusActive) {
 
     return () => {
       cancelAnimationFrame(frameId)
+      cancelAnimationFrame(focusFrameId)
       observer.disconnect()
       target.removeEventListener('pointerenter', showForPointer)
       target.removeEventListener('pointerleave', hideForPointer)
       target.removeEventListener('focus', showForFocus)
       target.removeEventListener('blur', hideForFocus)
+      target.removeEventListener('keydown', enterGuideWithKeyboard)
       if (previousDescription) target.setAttribute('aria-describedby', previousDescription)
       else target.removeAttribute('aria-describedby')
       window.removeEventListener('resize', scheduleMeasure)
@@ -122,6 +138,13 @@ export function TutorialOverlay({
       setPointerActive(false)
       setFocusActive(false)
       setGuideDismissed(true)
+      const target = document.querySelector(
+        `[data-step-target="${CSS.escape(stepConfig.target)}"][data-tutorial-target="true"]`,
+      )
+      if (document.getElementById('tutorial-guide')?.contains(document.activeElement)) {
+        target?.focus({ preventScroll: true })
+        setGuideDismissed(true)
+      }
     }
 
     window.addEventListener('keydown', dismissGuide)
@@ -129,7 +152,7 @@ export function TutorialOverlay({
       window.clearTimeout(pointerExitTimerRef.current)
       window.removeEventListener('keydown', dismissGuide)
     }
-  }, [])
+  }, [stepConfig.target])
 
   const coachmarkPosition = useMemo(() => {
     if (!rect) {
@@ -152,18 +175,6 @@ export function TutorialOverlay({
       style: placement === 'below'
         ? { top: rect.bottom + 18, left }
         : { bottom: window.innerHeight - rect.top + 18, left },
-    }
-  }, [rect])
-
-  const controllerStyle = useMemo(() => {
-    if (!rect) return { top: VIEWPORT_GUTTER, right: VIEWPORT_GUTTER }
-
-    const targetIsRight = rect.left + rect.width / 2 > window.innerWidth / 2
-    const targetIsBottom = rect.top + rect.height / 2 > window.innerHeight / 2
-
-    return {
-      [targetIsRight ? 'left' : 'right']: VIEWPORT_GUTTER,
-      [targetIsBottom ? 'top' : 'bottom']: VIEWPORT_GUTTER,
     }
   }, [rect])
 
@@ -194,13 +205,37 @@ export function TutorialOverlay({
         {stepConfig.instruction}
       </p>
 
-      <nav
-        className="tutorial-controller"
-        style={controllerStyle}
-        data-tutorial-controller
-        aria-label="Điều khiển hướng dẫn"
+      <section
+        id="tutorial-guide"
+        className={`tutorial-coachmark is-${coachmarkPosition.placement}${guideVisible ? ' is-visible' : ''}`}
+        style={coachmarkPosition.style}
+        data-tutorial-guide
+        role="dialog"
+        aria-labelledby="tutorial-guide-title"
+        aria-hidden={!guideVisible}
+        inert={!guideVisible}
+        onPointerEnter={() => {
+          if (!guideDismissed) updatePointerActive(true)
+        }}
+        onPointerLeave={(event) => {
+          const target = document.querySelector(
+            `[data-step-target="${CSS.escape(stepConfig.target)}"][data-tutorial-target="true"]`,
+          )
+          if (event.relatedTarget instanceof Node && target?.contains(event.relatedTarget)) return
+          updatePointerActive(false)
+        }}
+        onFocusCapture={() => updateFocusActive(true)}
+        onBlurCapture={(event) => {
+          const target = document.querySelector(
+            `[data-step-target="${CSS.escape(stepConfig.target)}"][data-tutorial-target="true"]`,
+          )
+          if (event.relatedTarget instanceof Node && (
+            event.currentTarget.contains(event.relatedTarget) || target?.contains(event.relatedTarget)
+          )) return
+          updateFocusActive(false)
+        }}
       >
-        <div className="tutorial-meta">
+        <div className="tutorial-guide-meta">
           <label>
             <span className="sr-only">Chọn chapter</span>
             <select
@@ -218,35 +253,16 @@ export function TutorialOverlay({
         <div className="tutorial-progress" aria-hidden="true">
           <i style={{ width: `${(step / chapter.steps.length) * 100}%` }} />
         </div>
-        <div className="tutorial-controller-footer">
-          <span>Hover hoặc focus vùng sáng để xem thao tác.</span>
-          <div className="tutorial-actions">
-            <button type="button" data-tutorial-back onClick={onBack} disabled={!onBack}>← Quay lại</button>
-            <button type="button" data-tutorial-reset onClick={onReset}>Bắt đầu lại</button>
-          </div>
-        </div>
-      </nav>
-
-      <section
-        id="tutorial-guide"
-        className={`tutorial-coachmark is-${coachmarkPosition.placement}${guideVisible ? ' is-visible' : ''}`}
-        style={coachmarkPosition.style}
-        data-tutorial-guide
-        role="tooltip"
-        aria-hidden={!guideVisible}
-        onPointerEnter={() => {
-          if (!guideDismissed) updatePointerActive(true)
-        }}
-        onPointerLeave={(event) => {
-          const target = document.querySelector(
-            `[data-step-target="${CSS.escape(stepConfig.target)}"][data-tutorial-target="true"]`,
-          )
-          if (event.relatedTarget instanceof Node && target?.contains(event.relatedTarget)) return
-          updatePointerActive(false)
-        }}
-      >
-        <strong>Thao tác tiếp theo</strong>
+        <strong id="tutorial-guide-title">Thao tác tiếp theo</strong>
         <p>{stepConfig.instruction}</p>
+        <nav
+          className="tutorial-guide-actions"
+          data-tutorial-guide-controls
+          aria-label="Điều khiển hướng dẫn"
+        >
+          <button type="button" data-tutorial-back onClick={onBack} disabled={!onBack}>← Quay lại</button>
+          <button type="button" data-tutorial-reset onClick={onReset}>Bắt đầu lại</button>
+        </nav>
       </section>
     </div>
   )

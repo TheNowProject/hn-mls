@@ -33,7 +33,18 @@ async function expectPosition(page, chapter, step) {
   await expect(currentTarget(page)).toBeVisible()
 }
 
+async function openGuide(page) {
+  await currentTarget(page).focus()
+  await expect(page.locator('[data-tutorial-guide]')).toBeVisible()
+}
+
+async function clickGuideControl(page, selector) {
+  await openGuide(page)
+  await page.locator(selector).click()
+}
+
 async function chooseChapter(page, chapter) {
+  await openGuide(page)
   await page.locator('[data-chapter-select]').selectOption(chapter)
   await expectPosition(page, chapter, 1)
 }
@@ -65,10 +76,11 @@ async function finishCurrentChapter(page, chapter) {
 test('tutorial starts at Listing and its controls navigate, go back, and reset', async ({ page }) => {
   await page.goto('/demo/mls-us/')
   await expectPosition(page, 'listing', 1)
-  const controller = page.getByRole('navigation', { name: 'Điều khiển hướng dẫn' })
   const guide = page.locator('[data-tutorial-guide]')
-  await expect(controller).toBeVisible()
   await expect(guide).toBeHidden()
+  await expect(guide).toHaveAttribute('inert', '')
+  await expect(page.locator('.tutorial-controller')).toHaveCount(0)
+  await expect(guide.locator('[data-tutorial-guide-controls]')).toHaveCount(1)
   await expect(page.locator('[data-tutorial-back]')).toBeDisabled()
   await expect(currentTarget(page)).toHaveAttribute('aria-describedby', /tutorial-step-description/u)
   const blockerAlpha = await page.locator('.spotlight-blocker').first().evaluate((element) => {
@@ -79,6 +91,8 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
 
   await currentTarget(page).hover()
   await expect(guide).toBeVisible()
+  await expect(guide).not.toHaveAttribute('inert', '')
+  await expect(guide.locator('[data-tutorial-guide-controls]')).toBeVisible()
   const targetBox = await currentTarget(page).boundingBox()
   const guideBox = await guide.boundingBox()
   await page.mouse.move(
@@ -92,18 +106,21 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
   await page.keyboard.press('Escape')
   await expect(guide).toBeHidden()
 
-  await page.locator('[data-chapter-select]').focus()
   await currentTarget(page).focus()
+  await expect(guide).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('[data-chapter-select]')).toBeFocused()
   await expect(guide).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(guide).toBeHidden()
-  await page.locator('[data-chapter-select]').focus()
+  await expect(currentTarget(page)).toBeFocused()
+  await currentTarget(page).evaluate((target) => target.blur())
 
   await expect(page.locator('[data-tutorial-help]')).toHaveCount(0)
   await currentTarget(page).click()
   await expectPosition(page, 'listing', 2)
   await expect(guide).toBeHidden()
-  await page.locator('[data-tutorial-back]').click()
+  await clickGuideControl(page, '[data-tutorial-back]')
   await expectPosition(page, 'listing', 1)
   await expect(guide).toBeHidden()
 
@@ -112,12 +129,12 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
   await expectPosition(page, 'listing', 2)
   await expect(page.locator('[data-tutorial-back]')).toBeEnabled()
 
-  await page.locator('[data-tutorial-back]').click()
+  await clickGuideControl(page, '[data-tutorial-back]')
   await expectPosition(page, 'listing', 1)
 
   await currentTarget(page).click()
   await expectPosition(page, 'listing', 2)
-  await page.locator('[data-tutorial-reset]').click()
+  await clickGuideControl(page, '[data-tutorial-reset]')
   await expectPosition(page, 'listing', 1)
 
   await page.getByRole('button', { name: 'MY MATRIX' }).evaluate((button) => button.click())
@@ -127,7 +144,7 @@ test('tutorial starts at Listing and its controls navigate, go back, and reset',
   await expect(guide).toBeVisible()
   await currentTarget(page).press('Space')
   await expectPosition(page, 'listing', 2)
-  await page.locator('[data-tutorial-reset]').click()
+  await clickGuideControl(page, '[data-tutorial-reset]')
   await expectPosition(page, 'listing', 1)
 
   await chooseChapter(page, 'history')
@@ -215,7 +232,7 @@ test('all tutorial media is local, fully loaded, and contains no video', async (
   expect(externalRequests).toEqual([])
 })
 
-test('the controller and contextual guide stay inside the viewport and never cover the target', async ({ page }) => {
+test('the contextual guide and its controls stay inside the viewport and never cover the target', async ({ page }) => {
   test.setTimeout(180_000)
 
   for (const viewport of [
@@ -229,17 +246,15 @@ test('the controller and contextual guide stay inside the viewport and never cov
       await expectPosition(page, chapter, step)
 
       const coachmark = page.locator('[data-tutorial-guide]')
-      const controller = page.locator('[data-tutorial-controller]')
       await currentTarget(page).hover()
       await expect(coachmark).toBeVisible()
-      await expect(controller).toBeVisible()
+      await expect(coachmark.locator('[data-tutorial-guide-controls]')).toBeVisible()
+      await expect(page.locator('.tutorial-controller')).toHaveCount(0)
 
       const targetBox = await currentTarget(page).boundingBox()
       const coachmarkBox = await coachmark.boundingBox()
-      const controllerBox = await controller.boundingBox()
       expect(targetBox).not.toBeNull()
       expect(coachmarkBox).not.toBeNull()
-      expect(controllerBox).not.toBeNull()
 
       const guideIsBelow = await coachmark.evaluate((element) => element.classList.contains('is-below'))
       const bridgeY = guideIsBelow
@@ -257,15 +272,10 @@ test('the controller and contextual guide stay inside the viewport and never cov
       )
 
       expect(overlaps(coachmarkBox, targetBox), `guide ${chapter}/${step} at ${viewport.width}px`).toBe(false)
-      expect(overlaps(controllerBox, targetBox), `controller ${chapter}/${step} at ${viewport.width}px`).toBe(false)
       expect(coachmarkBox.x).toBeGreaterThanOrEqual(0)
       expect(coachmarkBox.y).toBeGreaterThanOrEqual(0)
       expect(coachmarkBox.x + coachmarkBox.width).toBeLessThanOrEqual(viewport.width)
       expect(coachmarkBox.y + coachmarkBox.height).toBeLessThanOrEqual(viewport.height)
-      expect(controllerBox.x).toBeGreaterThanOrEqual(0)
-      expect(controllerBox.y).toBeGreaterThanOrEqual(0)
-      expect(controllerBox.x + controllerBox.width).toBeLessThanOrEqual(viewport.width)
-      expect(controllerBox.y + controllerBox.height).toBeLessThanOrEqual(viewport.height)
     }
   }
 })
