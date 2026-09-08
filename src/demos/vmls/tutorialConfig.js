@@ -103,7 +103,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
     annotations: [
       {
         target: 'vmls-request-actor',
-        selector: '[data-guide-slot="workspace-role"]',
+        selector: '[data-guide-slot="workspace-heading"] .v5-eyebrow',
         title: 'Tác nhân là Môi giới',
         body: 'Yêu cầu quyền đại diện bắt đầu từ tài khoản Môi giới thuộc Sàn được nhận biết trong hồ sơ.',
       },
@@ -144,6 +144,15 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
     expectedAction: {
       type: V5_ACTIONS.CONFIRM_REPRESENTATION,
       actor: 'seller',
+    },
+    gate: {
+      target: 'confirm-representation-consent',
+      annotationTarget: 'vmls-confirm-review',
+      mode: 'target',
+      selector: '[data-guide-slot="representation-confirmation-consent"] input',
+      title: 'Xác nhận đã kiểm tra thông tin',
+      body: 'Tick checkbox để ghi nhận Người bán đã rà soát Bất động sản, Môi giới, phạm vi và thời hạn.',
+      next: 'Vòng vàng chuyển sang nút Xác nhận quyền đại diện.',
     },
     annotations: [
       {
@@ -189,6 +198,15 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
     expectedAction: {
       type: V5_ACTIONS.CONFIRM_LISTING_SHARING,
       actor: 'seller',
+    },
+    gate: {
+      target: 'confirm-listing-sharing-consent',
+      annotationTarget: 'vmls-sharing-review',
+      mode: 'target',
+      selector: '[data-guide-slot="listing-sharing-consent"] input',
+      title: 'Xác nhận đã kiểm tra phạm vi chia sẻ',
+      body: 'Tick checkbox sau khi rà soát đúng các nhóm dữ liệu sẽ được chia sẻ lên HouseNow.',
+      next: 'Vòng vàng chuyển sang nút Xác nhận thông tin chia sẻ.',
     },
     annotations: [
       {
@@ -431,7 +449,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       },
       {
         target: 'vmls-buyer-timeline',
-        selector: '[data-guide-slot="processing-timeline"]',
+        selector: '[data-guide-slot="processing-timeline"] > li:last-child',
         title: 'Đủ sáu mốc liên cơ quan',
         body: 'Timeline giữ riêng hai event Thuế và bốn event hoàn tất nghĩa vụ, tiếp nhận, xử lý và trả kết quả tại VPĐKĐĐ.',
       },

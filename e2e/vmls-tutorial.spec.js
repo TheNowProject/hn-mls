@@ -19,6 +19,34 @@ function stepTarget(page, step) {
   return page.locator(stepConfig(step).cta.selector)
 }
 
+function gateTarget(page, step) {
+  return page.locator(stepConfig(step).gate.selector)
+}
+
+async function expectCtaRingAround(page, selector) {
+  await expect.poll(async () => page.evaluate((targetSelector) => {
+    const target = document.querySelector(targetSelector)
+    const ring = document.querySelector('[data-tutorial-highlight="cta"]')
+    const header = document.querySelector('[data-guide-slot="workspace-header"]')
+    if (!target || !ring || !header || getComputedStyle(ring).visibility === 'hidden') return false
+
+    const targetRect = target.getBoundingClientRect()
+    const ringRect = ring.getBoundingClientRect()
+    const viewportTop = header.getBoundingClientRect().bottom
+    const expected = {
+      left: Math.max(0, targetRect.left - 11),
+      top: Math.max(viewportTop, targetRect.top - 11),
+      right: Math.min(window.innerWidth, targetRect.right + 11),
+      bottom: Math.min(window.innerHeight, targetRect.bottom + 11),
+    }
+
+    return Math.abs(ringRect.left - expected.left) < 2
+      && Math.abs(ringRect.top - expected.top) < 2
+      && Math.abs(ringRect.width - Math.max(0, expected.right - expected.left)) < 2
+      && Math.abs(ringRect.height - Math.max(0, expected.bottom - expected.top)) < 2
+  }, selector)).toBe(true)
+}
+
 async function expectPosition(page, step) {
   await expect(root(page)).toHaveAttribute('data-step', String(step))
   await expect(root(page)).toHaveAttribute('data-actor', ACTORS[step - 1])
@@ -28,8 +56,10 @@ async function expectPosition(page, step) {
   await expect(page.getByTestId('role-switcher')).toBeDisabled()
   await expect(stepTarget(page, step)).toHaveCount(1)
   await expect(page.locator('[data-tutorial-highlight="cta"]')).toHaveCount(1)
+  const gate = stepConfig(step).gate
+  const gateSatisfied = gate ? await gateTarget(page, step).isChecked() : true
   await expect(page.locator('[data-tutorial-highlight="info"]')).toHaveCount(
-    stepConfig(step).annotations.length,
+    stepConfig(step).annotations.length - (gate && !gateSatisfied ? 1 : 0),
   )
 }
 
@@ -89,7 +119,11 @@ test('the full eight-step journey preserves consent gates, events, messages and 
   await expect(representationConsent).toHaveAttribute('required', '')
   await expect(representationConsent).not.toBeChecked()
   await expect(stepTarget(page, 2)).toBeDisabled()
+  await representationConsent.scrollIntoViewIfNeeded()
+  await expectCtaRingAround(page, stepConfig(2).gate.selector)
   await representationConsent.check()
+  await expect(stepTarget(page, 2)).toBeEnabled()
+  await expectCtaRingAround(page, stepConfig(2).cta.selector)
   await stepTarget(page, 2).click()
   await expectPosition(page, 3)
   await expect(page.getByTestId('object-plid')).not.toContainText('Chưa cấp')
@@ -99,8 +133,11 @@ test('the full eight-step journey preserves consent gates, events, messages and 
   expect(await page.locator('[data-guide-slot="listing-sharing-groups"] input').evaluateAll(
     (controls) => controls.every((control) => control.disabled),
   )).toBe(true)
+  await sharingConsent.scrollIntoViewIfNeeded()
+  await expectCtaRingAround(page, stepConfig(3).gate.selector)
   await sharingConsent.check()
   await expect(stepTarget(page, 3)).toBeEnabled()
+  await expectCtaRingAround(page, stepConfig(3).cta.selector)
   await stepTarget(page, 3).click()
   await expectPosition(page, 4)
 
@@ -319,15 +356,17 @@ for (const viewport of [
       await page.goto(`/demo/vmls/?step=${step}`)
       await expectPosition(page, step)
 
-      if (step === 3) {
-        await page.locator('[data-guide-slot="listing-sharing-consent"] input').check()
+      if (stepConfig(step).gate) {
+        await gateTarget(page, step).check()
       }
 
       const target = stepTarget(page, step)
       const guide = page.locator('[data-tutorial-guide]')
 
       for (const annotation of stepConfig(step).annotations) {
-        await page.locator(annotation.selector).scrollIntoViewIfNeeded()
+        await page.locator(annotation.selector).evaluate((element) => {
+          element.scrollIntoView({ block: 'center', inline: 'nearest' })
+        })
         await page.mouse.move(1, 1)
         const highlight = page.locator(
           `[data-tutorial-highlight-key="${annotation.target}"]`,
@@ -344,7 +383,11 @@ for (const viewport of [
         expect(guideBox).not.toBeNull()
         expect(boxesOverlap(highlightBox, guideBox)).toBe(false)
         expect(guideBox.x).toBeGreaterThanOrEqual(0)
-        expect(guideBox.y).toBeGreaterThanOrEqual(0)
+        const headerBottom = await page.locator('[data-guide-slot="workspace-header"]').evaluate(
+          (header) => header.getBoundingClientRect().bottom,
+        )
+        expect(highlightBox.y).toBeGreaterThanOrEqual(headerBottom - 1)
+        expect(guideBox.y).toBeGreaterThanOrEqual(headerBottom)
         expect(guideBox.x + guideBox.width).toBeLessThanOrEqual(viewport.width + 1)
         expect(guideBox.y + guideBox.height).toBeLessThanOrEqual(viewport.height + 1)
 
@@ -353,29 +396,16 @@ for (const viewport of [
         await highlight.evaluate((element) => element.blur())
       }
 
-      await target.scrollIntoViewIfNeeded()
-      await expect.poll(async () => {
-        const [targetBox, ringBox] = await Promise.all([
-          target.boundingBox(),
-          page.locator('[data-tutorial-highlight="cta"]').boundingBox(),
-        ])
-        if (!targetBox || !ringBox) return false
-        const expectedLeft = Math.max(0, targetBox.x - 11)
-        const expectedTop = Math.max(0, targetBox.y - 11)
-        const expectedRight = Math.min(viewport.width, targetBox.x + targetBox.width + 11)
-        const expectedBottom = Math.min(viewport.height, targetBox.y + targetBox.height + 11)
-        const expectedRing = {
-          x: expectedLeft,
-          y: expectedTop,
-          width: Math.max(0, expectedRight - expectedLeft),
-          height: Math.max(0, expectedBottom - expectedTop),
-        }
-        return Object.entries(expectedRing).every(([key, value]) => (
-          Math.abs(value - ringBox[key]) < 2
-        ))
-      }).toBe(true)
+      await target.evaluate((element) => {
+        element.scrollIntoView({ block: 'center', inline: 'nearest' })
+      })
+      await expectCtaRingAround(page, stepConfig(step).cta.selector)
       const ctaHighlightBox = await page.locator('[data-tutorial-highlight="cta"]').boundingBox()
       expect(ctaHighlightBox).not.toBeNull()
+      const headerBottom = await page.locator('[data-guide-slot="workspace-header"]').evaluate(
+        (header) => header.getBoundingClientRect().bottom,
+      )
+      expect(ctaHighlightBox.y).toBeGreaterThanOrEqual(headerBottom - 1)
       const visibleInfoBoxes = await page.locator('[data-tutorial-highlight="info"]').evaluateAll(
         (highlights) => highlights.flatMap((highlight) => {
           const rect = highlight.getBoundingClientRect()
@@ -409,6 +439,73 @@ for (const viewport of [
     }
   })
 }
+
+test('VMLS uses directional scroll cues and hands keyboard focus to the revealed CTA', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.goto('/demo/vmls/?step=6')
+  await expectPosition(page, 6)
+
+  const target = stepTarget(page, 6)
+  const downCue = page.locator('[data-tutorial-scroll-cue="down"]')
+  await expect(downCue).toBeVisible()
+  await expect(downCue).toContainText('Cuộn xuống để đến thao tác tiếp theo')
+  await expect(page.locator('[data-tutorial-highlight="cta"]')).toHaveCSS('visibility', 'hidden')
+  await downCue.click()
+  await expect(page.locator('[data-tutorial-scroll-cue]')).toHaveCount(0)
+  await expect(target).toBeFocused()
+  await expectCtaRingAround(page, stepConfig(6).cta.selector)
+
+  await page.keyboard.press('Escape')
+  await page.evaluate((selector) => {
+    const element = document.querySelector(selector)
+    const documentTop = element.getBoundingClientRect().top + window.scrollY
+    window.scrollTo({
+      top: documentTop + element.getBoundingClientRect().height + 96,
+      behavior: 'instant',
+    })
+  }, stepConfig(6).cta.selector)
+
+  const upCue = page.locator('[data-tutorial-scroll-cue="up"]')
+  await expect(upCue).toBeVisible()
+  await expect(upCue).toContainText('Cuộn lên để đến thao tác tiếp theo')
+  await expect(page.locator('[data-tutorial-highlight="cta"]')).toHaveCSS('visibility', 'hidden')
+  await upCue.click()
+  await expect(page.locator('[data-tutorial-scroll-cue]')).toHaveCount(0)
+  await expect(target).toBeFocused()
+  await expectCtaRingAround(page, stepConfig(6).cta.selector)
+})
+
+test('highlight paint is clipped below the sticky VMLS header', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/demo/vmls/?step=3')
+  await expectPosition(page, 3)
+
+  const annotation = stepConfig(3).annotations[0]
+  await page.evaluate((selector) => {
+    const target = document.querySelector(selector)
+    const header = document.querySelector('[data-guide-slot="workspace-header"]')
+    const targetRect = target.getBoundingClientRect()
+    const headerBottom = header.getBoundingClientRect().bottom
+    window.scrollBy({ top: targetRect.top - headerBottom + 24, behavior: 'instant' })
+  }, annotation.selector)
+
+  const highlight = page.locator(`[data-tutorial-highlight-key="${annotation.target}"]`)
+  await expect.poll(async () => page.evaluate(({ selector, target }) => {
+    const source = document.querySelector(selector).getBoundingClientRect()
+    const ring = document.querySelector(
+      `[data-tutorial-highlight-key="${CSS.escape(target)}"]`,
+    ).getBoundingClientRect()
+    const headerBottom = document.querySelector(
+      '[data-guide-slot="workspace-header"]',
+    ).getBoundingClientRect().bottom
+    return source.top < headerBottom
+      && source.bottom > headerBottom
+      && ring.top >= headerBottom - 1
+      && ring.height > 4
+  }, { selector: annotation.selector, target: annotation.target })).toBe(true)
+  await expect(highlight).toBeVisible()
+  await expect(page.locator('.tutorial-highlights-viewport')).toHaveCSS('overflow', 'hidden')
+})
 
 test('an explanatory highlight opens only on hover or focus and Escape restores focus', async ({ page }) => {
   await page.goto('/demo/vmls/?step=1')

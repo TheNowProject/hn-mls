@@ -88,6 +88,7 @@ These criteria define testable outcomes. They do not approve unresolved legal or
 - Step 7 exposes no obligation amount or payer assertion. Step 8 says that the result is ready to collect at VPĐKĐĐ and does not assert that the Buyer has received a certificate.
 - The guided path excludes 357 synchronization, makes no runtime request to HouseNow, 357, Tax, or VPĐKĐĐ, and leaves all source/audit events distinct.
 - During the eight steps, the guide has no dimming overlay or detached controller. Contextual explanations appear only when their highlighted region is hovered or focused.
+- Guide paint is clipped below the sticky VMLS header. If the effective CTA is outside the safe viewport, a directional scroll cue is shown; on the two Seller consent steps, the yellow CTA ring targets the checkbox first and moves to the confirmation button only after consent is checked.
 
 ## Broader MVP baseline
 

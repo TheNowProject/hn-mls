@@ -112,6 +112,23 @@ test('every step exposes stable selectors, explanatory annotations and one CTA c
   )))
 })
 
+test('consent steps gate the yellow CTA ring on the checkbox before confirmation', () => {
+  const gatedSteps = VMLS_TUTORIAL_STEPS.filter(({ gate }) => Boolean(gate))
+
+  assert.deepEqual(gatedSteps.map(({ step }) => step), [2, 3])
+  assert.equal(new Set(gatedSteps.map(({ gate }) => gate.target)).size, gatedSteps.length)
+
+  for (const { annotations, cta, gate } of gatedSteps) {
+    assert.equal(gate.mode, 'target')
+    assert.match(gate.selector, /input$/)
+    assert.notEqual(gate.selector, cta.selector)
+    assert.ok(annotations.some(({ target }) => target === gate.annotationTarget))
+    assert.ok(gate.title.length > 0)
+    assert.ok(gate.body.length > 0)
+    assert.ok(gate.next.length > 0)
+  }
+})
+
 test('step query strings round-trip and non-canonical input fails closed to step one', () => {
   for (let step = 1; step <= VMLS_TUTORIAL_STEP_COUNT; step += 1) {
     assert.equal(buildVmlsTutorialSearch(step), `?step=${step}`)

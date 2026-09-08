@@ -18,9 +18,9 @@ function pointSelector(point) {
   return `[data-tutorial-annotation="${CSS.escape(point.target)}"]`
 }
 
-function paddedRect(element, padding) {
+function paddedRect(element, padding, viewportTop = 0) {
   const rect = element.getBoundingClientRect()
-  const top = Math.max(0, rect.top - padding)
+  const top = Math.max(viewportTop, rect.top - padding)
   const left = Math.max(0, rect.left - padding)
   const right = Math.min(window.innerWidth, rect.right + padding)
   const bottom = Math.min(window.innerHeight, rect.bottom + padding)
@@ -35,6 +35,28 @@ function paddedRect(element, padding) {
   }
 }
 
+function rawRect(element) {
+  const rect = element.getBoundingClientRect()
+  return {
+    top: rect.top,
+    left: rect.left,
+    right: rect.right,
+    bottom: rect.bottom,
+    width: rect.width,
+    height: rect.height,
+  }
+}
+
+function intersectsSafeViewport(rect, viewportTop) {
+  return Boolean(
+    rect
+    && rect.right > 0
+    && rect.left < window.innerWidth
+    && rect.bottom > viewportTop
+    && rect.top < window.innerHeight,
+  )
+}
+
 function isKeyboardFocusable(element) {
   return element.matches([
     'a[href]',
@@ -47,8 +69,18 @@ function isKeyboardFocusable(element) {
   ].join(','))
 }
 
-function useTutorialRects(points, showPoint, hidePoint) {
-  const [rects, setRects] = useState({})
+function useTutorialRects({
+  points,
+  showPoint,
+  hidePoint,
+  viewportTopSelector,
+  autoScrollTarget,
+}) {
+  const [measurement, setMeasurement] = useState({
+    rects: {},
+    rawRects: {},
+    viewportTop: 0,
+  })
 
   useLayoutEffect(() => {
     let measureFrameId
@@ -58,14 +90,26 @@ function useTutorialRects(points, showPoint, hidePoint) {
       element: document.querySelector(pointSelector(point)),
     }))
     const ctaEntry = entries.find(({ point }) => point.kind === 'cta')
+    const viewportTopElement = viewportTopSelector
+      ? document.querySelector(viewportTopSelector)
+      : null
 
     const measure = () => {
       const nextRects = {}
+      const nextRawRects = {}
+      const viewportTop = viewportTopElement
+        ? Math.max(0, viewportTopElement.getBoundingClientRect().bottom)
+        : 0
       entries.forEach(({ point, element }) => {
         if (!element) return
-        nextRects[point.target] = paddedRect(element, point.kind === 'cta' ? 11 : 0)
+        nextRawRects[point.target] = rawRect(element)
+        nextRects[point.target] = paddedRect(
+          element,
+          point.kind === 'cta' ? 11 : 0,
+          viewportTop,
+        )
       })
-      setRects(nextRects)
+      setMeasurement({ rects: nextRects, rawRects: nextRawRects, viewportTop })
     }
 
     const scheduleMeasure = () => {
@@ -77,6 +121,7 @@ function useTutorialRects(points, showPoint, hidePoint) {
     entries.forEach(({ element }) => {
       if (element) observer.observe(element)
     })
+    if (viewportTopElement) observer.observe(viewportTopElement)
 
     const target = ctaEntry?.element
     let previousDescription
@@ -123,7 +168,9 @@ function useTutorialRects(points, showPoint, hidePoint) {
       target.addEventListener('focus', showCtaWithFocus)
       target.addEventListener('blur', hideCta)
       target.addEventListener('keydown', enterGuideWithKeyboard)
-      target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      if (autoScrollTarget) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
 
       ctaEntry.cleanup = () => {
         target.removeEventListener('pointerenter', showCtaWithPointer)
@@ -152,9 +199,9 @@ function useTutorialRects(points, showPoint, hidePoint) {
       window.removeEventListener('resize', scheduleMeasure)
       window.removeEventListener('scroll', scheduleMeasure, true)
     }
-  }, [hidePoint, points, showPoint])
+  }, [autoScrollTarget, hidePoint, points, showPoint, viewportTopSelector])
 
-  return rects
+  return measurement
 }
 
 export function TutorialOverlay({
@@ -166,6 +213,8 @@ export function TutorialOverlay({
   onReset,
   onSelectChapter,
   onCoachmarkAction,
+  viewportTopSelector = null,
+  scrollPolicy = 'auto',
 }) {
   const points = useMemo(() => [
     ...stepConfig.annotations.map((annotation) => ({ ...annotation, kind: 'info' })),
@@ -202,12 +251,30 @@ export function TutorialOverlay({
     }, 400)
   }, [])
 
-  const rects = useTutorialRects(points, showPoint, hidePoint)
+  const { rects, rawRects, viewportTop } = useTutorialRects({
+    points,
+    showPoint,
+    hidePoint,
+    viewportTopSelector,
+    autoScrollTarget: scrollPolicy === 'auto',
+  })
   const activePoint = points.find((point) => point.target === activeTarget) ?? ctaPoint
   const activeRect = rects[activeTarget] ?? rects[ctaPoint.target] ?? null
-  const guideVisible = Boolean(activeTarget && rects[activeTarget])
+  const rawActiveRect = rawRects[activeTarget] ?? null
+  const rawCtaRect = rawRects[ctaPoint.target] ?? null
+  const guideVisible = Boolean(
+    activeTarget
+    && rects[activeTarget]
+    && intersectsSafeViewport(rawActiveRect, viewportTop),
+  )
   const isCta = activePoint.kind === 'cta'
   const isCoachmarkCta = isCta && activePoint.mode === 'coachmark'
+  const ctaVisible = intersectsSafeViewport(rawCtaRect, viewportTop)
+  const scrollDirection = rawCtaRect?.top < viewportTop
+    ? 'up'
+    : rawCtaRect?.bottom > window.innerHeight
+      ? 'down'
+      : null
 
   useLayoutEffect(() => {
     const guide = guideRef.current
@@ -299,11 +366,27 @@ export function TutorialOverlay({
     return {
       placement,
       style: {
-        top: clamp(idealTop, VIEWPORT_GUTTER, window.innerHeight - guideHeight - VIEWPORT_GUTTER),
+        top: clamp(
+          idealTop,
+          viewportTop + VIEWPORT_GUTTER,
+          window.innerHeight - guideHeight - VIEWPORT_GUTTER,
+        ),
         left,
       },
     }
-  }, [activeRect, guideHeight])
+  }, [activeRect, guideHeight, viewportTop])
+
+  const scrollToCta = () => {
+    const target = document.querySelector(pointSelector(ctaPoint))
+    if (!target) return
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    target.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'center',
+      inline: 'nearest',
+    })
+    target.focus({ preventScroll: true })
+  }
 
   const activeAnchor = () => {
     if (activePoint.kind === 'info') {
@@ -325,58 +408,78 @@ export function TutorialOverlay({
         {stepConfig.cta.body} Tiếp theo: {stepConfig.cta.next}
       </p>
 
-      {stepConfig.annotations.map((annotation) => {
-        const rect = rects[annotation.target]
-        if (!rect) return null
-        const isVisible = rect.width > 4 && rect.height > 4
+      <div
+        className="tutorial-highlights-viewport"
+        style={{ top: viewportTop }}
+      >
+        {stepConfig.annotations.map((annotation) => {
+          const rect = rects[annotation.target]
+          if (!rect) return null
+          const isVisible = rect.width > 4 && rect.height > 4
 
-        return (
+          return (
+            <span
+              key={annotation.target}
+              className="tutorial-highlight tutorial-highlight--info"
+              style={{
+                top: rect.top - viewportTop,
+                left: rect.left,
+                width: rect.width,
+                height: rect.height,
+                visibility: isVisible ? undefined : 'hidden',
+                pointerEvents: isVisible ? undefined : 'none',
+              }}
+              data-tutorial-highlight="info"
+              data-tutorial-highlight-key={annotation.target}
+              role={isVisible ? 'note' : undefined}
+              tabIndex={isVisible ? 0 : -1}
+              aria-hidden={isVisible ? undefined : 'true'}
+              aria-label={`${annotation.title}. ${annotation.body}`}
+              onPointerEnter={(event) => showPoint(annotation.target, 'pointer', event)}
+              onPointerLeave={(event) => {
+                if (event.relatedTarget instanceof Node && guideRef.current?.contains(event.relatedTarget)) return
+                hidePoint(annotation.target)
+              }}
+              onFocus={() => showPoint(annotation.target, 'focus')}
+              onBlur={(event) => {
+                if (event.relatedTarget instanceof Node && guideRef.current?.contains(event.relatedTarget)) return
+                hidePoint(annotation.target)
+              }}
+            />
+          )
+        })}
+
+        {rects[ctaPoint.target] && (
           <span
-            key={annotation.target}
-            className="tutorial-highlight tutorial-highlight--info"
+            className="tutorial-highlight tutorial-highlight--cta"
             style={{
-              top: rect.top,
-              left: rect.left,
-              width: rect.width,
-              height: rect.height,
-              visibility: isVisible ? undefined : 'hidden',
-              pointerEvents: isVisible ? undefined : 'none',
+              top: rects[ctaPoint.target].top - viewportTop,
+              left: rects[ctaPoint.target].left,
+              width: rects[ctaPoint.target].width,
+              height: rects[ctaPoint.target].height,
+              visibility: ctaVisible
+                && rects[ctaPoint.target].width > 4
+                && rects[ctaPoint.target].height > 4
+                ? undefined
+                : 'hidden',
             }}
-            data-tutorial-highlight="info"
-            data-tutorial-highlight-key={annotation.target}
-            role={isVisible ? 'note' : undefined}
-            tabIndex={isVisible ? 0 : -1}
-            aria-hidden={isVisible ? undefined : 'true'}
-            aria-label={`${annotation.title}. ${annotation.body}`}
-            onPointerEnter={(event) => showPoint(annotation.target, 'pointer', event)}
-            onPointerLeave={(event) => {
-              if (event.relatedTarget instanceof Node && guideRef.current?.contains(event.relatedTarget)) return
-              hidePoint(annotation.target)
-            }}
-            onFocus={() => showPoint(annotation.target, 'focus')}
-            onBlur={(event) => {
-              if (event.relatedTarget instanceof Node && guideRef.current?.contains(event.relatedTarget)) return
-              hidePoint(annotation.target)
-            }}
+            data-tutorial-highlight="cta"
+            aria-hidden="true"
           />
-        )
-      })}
+        )}
+      </div>
 
-      {rects[ctaPoint.target] && (
-        <span
-          className="tutorial-highlight tutorial-highlight--cta"
-          style={{
-            top: rects[ctaPoint.target].top,
-            left: rects[ctaPoint.target].left,
-            width: rects[ctaPoint.target].width,
-            height: rects[ctaPoint.target].height,
-            visibility: rects[ctaPoint.target].width > 4 && rects[ctaPoint.target].height > 4
-              ? undefined
-              : 'hidden',
-          }}
-          data-tutorial-highlight="cta"
-          aria-hidden="true"
-        />
+      {scrollPolicy === 'cue' && scrollDirection && (
+        <button
+          className={`tutorial-scroll-cue is-${scrollDirection}`}
+          type="button"
+          data-tutorial-scroll-cue={scrollDirection}
+          style={scrollDirection === 'up' ? { top: viewportTop + 14 } : undefined}
+          onClick={scrollToCta}
+        >
+          <span aria-hidden="true">{scrollDirection === 'up' ? '↑' : '↓'}</span>
+          Cuộn {scrollDirection === 'up' ? 'lên' : 'xuống'} để đến thao tác tiếp theo
+        </button>
       )}
 
       <section

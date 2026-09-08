@@ -35,16 +35,31 @@ function unreadCountsByRole(state) {
 export function VmlsTutorialDemo() {
   const [position, setPosition] = useState(() => parseVmlsTutorialLocation(window.location.search))
   const [completed, setCompleted] = useState(false)
+  const [gateSatisfied, setGateSatisfied] = useState(false)
   const completeDialogRef = useRef(null)
   const view = useMemo(() => createVmlsTutorialView(position.step), [position.step])
   const role = ROLE_BY_ID.get(view.stepConfig.actor)
   const unreadByRole = useMemo(() => unreadCountsByRole(view.state), [view.state])
+  const activeStepConfig = useMemo(() => {
+    const gate = view.stepConfig.gate
+    if (!gate || gateSatisfied) return view.stepConfig
+
+    return {
+      ...view.stepConfig,
+      target: gate.target,
+      cta: gate,
+      annotations: view.stepConfig.annotations.filter(
+        ({ target }) => target !== gate.annotationTarget,
+      ),
+    }
+  }, [gateSatisfied, view.stepConfig])
 
   const navigateToStep = useCallback((step, { replace = false } = {}) => {
     const nextPosition = parseVmlsTutorialLocation(buildVmlsTutorialSearch(step))
     const method = replace ? 'replaceState' : 'pushState'
     window.history[method](nextPosition, '', canonicalUrl(nextPosition.step))
     setCompleted(false)
+    setGateSatisfied(false)
     setPosition(nextPosition)
   }, [])
 
@@ -61,6 +76,7 @@ export function VmlsTutorialDemo() {
         window.history.replaceState(next, '', canonicalUrl(next.step))
       }
       setCompleted(false)
+      setGateSatisfied(false)
       setPosition(next)
     }
 
@@ -86,6 +102,7 @@ export function VmlsTutorialDemo() {
 
   const dispatchTutorialAction = useCallback((action) => {
     if (!isExpectedVmlsTutorialAction(position.step, action)) return false
+    if (view.stepConfig.gate && !gateSatisfied) return false
 
     const firstResult = v5Reducer(view.state, action)
     if (firstResult === view.state) return false
@@ -100,7 +117,7 @@ export function VmlsTutorialDemo() {
     }
 
     return advanceToConfiguredStep(view.stepConfig.target)
-  }, [advanceToConfiguredStep, position.step, view.state, view.stepConfig.target])
+  }, [advanceToConfiguredStep, gateSatisfied, position.step, view.state, view.stepConfig])
 
   const runCoachmarkAction = useCallback((target) => {
     if (view.stepConfig.cta.mode !== 'coachmark') return
@@ -183,19 +200,22 @@ export function VmlsTutorialDemo() {
           onReset={() => {}}
           presentationMode
           presentationDocument={VMLS_TUTORIAL_DOCUMENT}
+          onPresentationGateChange={setGateSatisfied}
         />
       </div>
 
       {!completed && (
         <TutorialOverlay
-          key={view.stepConfig.target}
+          key={activeStepConfig.target}
           chapter={VMLS_TUTORIAL_CHAPTER}
           chapters={VMLS_TUTORIAL_CHAPTERS}
           step={position.step}
-          stepConfig={view.stepConfig}
+          stepConfig={activeStepConfig}
           onBack={goBack}
           onReset={() => navigateToStep(1)}
           onCoachmarkAction={runCoachmarkAction}
+          viewportTopSelector='[data-guide-slot="workspace-header"]'
+          scrollPolicy="cue"
         />
       )}
 

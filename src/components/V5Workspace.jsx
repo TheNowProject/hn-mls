@@ -330,6 +330,7 @@ function RepresentationConfirmationPanel({
   parties,
   onDispatch,
   presentationMode = false,
+  onPresentationGateChange,
 }) {
   const [accepted, setAccepted] = useState(false)
   const [error, setError] = useState('')
@@ -374,7 +375,15 @@ function RepresentationConfirmationPanel({
         <div><dt>Hiệu lực</dt><dd>{formatDate(request.startsOn)} — {formatDate(request.expiresOn)}</dd></div>
       </dl>
       <label className="v5-review-checkbox" data-guide-slot="representation-confirmation-consent">
-        <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} required />
+        <input
+          type="checkbox"
+          checked={accepted}
+          onChange={(event) => {
+            setAccepted(event.target.checked)
+            onPresentationGateChange?.(event.target.checked)
+          }}
+          required
+        />
         <span>Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn.</span>
       </label>
       {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
@@ -454,7 +463,14 @@ function ListingCreatedPanel({ listing, representation }) {
   )
 }
 
-function ListingSharingPanel({ listing, sharing, canConfirm, onDispatch, presentationMode = false }) {
+function ListingSharingPanel({
+  listing,
+  sharing,
+  canConfirm,
+  onDispatch,
+  presentationMode = false,
+  onPresentationGateChange,
+}) {
   const [selectedGroups, setSelectedGroups] = useState(() => new Set(LISTING_SHARING_GROUPS.map(({ id }) => id)))
   const [accepted, setAccepted] = useState(false)
   if (!listing || (!canConfirm && !sharing)) return null
@@ -497,7 +513,14 @@ function ListingSharingPanel({ listing, sharing, canConfirm, onDispatch, present
     </div>
     {canConfirm ? <>
       <label className="v5-review-checkbox" data-guide-slot="listing-sharing-consent">
-        <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
+        <input
+          type="checkbox"
+          checked={accepted}
+          onChange={(event) => {
+            setAccepted(event.target.checked)
+            onPresentationGateChange?.(event.target.checked)
+          }}
+        />
         <span>Tôi đã kiểm tra và xác nhận các thông tin được chia sẻ khi đăng Tin bán lên HouseNow.</span>
       </label>
       <button className="v5-primary-button" type="submit" disabled={!accepted} data-testid="confirm-listing-sharing" data-guide-slot="listing-sharing-cta">
@@ -880,6 +903,7 @@ export function V5Workspace({
   vneidControl = null,
   presentationMode = false,
   presentationDocument = null,
+  onPresentationGateChange,
 }) {
   const [title, description] = roleIntro(role.id, projection)
   const RoleIcon = ROLE_ICONS[role.id] ?? User
@@ -944,7 +968,7 @@ export function V5Workspace({
   return (
     <div className="v5-app" data-testid="app-shell" data-presentation-mode={presentationMode ? 'true' : undefined}>
       <a className="skip-link" href="#workspace-main">Bỏ qua điều hướng</a>
-      <header className="v5-app-header">
+      <header className="v5-app-header" data-guide-slot="workspace-header">
         <button type="button" className="v5-brand-button" onClick={onOpenLanding} aria-label="Về trang chủ VMLS" data-guide-slot="workspace-brand" data-guide-locked={presentationMode ? 'true' : undefined} disabled={presentationMode}><BrandMark inverse /></button>
         <div className="v5-data-label" data-guide-slot="workspace-dataset"><span>Sổ bộ dữ liệu</span><strong>{projection.dataLabel}</strong></div>
         <div className="v5-header-actions">
@@ -997,7 +1021,7 @@ export function V5Workspace({
             houseNowDistribution={projection.houseNowDistribution}
           /> : null}
           {canRequestRepresentation ? <RepresentationRequestForm property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
-          {canConfirmRepresentation ? <RepresentationConfirmationPanel property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
+          {canConfirmRepresentation ? <RepresentationConfirmationPanel property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} onPresentationGateChange={onPresentationGateChange} /> : null}
           {showPendingRepresentation ? <RepresentationPendingSummary representation={projection.representation} parties={parties} /> : null}
           <ListingCreatedPanel listing={projection.listing} representation={projection.representation} />
           <ListingSharingPanel
@@ -1006,6 +1030,7 @@ export function V5Workspace({
             canConfirm={canConfirmListingSharing}
             onDispatch={onDispatch}
             presentationMode={presentationMode}
+            onPresentationGateChange={onPresentationGateChange}
           />
           <HouseNowPublicationPanel
             listing={projection.listing}

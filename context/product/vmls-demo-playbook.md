@@ -75,7 +75,7 @@ Storyboard V2/V3 vẫn `SUPERSEDED`. V5 khôi phục seam trước giao dịch t
 7. Người bán thấy notification/work item về nghĩa vụ tài chính, không có số tiền hoặc kết luận người chịu nghĩa vụ. CTA coachmark mô phỏng event 3–6 bằng actor VMLS, không gắn tiến độ với việc đọc notification.
 8. Người mua thấy đủ sáu event, trạng thái sang tên hoàn thành và hướng dẫn đến VPĐKĐĐ nhận kết quả; UI không khẳng định Giấy chứng nhận đã được nhận.
 
-Guide không làm tối workspace. Mỗi màn có nhiều vùng giải thích màu xanh, một CTA màu vàng, và coachmark chỉ xuất hiện khi hover/focus. Back và Reset nằm trong coachmark CTA. Đồng bộ 357 không thuộc tuyến tutorial.
+Guide không làm tối workspace. Mỗi màn có nhiều vùng giải thích màu xanh, một CTA màu vàng, và coachmark chỉ xuất hiện khi hover/focus. Highlight không vẽ đè lên sticky header; khi CTA nằm ngoài vùng nhìn an toàn, guide hiện chỉ dẫn cuộn lên hoặc xuống. Ở hai bước consent của Người bán, CTA vàng đi theo thứ tự checkbox trước, nút xác nhận sau. Back và Reset nằm trong coachmark CTA. Đồng bộ 357 không thuộc tuyến tutorial.
 
 ### Dữ liệu khóa
 

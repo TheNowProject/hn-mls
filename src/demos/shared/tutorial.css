@@ -27,10 +27,20 @@
 }
 
 .tutorial-highlight {
-  position: fixed;
+  position: absolute;
   z-index: 1001;
   border-radius: 8px;
   background: transparent;
+}
+
+.tutorial-highlights-viewport {
+  position: fixed;
+  z-index: 1001;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .tutorial-highlight--info {
@@ -78,6 +88,43 @@
     0 0 0 9px rgb(var(--tutorial-cta-rgb) / 20%);
   pointer-events: none;
   animation: tutorial-pulse 2.2s ease-in-out infinite;
+}
+
+.tutorial-scroll-cue {
+  position: fixed;
+  z-index: 1003;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 36px);
+  padding: 10px 15px;
+  border: 1px solid rgb(var(--tutorial-cta-rgb));
+  border-radius: 999px;
+  color: var(--tutorial-cta-ink);
+  background: var(--tutorial-cta-surface);
+  box-shadow:
+    0 0 0 3px rgb(var(--tutorial-white-rgb) / 88%),
+    0 8px 24px rgb(var(--tutorial-shadow-rgb) / 18%);
+  font: 700 12px/1.25 var(--tutorial-font-family);
+  pointer-events: auto;
+  transform: translateX(-50%);
+}
+
+.tutorial-scroll-cue.is-down {
+  bottom: 18px;
+}
+
+.tutorial-scroll-cue:hover,
+.tutorial-scroll-cue:focus-visible {
+  background: rgb(var(--tutorial-cta-rgb) / 20%);
+  outline: 2px solid rgb(var(--tutorial-cta-rgb) / 48%);
+  outline-offset: 2px;
+}
+
+.tutorial-scroll-cue > span {
+  font-size: 17px;
+  line-height: 1;
 }
 
 .tutorial-guide-meta {
