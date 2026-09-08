@@ -1,9 +1,14 @@
+import { useLayoutEffect, useRef } from "react";
 import "../styles/matrix.css";
 import {
   AGENT_FIXTURE,
   COMPARABLE_FIXTURES,
+  FORECLOSURE_HISTORY_FIXTURES,
   LISTING_FIXTURE,
+  LISTING_HISTORY_FIXTURES,
+  MORTGAGE_HISTORY_FIXTURES,
   PROPERTY_FIXTURE,
+  SALE_HISTORY_FIXTURES,
   SELLER_FIXTURE,
   formatPropertyLocation,
 } from "../fixture.js";
@@ -115,9 +120,19 @@ function MatrixMark() {
   );
 }
 
-function MatrixShell({ children, activeNav = "MY MATRIX", compact = false }) {
+function MatrixShell({
+  children,
+  activeNav = "MY MATRIX",
+  compact = false,
+  searchContext = null,
+  scrollCanvas = false,
+}) {
   return (
-    <section className={cx("mx-experience", compact && "mx-experience--compact")}>
+    <section className={cx(
+      "mx-experience",
+      compact && "mx-experience--compact",
+      scrollCanvas && "mx-experience--scroll-canvas",
+    )}>
       <header className="mx-header">
         <MatrixMark />
         <nav className="mx-main-nav" aria-label="Matrix navigation">
@@ -142,11 +157,29 @@ function MatrixShell({ children, activeNav = "MY MATRIX", compact = false }) {
         <span className="mx-help" aria-hidden="true">?</span>
         <InertInput
           aria-label="Quick search"
-          placeholder="Enter Shorthand or MLS#"
+          placeholder={searchContext ? undefined : "Enter Shorthand or MLS#"}
+          value={searchContext?.value}
+          data-tutorial-annotation={searchContext?.addressAnnotation}
         />
         <InertButton className="mx-clear" aria-label="Clear search">×</InertButton>
-        <InertButton className="mx-search-square" aria-label="Run quick search">⌕</InertButton>
-        <InertButton className="mx-recent">Recent Searches&nbsp; ↶</InertButton>
+        {searchContext ? (
+          <TargetButton
+            className="mx-search-square"
+            aria-label="Run quick search"
+            data-step-target={searchContext.target}
+            onTarget={searchContext.onTarget}
+          >
+            ⌕
+          </TargetButton>
+        ) : (
+          <InertButton className="mx-search-square" aria-label="Run quick search">⌕</InertButton>
+        )}
+        <InertButton
+          className="mx-recent"
+          data-tutorial-annotation={searchContext?.savedAnnotation}
+        >
+          Recent Searches&nbsp; ↶
+        </InertButton>
       </div>
 
       <main className="mx-canvas">{children}</main>
@@ -661,7 +694,7 @@ function ValidationStep({ onTarget }) {
   );
 }
 
-function MatrixBottomBar() {
+function MatrixBottomBar({ cmaTarget = null, onTarget = null }) {
   return (
     <div className="mx-bottom-tools">
       <div className="mx-tool-tabs">
@@ -671,7 +704,16 @@ function MatrixBottomBar() {
       </div>
       <div className="mx-tool-actions">
         {['Criteria', 'Email', 'Print', 'Share Link', 'CMA', 'Directions', 'Stats', 'Export', 'Quick CMA', 'Cloud CMA'].map((item) => (
-          <InertButton key={item}>{item}</InertButton>
+          item === 'CMA' && cmaTarget ? (
+            <TargetButton
+              key={item}
+              className="mx-bottom-cma"
+              data-step-target={cmaTarget}
+              onTarget={onTarget}
+            >
+              {item}
+            </TargetButton>
+          ) : <InertButton key={item}>{item}</InertButton>
         ))}
       </div>
     </div>
@@ -680,65 +722,65 @@ function MatrixBottomBar() {
 
 function SearchHistoryStep({ onTarget }) {
   return (
-    <MatrixShell activeNav="SEARCH">
-      <div className="mx-search-page">
-        <div className="mx-search-title-row" data-tutorial-annotation="history-search-scope">
+    <MatrixShell
+      activeNav="SEARCH"
+      searchContext={{
+        value: `${PROPERTY.address}, ${PROPERTY.cityStateZip}`,
+        addressAnnotation: 'history-search-address',
+        savedAnnotation: 'history-search-saved',
+        target: 'history-search',
+        onTarget,
+      }}
+    >
+      <div className="mx-global-search-page">
+        <section
+          className="mx-global-search-scope"
+          data-tutorial-annotation="history-search-scope"
+        >
+          <span className="mx-global-search-icon" aria-hidden="true">⌕</span>
           <div>
-            <p className="mx-eyebrow">RESIDENTIAL QUICK SEARCH</p>
-            <h1>Find a property</h1>
+            <p className="mx-eyebrow">MATRIX GLOBAL SEARCH</p>
+            <h1>Search listings, addresses, or MLS numbers</h1>
+            <p>The quick-search bar above accepts a complete address and returns every matching Listing.</p>
           </div>
-          <span className="mx-results-count">0 matches before search</span>
+        </section>
+
+        <div
+          className="mx-global-filter-strip"
+          data-tutorial-annotation="history-search-filters"
+        >
+          <span>Search scope</span>
+          <b>Residential</b>
+          <span>MLS status</span>
+          <b>All</b>
+          <span>Match</span>
+          <b>Exact address</b>
         </div>
 
-        <div className="mx-search-workspace">
-          <section className="mx-search-card">
-            <h2>Location</h2>
-            <p>Search by an exact address or MLS number.</p>
-            <div className="mx-search-fields" data-tutorial-annotation="history-search-address">
-              <Field label="Street Number" value="1842" required />
-              <Field label="Street Name" value="Copper Finch" required />
-              <InertSelect label="Street Type" value="Court" />
-              <Field label="City" value="Arlington" />
-              <Field label="Zip Code" value="76005" />
-              <Field label="MLS Number" value="" />
+        <div className="mx-global-search-grid">
+          <section className="mx-search-category-card">
+            <h2>Property search</h2>
+            <p>Use the global field for a street address, MLS number, map area, or saved shorthand.</p>
+            <div className="mx-search-example">
+              <span>Ready to search</span>
+              <strong>{PROPERTY.address}</strong>
+              <small>{PROPERTY.cityStateZip} · All Listing statuses</small>
             </div>
-            <div className="mx-criteria-line" data-tutorial-annotation="history-search-filters">
-              <span>Property Type</span>
-              <b>Residential</b>
-              <span>Status</span>
-              <b>All</b>
-            </div>
-            <ActionBar>
-              <InertButton className="mx-action mx-action--neutral">Clear</InertButton>
-              <TargetButton
-                className="mx-primary mx-run-search"
-                data-step-target="history-search"
-                onTarget={onTarget}
-              >
-                ⌕ Search address
-              </TargetButton>
-            </ActionBar>
           </section>
-
-          <aside className="mx-search-guide" data-tutorial-annotation="history-search-saved">
-            <span className="mx-guide-icon" aria-hidden="true">⌖</span>
-            <h2>Search residential listings</h2>
-            <p>Use the exact street number and street name to see every Listing associated with the Property.</p>
-            <div><span>Recent search</span><strong>912 Willow Ridge Lane</strong></div>
-            <div><span>Saved search</span><strong>Arlington · Active · $400k–$550k</strong></div>
-          </aside>
+          <section className="mx-search-category-card mx-search-category-card--muted">
+            <h2>Other search categories</h2>
+            <div className="mx-search-category-list">
+              <span>Residential Quick</span>
+              <span>Residential Detail</span>
+              <span>Open House</span>
+              <span>Cross Property</span>
+            </div>
+          </section>
         </div>
       </div>
     </MatrixShell>
   );
 }
-
-const HISTORY_ROWS = [
-  { mls: PROPERTY.mls, status: 'Active', date: LISTING_FIXTURE.listDate, price: PROPERTY.price, sqft: PROPERTY.sqft },
-  { mls: '20511842', status: 'Closed', date: '04/18/2023', price: '$452,000', sqft: PROPERTY.sqft },
-  { mls: '20177605', status: 'Expired', date: '09/12/2022', price: '$465,000', sqft: PROPERTY.sqft },
-  { mls: '19603441', status: 'Closed', date: '06/21/2021', price: '$398,500', sqft: PROPERTY.sqft },
-];
 
 function SearchResultsStep({ onTarget }) {
   return (
@@ -777,12 +819,12 @@ function SearchResultsStep({ onTarget }) {
               </tr>
             </thead>
             <tbody>
-              {HISTORY_ROWS.map((row, index) => (
-                <tr key={row.mls} className={index === 0 ? 'mx-result-current' : undefined}>
+              {LISTING_HISTORY_FIXTURES.map((row, index) => (
+                <tr key={row.mlsId} className={index === 0 ? 'mx-result-current' : undefined}>
                   <td><span className="mx-checkbox" /></td>
                   <td>{index + 1}</td>
                   <td><img src={PHOTO_PATHS[index]} alt="Property thumbnail" /></td>
-                  <td><span className="mx-link">{row.mls}</span></td>
+                  <td><span className="mx-link">{row.mlsId}</span></td>
                   <td>RESI</td>
                   <td>Single Family</td>
                   <td>
@@ -807,11 +849,11 @@ function SearchResultsStep({ onTarget }) {
                     )}
                   </td>
                   <td>{PROPERTY.subdivision}</td>
-                  <td>{row.date}</td>
-                  <td>{row.sqft}</td>
+                  <td>{row.listDate}</td>
+                  <td>{PROPERTY.sqft}</td>
                   <td>{PROPERTY.beds}</td>
                   <td>{PROPERTY.baths}</td>
-                  <td>{row.price}</td>
+                  <td>{row.status === 'Closed' ? row.closePrice : row.listPrice}</td>
                 </tr>
               ))}
             </tbody>
@@ -881,7 +923,12 @@ function ListingDetailStep({ onTarget }) {
         >
           {PHOTO_PATHS.map((src, index) => (
             <figure key={src}>
-              <img src={src} alt={`${PROPERTY.address}, view ${index + 1}`} />
+              <img
+                src={src}
+                alt={`${PROPERTY.address}, view ${index + 1}`}
+                loading="eager"
+                decoding="sync"
+              />
               <figcaption>{index + 1} / {PHOTO_PATHS.length}</figcaption>
             </figure>
           ))}
@@ -892,10 +939,223 @@ function ListingDetailStep({ onTarget }) {
   );
 }
 
-function MatrixHistoryStep({ onTarget }) {
+function ListingHistoryRecord({ record, index }) {
   return (
-    <MatrixShell activeNav="SEARCH" compact>
-      <div className="mx-detail-page mx-history-page">
+    <article className="mx-listing-history-record">
+      <header className="mx-listing-history-meta">
+        <span>MLS #: <b className="mx-link">{record.mlsId}</b></span>
+        <strong>{PROPERTY.address}</strong>
+        <span>Prop Type: <b>RESI</b></span>
+        <span className={cx('mx-history-status', record.status === 'Active' && 'is-active')}>
+          {record.status}
+        </span>
+      </header>
+      <div className="mx-listing-history-body">
+        <img src={PHOTO_PATHS[index]} alt={`Historical Listing ${record.mlsId}`} />
+        <table aria-label={`Listing events for MLS ${record.mlsId}`}>
+          <thead>
+            <tr>
+              <th>Field Name</th>
+              <th>Effective Dt</th>
+              <th>Change Dt</th>
+              <th>Chg Time</th>
+              <th>Previous Value</th>
+              <th>New Value</th>
+              <th>DOM</th>
+            </tr>
+          </thead>
+          <tbody>
+            {record.events.map((event, eventIndex) => (
+              <tr key={`${record.mlsId}-${event.date}-${event.field}-${eventIndex}`}>
+                <td>{event.field}</td>
+                <td>{event.date}</td>
+                <td>{event.date}</td>
+                <td>{eventIndex === 0 ? '10:15 AM' : '03:14 PM'}</td>
+                <td>{event.previousValue}</td>
+                <td>{event.newValue}</td>
+                <td>{event.dom}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  );
+}
+
+function PublicHistory({ view, onTarget }) {
+  const foreclosure = FORECLOSURE_HISTORY_FIXTURES[0];
+
+  return (
+    <section
+      className="mx-public-history"
+      data-history-section="public-records"
+      aria-labelledby="mx-sale-history-title"
+    >
+      {view === 'listing' && (
+        <div
+          className="mx-public-history-preview"
+          data-tutorial-annotation="history-matrix-public-preview"
+        >
+          <span>Public-record scope</span>
+          <strong>
+            {SALE_HISTORY_FIXTURES.length} sales · {MORTGAGE_HISTORY_FIXTURES.length} mortgages · {FORECLOSURE_HISTORY_FIXTURES.length} closed foreclosure record
+          </strong>
+          <small>Property records, separate from the MLS Listings above</small>
+        </div>
+      )}
+      <h2
+        id="mx-sale-history-title"
+        className="mx-public-history-heading"
+        aria-label="Sale History from Public Records"
+      >
+        {view === 'listing' ? (
+          <TargetButton
+            className="mx-public-history-jump"
+            data-step-target="history-open-public-records"
+            onTarget={onTarget}
+          >
+            <span>Sale History from Public Records</span>
+            <small>Recorded Property events continue below</small>
+            <b>View public records ↓</b>
+          </TargetButton>
+        ) : (
+          <span className="mx-public-history-title-row">
+            <span>Sale History from Public Records</span>
+            <small>{SALE_HISTORY_FIXTURES.length} records · Most recent first</small>
+          </span>
+        )}
+      </h2>
+
+      <section
+        className="mx-public-history-section"
+        data-history-records="sale"
+        data-tutorial-annotation={view === 'public-records' ? 'history-public-sale' : undefined}
+        aria-label="Sale History from Public Records records"
+      >
+        <table className="mx-public-history-table mx-public-history-table--sale">
+          <thead>
+            <tr>
+              <th>Rec. Date</th>
+              <th>Nominal</th>
+              <th>Buyer Name(s)</th>
+              <th>Seller Name(s)</th>
+              <th>Document #</th>
+              <th>Document Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SALE_HISTORY_FIXTURES.map((record) => (
+              <tr key={record.documentNumber}>
+                <td>{record.recordingDate}</td>
+                <td>{record.nominal ? 'Yes' : ''}</td>
+                <td>{record.buyerNames}</td>
+                <td>{record.sellerNames}</td>
+                <td>{record.documentNumber}</td>
+                <td>{record.documentType}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section
+        className="mx-public-history-section"
+        data-history-records="mortgage"
+        data-tutorial-annotation={view === 'public-records' ? 'history-public-mortgage' : undefined}
+        aria-labelledby="mx-mortgage-history-title"
+      >
+        <h2 id="mx-mortgage-history-title">Mortgage History</h2>
+        <table className="mx-public-history-table mx-public-history-table--mortgage">
+          <thead>
+            <tr><th>Date</th><th>Amount</th><th>Mortgage Lender</th><th>Mortgage Code</th></tr>
+          </thead>
+          <tbody>
+            {MORTGAGE_HISTORY_FIXTURES.map((record) => (
+              <tr key={`${record.date}-${record.code}`}>
+                <td>{record.date}</td>
+                <td>{record.amount}</td>
+                <td>{record.lender}</td>
+                <td>
+                  <span className={cx('mx-mortgage-code', record.code === 'REFI' && 'is-refi')}>
+                    {record.code}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section
+        className="mx-public-history-section mx-foreclosure-history"
+        data-history-records="foreclosure"
+        data-tutorial-annotation={view === 'public-records' ? 'history-public-foreclosure' : undefined}
+        aria-labelledby="mx-foreclosure-history-title"
+      >
+        <div className="mx-public-section-heading">
+          <h2 id="mx-foreclosure-history-title">Foreclosure History</h2>
+          <span>Historical record · {foreclosure.status}</span>
+        </div>
+        <article className="mx-foreclosure-record">
+          <h3>{foreclosure.recordType}</h3>
+          <dl>
+            <div><dt>Foreclosure Filing Dt:</dt><dd>{foreclosure.filingDate}</dd></div>
+            <div><dt>Original Doc #:</dt><dd>{foreclosure.originalDocumentNumber}</dd></div>
+            <div><dt>Trustee Name:</dt><dd>{foreclosure.trusteeName}</dd></div>
+            <div><dt>Recording Date:</dt><dd>{foreclosure.recordingDate}</dd></div>
+            <div><dt>Buyer 1:</dt><dd>{foreclosure.borrowerNames[0]}</dd></div>
+            <div><dt>Lender Name:</dt><dd>{foreclosure.lenderName}</dd></div>
+            <div><dt>Document Number:</dt><dd>{foreclosure.documentNumber}</dd></div>
+            <div><dt>Buyer 2:</dt><dd>{foreclosure.borrowerNames[1]}</dd></div>
+            <div><dt>Mortgage Amount:</dt><dd>{foreclosure.mortgageAmount}</dd></div>
+          </dl>
+          <p className="mx-foreclosure-resolution">
+            <b>Resolution date: {foreclosure.resolutionDate}</b>
+            <span>{foreclosure.resolution}. This is not an active notice.</span>
+          </p>
+        </article>
+      </section>
+
+      <div
+        className="mx-public-history-source"
+        data-tutorial-annotation={view === 'public-records' ? 'history-public-source' : undefined}
+      >
+        <span>Property public-record source</span>
+        <strong>Tarrant County · Data current as of August 26, 2026</strong>
+        <small>Records shown here are separate from MLS Listing history.</small>
+      </div>
+    </section>
+  );
+}
+
+function MatrixHistoryStep({ onTarget, view = 'listing' }) {
+  const pageRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    const canvas = page?.closest('.mx-canvas');
+    if (!page || !canvas) return;
+
+    if (view === 'listing') {
+      canvas.scrollTop = 0;
+      return;
+    }
+
+    const publicRecords = page.querySelector('[data-history-section="public-records"]');
+    if (!publicRecords) return;
+    const canvasRect = canvas.getBoundingClientRect();
+    const recordsRect = publicRecords.getBoundingClientRect();
+    canvas.scrollTop = Math.max(0, canvas.scrollTop + recordsRect.top - canvasRect.top - 8);
+  }, [view]);
+
+  return (
+    <MatrixShell activeNav="SEARCH" compact scrollCanvas>
+      <div
+        ref={pageRef}
+        className="mx-detail-page mx-history-page"
+        data-history-view={view}
+      >
         <div className="mx-detail-toolbar">
           <span>Previous</span><span>Next</span><b>1 of 4</b><span>Checked 0</span><span className="mx-link">All</span><span>· None · Page</span>
           <span className="mx-toolbar-spacer" />
@@ -927,138 +1187,29 @@ function MatrixHistoryStep({ onTarget }) {
           <span><b>LP:</b> {PROPERTY.price}</span>
         </div>
 
-        <div className="mx-history-layout">
-          <section
-            className="mx-history-card"
-            data-tutorial-annotation="history-matrix-records"
-          >
-            <div className="mx-history-heading">
-              <div><span>Listing history</span><strong>Four MLS records for this Property</strong></div>
-              <small>Most recent first</small>
-            </div>
-            <table>
-              <thead>
-                <tr><th>MLS #</th><th>Status</th><th>List date</th><th>List price</th><th>Close price</th><th>DOM</th><th>List agent</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>{PROPERTY.mls}</td><td><span className="mx-status mx-status--active">Active</span></td><td>{LISTING_FIXTURE.listDate}</td><td>{PROPERTY.price}</td><td>—</td><td>0</td><td>{PROPERTY.agent}</td></tr>
-                <tr><td>20511842</td><td>Closed</td><td>02/16/2023</td><td>$459,000</td><td>$452,000</td><td>31</td><td>Morgan Patel</td></tr>
-                <tr><td>20177605</td><td>Expired</td><td>05/09/2022</td><td>$465,000</td><td>—</td><td>126</td><td>Taylor Brooks</td></tr>
-                <tr><td>19603441</td><td>Closed</td><td>03/04/2021</td><td>$405,000</td><td>$398,500</td><td>22</td><td>Riley Chen</td></tr>
-              </tbody>
-            </table>
-          </section>
-
-          <aside className="mx-public-record-card">
-            <div className="mx-public-record-brand"><span>R</span><div><strong>Realist</strong><small>Tax &amp; Public Records</small></div></div>
-            <h2>Continue with public records</h2>
-            <p>Open the linked Property record to review recorded transfers, mortgages, and foreclosure notices.</p>
-            <dl data-tutorial-annotation="history-public-preview">
-              <div><dt>Parcel ID</dt><dd>{PROPERTY.parcelId}</dd></div>
-              <div><dt>Last market sale</dt><dd>$452,000 · Apr 18, 2023</dd></div>
-              <div><dt>Mortgage records</dt><dd>2</dd></div>
-              <div><dt>Foreclosure notices</dt><dd>0 active</dd></div>
-            </dl>
-            <TargetButton
-              className="mx-open-realist"
-              data-step-target="history-open-realist"
-              onTarget={onTarget}
-            >
-              Open in Realist ↗
-            </TargetButton>
-          </aside>
+        <div
+          className="mx-listing-history"
+          data-history-section="listing"
+          data-tutorial-annotation={view === 'listing' ? 'history-matrix-records' : undefined}
+        >
+          <div className="mx-listing-history-heading">
+            <h2>Listing History from MLS</h2>
+            <span>{LISTING_HISTORY_FIXTURES.length} distinct Listing records · Most recent first</span>
+          </div>
+          {LISTING_HISTORY_FIXTURES.map((record, index) => (
+            <ListingHistoryRecord key={record.mlsId} record={record} index={index} />
+          ))}
         </div>
-        <MatrixBottomBar />
+
+        <PublicHistory view={view} onTarget={onTarget} />
+
+        {view === 'public-records' ? (
+          <MatrixBottomBar cmaTarget="history-open-cma" onTarget={onTarget} />
+        ) : (
+          <MatrixBottomBar />
+        )}
       </div>
     </MatrixShell>
-  );
-}
-
-function RealistStep() {
-  return (
-    <section className="rl-experience">
-      <header className="rl-header">
-        <div className="rl-brand"><span>R</span><strong>Realist</strong><small>Tax &amp; Public Records</small></div>
-        <nav aria-label="Realist navigation">
-          {['Search', 'My Searches', 'Reports', 'Market Trends'].map((item, index) => (
-            <InertButton key={item} className={index === 0 ? 'is-active' : undefined}>{item}</InertButton>
-          ))}
-        </nav>
-        <div className="rl-account">{PROPERTY.agent}⌄</div>
-      </header>
-      <div className="rl-search-strip">
-        <InertInput value={`${PROPERTY.address}, ${PROPERTY.cityStateZip}`} aria-label="Realist address search" />
-        <InertButton>Search</InertButton>
-      </div>
-
-      <main className="rl-main">
-        <div className="rl-page-head">
-          <div>
-            <p className="rl-breadcrumb">Search Results / Property Detail</p>
-            <h1>{PROPERTY.address}</h1>
-            <span>{PROPERTY.cityStateZip} · Tarrant County</span>
-          </div>
-          <div className="rl-head-actions">
-            <InertButton>☆ Save</InertButton>
-            <InertButton>▣ Print report</InertButton>
-          </div>
-        </div>
-
-        <div className="rl-property-summary">
-          <img src={PHOTO_PATHS[0]} alt={`Front exterior of ${PROPERTY.address}`} />
-          <dl>
-            <div><dt>Parcel ID</dt><dd>{PROPERTY.parcelId}</dd></div>
-            <div><dt>Property type</dt><dd>Single Family Residence</dd></div>
-            <div><dt>Year built</dt><dd>{PROPERTY.yearBuilt}</dd></div>
-            <div><dt>Living area</dt><dd>{PROPERTY.sqft} sq ft</dd></div>
-            <div><dt>Lot size</dt><dd>7,492 sq ft</dd></div>
-            <div><dt>Last market sale</dt><dd>$452,000 · Apr 18, 2023</dd></div>
-          </dl>
-          <div className="rl-map-mini" aria-label="Map preview">
-            <span className="rl-road rl-road--one" />
-            <span className="rl-road rl-road--two" />
-            <span className="rl-road rl-road--three" />
-            <b aria-hidden="true">⌖</b>
-            <small>© OpenStreetMap contributors</small>
-          </div>
-        </div>
-
-        <div className="rl-record-layout">
-          <section className="rl-record-card rl-record-card--sale">
-            <div className="rl-record-title"><span>SALE HISTORY FROM PUBLIC RECORDS</span><small>3 records</small></div>
-            <table>
-              <thead><tr><th>Recording date</th><th>Sale price</th><th>Buyer</th><th>Seller</th><th>Document type</th></tr></thead>
-              <tbody>
-                <tr><td>04/18/2023</td><td>$452,000</td><td>{SELLER_FIXTURE.name}</td><td>Blue Haven Homes LLC</td><td>Special Warranty Deed</td></tr>
-                <tr><td>06/21/2021</td><td>$398,500</td><td>Blue Haven Homes LLC</td><td>Heritage Residential</td><td>Warranty Deed</td></tr>
-                <tr><td>11/02/2018</td><td>$112,000</td><td>Heritage Residential</td><td>Cedar Mesa Holdings</td><td>Contract of Sale</td></tr>
-              </tbody>
-            </table>
-          </section>
-
-          <section className="rl-record-card">
-            <div className="rl-record-title"><span>MORTGAGE HISTORY</span><small>2 records</small></div>
-            <table>
-              <thead><tr><th>Date</th><th>Amount</th><th>Mortgage lender</th><th>Code</th></tr></thead>
-              <tbody>
-                <tr><td>04/18/2023</td><td>$361,600</td><td>Lone Star Community Bank</td><td>RESALE</td></tr>
-                <tr><td>06/21/2021</td><td>$318,800</td><td>Trinity Home Lending</td><td>RESALE</td></tr>
-              </tbody>
-            </table>
-          </section>
-
-          <section className="rl-record-card rl-record-card--clear">
-            <div className="rl-record-title"><span>FORECLOSURE HISTORY</span><small>No active notices</small></div>
-            <div className="rl-clear-state"><span aria-hidden="true">✓</span><div><strong>No foreclosure records found</strong><p>Current county public-record search returned no notices of sale or trustee filings.</p></div></div>
-          </section>
-        </div>
-
-        <div className="rl-footer-actions">
-          <span>Data current as of August 26, 2026 · Source: Tarrant County public records</span>
-          <span className="rl-finish rl-finish--open">Realist record open ✓</span>
-        </div>
-      </main>
-    </section>
   );
 }
 
@@ -1072,12 +1223,12 @@ export function ListingChapter({ step = 1, onTarget }) {
   return <DashboardStep onTarget={onTarget} />;
 }
 
-export function HistoryChapter({ step = 1, onTarget, completed = false }) {
-  const safeStep = Number.isInteger(step) && step >= 1 && step <= 4 ? step : 1;
+export function HistoryChapter({ step = 1, onTarget }) {
+  const safeStep = Number.isInteger(step) && step >= 1 && step <= 5 ? step : 1;
 
   if (safeStep === 2) return <SearchResultsStep onTarget={onTarget} />;
   if (safeStep === 3) return <ListingDetailStep onTarget={onTarget} />;
-  if (safeStep === 4 && completed) return <RealistStep />;
-  if (safeStep === 4) return <MatrixHistoryStep onTarget={onTarget} />;
+  if (safeStep === 4) return <MatrixHistoryStep onTarget={onTarget} view="listing" />;
+  if (safeStep === 5) return <MatrixHistoryStep onTarget={onTarget} view="public-records" />;
   return <SearchHistoryStep onTarget={onTarget} />;
 }

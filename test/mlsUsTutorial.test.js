@@ -8,6 +8,12 @@ import {
   parseTutorialLocation,
   resolveTutorialAction,
 } from '../src/demos/mls-us/tutorialConfig.js'
+import {
+  FORECLOSURE_HISTORY_FIXTURES,
+  LISTING_HISTORY_FIXTURES,
+  MORTGAGE_HISTORY_FIXTURES,
+  SALE_HISTORY_FIXTURES,
+} from '../src/demos/mls-us/fixture.js'
 
 const ORDERED_POSITIONS = [
   { chapter: 'listing', step: 1 },
@@ -19,6 +25,7 @@ const ORDERED_POSITIONS = [
   { chapter: 'history', step: 2 },
   { chapter: 'history', step: 3 },
   { chapter: 'history', step: 4 },
+  { chapter: 'history', step: 5 },
   { chapter: 'cma', step: 1 },
   { chapter: 'cma', step: 2 },
   { chapter: 'cma', step: 3 },
@@ -26,12 +33,12 @@ const ORDERED_POSITIONS = [
   { chapter: 'cma', step: 5 },
 ]
 
-test('the US MLS tutorial defines the approved 5-4-5 chapter sequence', () => {
+test('the US MLS tutorial defines the approved 5-5-5 chapter sequence', () => {
   assert.deepEqual(
     CHAPTERS.map(({ id, steps }) => ({ id, stepCount: steps.length })),
     [
       { id: 'listing', stepCount: 5 },
-      { id: 'history', stepCount: 4 },
+      { id: 'history', stepCount: 5 },
       { id: 'cma', stepCount: 5 },
     ],
   )
@@ -43,7 +50,7 @@ test('every tutorial step defines explanatory annotations and one narrative CTA'
   const targets = steps.map(({ target }) => target)
   const annotationTargets = steps.flatMap(({ annotations }) => annotations.map(({ target }) => target))
 
-  assert.equal(steps.length, 14)
+  assert.equal(steps.length, 15)
   assert.ok(ids.every((id) => typeof id === 'string' && id.length > 0))
   assert.ok(targets.every((target) => typeof target === 'string' && target.length > 0))
   assert.ok(steps.every(({ screen }) => typeof screen === 'string' && screen.length > 0))
@@ -78,7 +85,7 @@ test('missing or invalid deep links fall back to Listing step 1', () => {
     '?chapter=unknown&step=1',
     '?chapter=listing&step=0',
     '?chapter=listing&step=6',
-    '?chapter=history&step=5',
+    '?chapter=history&step=6',
     '?chapter=cma&step=1.5',
     '?chapter=cma&step=not-a-number',
   ]
@@ -114,14 +121,18 @@ test('a step transitions only when its configured tutorial action is used', () =
     const chapter = CHAPTERS.find(({ id }) => id === position.chapter)
     const target = chapter.steps[position.step - 1].target
     const transition = resolveTutorialAction(position.chapter, position.step, target)
+    const advancesDirectlyToCma = position.chapter === 'history' && position.step === 5
 
-    assert.equal(transition.completed, position.step === chapter.steps.length)
+    assert.equal(transition.completed, position.step === chapter.steps.length && !advancesDirectlyToCma)
     assert.deepEqual(
       transition.position,
-      position.step === chapter.steps.length
+      advancesDirectlyToCma
+        ? { chapter: 'cma', step: 1 }
+        : position.step === chapter.steps.length
         ? position
         : { chapter: position.chapter, step: position.step + 1 },
     )
+    assert.equal(transition.notice, advancesDirectlyToCma ? 'History complete' : undefined)
     for (const annotation of chapter.steps[position.step - 1].annotations) {
       assert.equal(resolveTutorialAction(position.chapter, position.step, annotation.target), null)
     }
@@ -129,4 +140,64 @@ test('a step transitions only when its configured tutorial action is used', () =
   }
 
   assert.equal(resolveTutorialAction('unknown', 1, 'anything'), null)
+})
+
+test('History completes inline and advances directly to CMA without a completion dialog', () => {
+  const history = CHAPTERS.find(({ id }) => id === 'history')
+
+  assert.deepEqual(history.completion, {
+    mode: 'next-chapter',
+    notice: 'History complete',
+  })
+  assert.deepEqual(resolveTutorialAction('history', 5, 'history-open-cma'), {
+    completed: false,
+    position: { chapter: 'cma', step: 1 },
+    notice: 'History complete',
+  })
+})
+
+test('Property History keeps MLS, sale, mortgage, and foreclosure records separate', () => {
+  assert.ok(LISTING_HISTORY_FIXTURES.length > 0)
+  assert.ok(SALE_HISTORY_FIXTURES.length > 0)
+  assert.ok(MORTGAGE_HISTORY_FIXTURES.length > 0)
+  assert.ok(FORECLOSURE_HISTORY_FIXTURES.length > 0)
+
+  assert.ok(LISTING_HISTORY_FIXTURES.every(({ mlsId, daysOnMarket, events }) => (
+    typeof mlsId === 'string'
+    && mlsId.length > 0
+    && Array.isArray(events)
+    && events.length > 0
+    && events.every(({ dom }) => Number.isInteger(dom) && dom >= 0 && dom <= daysOnMarket)
+  )))
+  assert.ok(LISTING_HISTORY_FIXTURES.every(({ events }) => (
+    events
+      .filter(({ previousValue, newValue }) => previousValue === 'Incoming' && newValue === 'ACT')
+      .every(({ dom }) => dom === 0)
+  )))
+  assert.ok(SALE_HISTORY_FIXTURES.every(({ recordingDate, documentType }) => (
+    typeof recordingDate === 'string'
+    && recordingDate.length > 0
+    && typeof documentType === 'string'
+    && documentType.length > 0
+  )))
+
+  const mortgageCodes = new Set(MORTGAGE_HISTORY_FIXTURES.map(({ code }) => code))
+  assert.deepEqual(mortgageCodes, new Set(['RESALE', 'REFI']))
+  assert.ok(MORTGAGE_HISTORY_FIXTURES.some(({ code, relatedSaleRecordingDate }) => (
+    code === 'REFI' && relatedSaleRecordingDate === null
+  )))
+
+  assert.ok(FORECLOSURE_HISTORY_FIXTURES.every(({ status, resolutionDate, resolution }) => (
+    status === 'Closed'
+    && typeof resolutionDate === 'string'
+    && resolutionDate.length > 0
+    && typeof resolution === 'string'
+    && resolution.length > 0
+  )))
+  assert.ok([
+    ...LISTING_HISTORY_FIXTURES,
+    ...SALE_HISTORY_FIXTURES,
+    ...MORTGAGE_HISTORY_FIXTURES,
+    ...FORECLOSURE_HISTORY_FIXTURES,
+  ].every((record) => !Object.hasOwn(record, 'closingRecordId')))
 })

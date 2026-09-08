@@ -23,6 +23,7 @@ export function MlsUsDemo() {
   const [position, setPositionState] = useState(() => parseTutorialLocation(window.location.search))
   const [completedChapter, setCompletedChapter] = useState(null)
   const [completionVisible, setCompletionVisible] = useState(false)
+  const [notice, setNotice] = useState(null)
   const completeDialogRef = useRef(null)
 
   const chapter = useMemo(() => getChapter(position.chapter) ?? CHAPTERS[0], [position.chapter])
@@ -31,6 +32,7 @@ export function MlsUsDemo() {
   const setPosition = useCallback((nextPosition) => {
     setCompletedChapter(null)
     setCompletionVisible(false)
+    setNotice(null)
     setPositionState(nextPosition)
     canonicalizePosition(nextPosition)
   }, [])
@@ -47,6 +49,12 @@ export function MlsUsDemo() {
     completeDialogRef.current?.querySelector('button:not(:disabled)')?.focus()
   }, [completedChapter, completionVisible])
 
+  useEffect(() => {
+    if (!notice) return undefined
+    const timeout = window.setTimeout(() => setNotice(null), 3000)
+    return () => window.clearTimeout(timeout)
+  }, [notice])
+
   const advance = useCallback((actionTarget) => {
     const transition = resolveTutorialAction(chapter.id, position.step, actionTarget)
     if (!transition) return
@@ -58,6 +66,7 @@ export function MlsUsDemo() {
     }
 
     setPosition(transition.position)
+    if (transition.notice) setNotice(transition.notice)
   }, [chapter, position.step, setPosition])
 
   const goBack = useMemo(() => {
@@ -99,13 +108,7 @@ export function MlsUsDemo() {
         aria-hidden={completedChapter && completionVisible ? 'true' : undefined}
       >
         {chapter.id === 'listing' && <ListingChapter step={position.step} onTarget={advance} />}
-        {chapter.id === 'history' && (
-          <HistoryChapter
-            step={position.step}
-            onTarget={advance}
-            completed={completedChapter === 'history'}
-          />
-        )}
+        {chapter.id === 'history' && <HistoryChapter step={position.step} onTarget={advance} />}
         {chapter.id === 'cma' && <CmaChapter step={position.step} onTarget={advance} />}
       </div>
 
@@ -138,11 +141,7 @@ export function MlsUsDemo() {
             <h1 id="complete-title">Hoàn tất {chapter.fullLabel}</h1>
             <p>Bạn đã thực hiện đủ {chapter.steps.length} thao tác trong chapter này.</p>
             <div>
-              {completedChapter === 'history' ? (
-                <button type="button" onClick={() => setCompletionVisible(false)}>Xem kết quả Realist</button>
-              ) : (
-                <button type="button" onClick={() => setCompletedChapter(null)}>Xem lại bước cuối</button>
-              )}
+              <button type="button" onClick={() => setCompletedChapter(null)}>Xem lại bước cuối</button>
               {nextChapterPosition ? (
                 <button
                   type="button"
@@ -167,21 +166,16 @@ export function MlsUsDemo() {
         </div>
       )}
 
-      {completedChapter && !completionVisible && (
-        <nav className="tutorial-result-bar" data-tutorial-result aria-label="Kết quả chapter">
-          <div><strong>{chapter.label} complete</strong><span>Realist records are open for review.</span></div>
-          <button type="button" onClick={() => setCompletionVisible(true)}>Mở tóm tắt</button>
-          {nextChapterPosition && (
-            <button
-              type="button"
-              className="complete-primary"
-              data-tutorial-next-chapter
-              onClick={() => setPosition(nextChapterPosition)}
-            >
-              Sang {getChapter(nextChapterPosition.chapter).label} →
-            </button>
-          )}
-        </nav>
+      {notice && (
+        <div
+          className="tutorial-toast"
+          data-tutorial-toast
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {notice}
+        </div>
       )}
     </main>
   )

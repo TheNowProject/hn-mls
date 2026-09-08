@@ -20,6 +20,146 @@ export const LISTING_FIXTURE = Object.freeze({
   expirationDate: '02/28/2027',
 })
 
+function freezeHistoryRecords(records) {
+  return Object.freeze(records.map((record) => Object.freeze({
+    ...record,
+    ...(record.events
+      ? { events: Object.freeze(record.events.map((event) => Object.freeze(event))) }
+      : {}),
+    ...(record.borrowerNames
+      ? { borrowerNames: Object.freeze([...record.borrowerNames]) }
+      : {}),
+  })))
+}
+
+export const LISTING_HISTORY_FIXTURES = freezeHistoryRecords([
+  {
+    mlsId: LISTING_FIXTURE.mlsId,
+    status: 'Active',
+    listDate: LISTING_FIXTURE.listDate,
+    listPrice: LISTING_FIXTURE.price,
+    closeDate: null,
+    closePrice: null,
+    daysOnMarket: 10,
+    agent: 'Avery Morgan',
+    events: [
+      { date: '08/29/2026', field: 'MlsStatus', previousValue: 'Incoming', newValue: 'ACT', dom: 0 },
+      { date: '08/29/2026', field: 'ListPrice', previousValue: '—', newValue: '$485,000', dom: 0 },
+    ],
+  },
+  {
+    mlsId: '20511842',
+    status: 'Closed',
+    listDate: '02/16/2023',
+    listPrice: '$459,000',
+    closeDate: '04/18/2023',
+    closePrice: '$452,000',
+    daysOnMarket: 31,
+    agent: 'Morgan Patel',
+    events: [
+      { date: '04/18/2023', field: 'MlsStatus', previousValue: 'PND', newValue: 'SLD ($452,000)', dom: 31 },
+      { date: '03/10/2023', field: 'ListPrice', previousValue: '$459,000', newValue: '$455,000', dom: 22 },
+      { date: '02/16/2023', field: 'MlsStatus', previousValue: 'Incoming', newValue: 'ACT', dom: 0 },
+    ],
+  },
+  {
+    mlsId: '20177605',
+    status: 'Expired',
+    listDate: '05/09/2022',
+    listPrice: '$465,000',
+    closeDate: null,
+    closePrice: null,
+    daysOnMarket: 126,
+    agent: 'Taylor Brooks',
+    events: [
+      { date: '09/12/2022', field: 'MlsStatus', previousValue: 'ACT', newValue: 'EXP', dom: 126 },
+      { date: '05/09/2022', field: 'MlsStatus', previousValue: 'Incoming', newValue: 'ACT', dom: 0 },
+    ],
+  },
+  {
+    mlsId: '19603441',
+    status: 'Closed',
+    listDate: '03/04/2021',
+    listPrice: '$405,000',
+    closeDate: '06/21/2021',
+    closePrice: '$398,500',
+    daysOnMarket: 22,
+    agent: 'Riley Chen',
+    events: [
+      { date: '06/21/2021', field: 'MlsStatus', previousValue: 'PND', newValue: 'SLD ($398,500)', dom: 22 },
+      { date: '03/04/2021', field: 'MlsStatus', previousValue: 'Incoming', newValue: 'ACT', dom: 0 },
+    ],
+  },
+])
+
+export const SALE_HISTORY_FIXTURES = freezeHistoryRecords([
+  {
+    recordingDate: '04/18/2023',
+    nominal: false,
+    buyerNames: 'Jordan Ellis',
+    sellerNames: 'Blue Haven Homes LLC',
+    documentNumber: 'D230418742',
+    documentType: 'Special Warranty Deed',
+  },
+  {
+    recordingDate: '06/21/2021',
+    nominal: false,
+    buyerNames: 'Blue Haven Homes LLC',
+    sellerNames: 'Heritage Residential LLC',
+    documentNumber: 'D210621305',
+    documentType: 'Warranty Deed',
+  },
+  {
+    recordingDate: '11/02/2018',
+    nominal: true,
+    buyerNames: 'Heritage Residential LLC',
+    sellerNames: 'Cedar Mesa Holdings LLC',
+    documentNumber: 'D181102184',
+    documentType: 'Contract of Sale',
+  },
+])
+
+export const MORTGAGE_HISTORY_FIXTURES = freezeHistoryRecords([
+  {
+    date: '09/08/2024',
+    amount: '$344,000',
+    lender: 'Trinity Home Lending',
+    code: 'REFI',
+    relatedSaleRecordingDate: null,
+  },
+  {
+    date: '04/18/2023',
+    amount: '$361,600',
+    lender: 'Lone Star Community Bank',
+    code: 'RESALE',
+    relatedSaleRecordingDate: '04/18/2023',
+  },
+  {
+    date: '06/21/2021',
+    amount: '$318,800',
+    lender: 'Prairie State Mortgage',
+    code: 'RESALE',
+    relatedSaleRecordingDate: '06/21/2021',
+  },
+])
+
+export const FORECLOSURE_HISTORY_FIXTURES = freezeHistoryRecords([
+  {
+    recordType: 'Appointment of Substitute Trustee',
+    status: 'Closed',
+    filingDate: '01/12/2020',
+    recordingDate: '01/16/2020',
+    documentNumber: 'D200116092',
+    originalDocumentNumber: 'D181102185',
+    borrowerNames: ['Casey Rowan', 'Devon Rowan'],
+    trusteeName: 'Alexis Monroe',
+    lenderName: 'Mesa County Savings',
+    mortgageAmount: '$192,000',
+    resolutionDate: '03/02/2020',
+    resolution: 'Notice withdrawn and record closed',
+  },
+])
+
 export const AGENT_FIXTURE = Object.freeze({
   name: 'Avery Morgan',
   initials: 'AM',

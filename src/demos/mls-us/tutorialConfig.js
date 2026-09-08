@@ -165,21 +165,25 @@ export const CHAPTERS = [
     id: 'history',
     label: 'History',
     fullLabel: 'Property & transaction history',
+    completion: {
+      mode: 'next-chapter',
+      notice: 'History complete',
+    },
     steps: [
       {
         id: 'history-search',
         target: 'history-search',
-        screen: 'Matrix · Residential Quick Search',
+        screen: 'Matrix · Global Search',
         annotations: [
           {
             target: 'history-search-scope',
-            title: 'Residential Quick Search',
-            body: 'Không gian tìm Listing Residential bằng địa chỉ hoặc MLS #.',
+            title: 'Matrix Global Search',
+            body: 'Tìm đồng thời theo địa chỉ đầy đủ, MLS # hoặc shorthand ngay trên thanh chung của Matrix.',
           },
           {
             target: 'history-search-address',
             title: 'Địa chỉ cần tra cứu',
-            body: 'Street Number và Street Name xác định Property; các trường còn lại giúp thu hẹp.',
+            body: 'Một địa chỉ đầy đủ xác định Property cần tra cứu mà không phải tách riêng từng trường.',
           },
           {
             target: 'history-search-filters',
@@ -188,8 +192,8 @@ export const CHAPTERS = [
           },
           {
             target: 'history-search-saved',
-            title: 'Recent và Saved Search',
-            body: 'Matrix cho phép quay lại truy vấn gần đây hoặc dùng lại bộ tiêu chí đã lưu.',
+            title: 'Recent Searches',
+            body: 'Matrix cho phép mở lại những truy vấn gần đây từ ngay cạnh ô tìm kiếm.',
           },
         ],
         cta: {
@@ -259,39 +263,71 @@ export const CHAPTERS = [
         cta: {
           title: 'Mở History',
           body: 'Tab History chuyển từ ảnh sang chuỗi Listing theo thời gian.',
-          next: 'Listing history và điểm nối sang Realist public records.',
+          next: 'Matrix History với các Listing events của Property.',
         },
       },
       {
-        id: 'history-open-realist',
-        target: 'history-open-realist',
-        screen: 'Matrix · Property History',
+        id: 'history-open-public-records',
+        target: 'history-open-public-records',
+        screen: 'Matrix · Property History / MLS Records',
         annotations: [
           {
             target: 'history-matrix-tab',
             title: 'History đang mở',
-            body: 'Matrix đang hiển thị lịch sử Listing thay cho ảnh hoặc dữ liệu Tax.',
+            body: 'Matrix đang hiển thị lịch sử của Property thay cho ảnh hoặc dữ liệu Tax.',
           },
           {
             target: 'history-matrix-current',
-            title: 'Context hiện tại',
-            body: 'Dải này giữ MLS # và trạng thái của Listing đang được dùng làm điểm vào.',
+            title: 'Listing hiện tại',
+            body: 'Dải này giữ MLS #, trạng thái và giá của Listing đang được dùng làm điểm vào.',
           },
           {
             target: 'history-matrix-records',
-            title: 'Listing history',
-            body: 'Bốn MLS records được giữ riêng theo thời gian, không ghi đè thành một record.',
+            title: 'Listing History from MLS',
+            body: 'Mỗi MLS record giữ riêng chuỗi status, giá và DOM; lần đăng lại không ghi đè Listing cũ.',
           },
           {
-            target: 'history-public-preview',
-            title: 'Public-record preview',
-            body: 'Parcel ID, sale, mortgage và foreclosure đến từ public record, tách khỏi Listing history.',
+            target: 'history-matrix-public-preview',
+            title: 'Public Records',
+            body: 'Sale, mortgage và foreclosure records nằm tiếp bên dưới, tách khỏi Listing history.',
           },
         ],
         cta: {
-          title: 'Mở Realist',
-          body: 'Open in Realist chuyển sang hồ sơ public record của Property.',
-          next: 'Sale history, mortgage history và foreclosure notices.',
+          title: 'Mở Public Records',
+          body: 'Sale History from Public Records đưa bạn đến các record cấp Property.',
+          next: 'Sale, mortgage và foreclosure history trong cùng màn Matrix.',
+        },
+      },
+      {
+        id: 'history-open-cma',
+        target: 'history-open-cma',
+        screen: 'Matrix · Property History / Public Records',
+        annotations: [
+          {
+            target: 'history-public-sale',
+            title: 'Sale History',
+            body: 'Các lần chuyển nhượng từ public record được trình bày riêng với lịch sử Listing trong MLS.',
+          },
+          {
+            target: 'history-public-mortgage',
+            title: 'Mortgage History',
+            body: 'RESALE gắn với lần mua; REFI là khoản tái cấp vốn độc lập và không đồng nghĩa có giao dịch bán.',
+          },
+          {
+            target: 'history-public-foreclosure',
+            title: 'Foreclosure History',
+            body: 'Hồ sơ foreclosure trong lịch sử đã kết thúc; đây không phải cảnh báo đang còn hiệu lực.',
+          },
+          {
+            target: 'history-public-source',
+            title: 'Nguồn public record',
+            body: 'Nguồn và ngày cập nhật giúp phân biệt dữ liệu cấp Property với Listing do môi giới nhập.',
+          },
+        ],
+        cta: {
+          title: 'Tạo CMA từ Property này',
+          body: 'CMA trong action bar bắt đầu phân tích so sánh cho Property đang xem.',
+          next: 'Cloud CMA · Recent Reports để tạo comparative market analysis.',
         },
       },
     ],
@@ -517,6 +553,17 @@ export function resolveTutorialAction(chapterId, step, actionTarget) {
     return {
       completed: false,
       position: { chapter: chapter.id, step: step + 1 },
+    }
+  }
+
+  if (chapter.completion?.mode === 'next-chapter') {
+    const position = getNextPosition(chapter.id, step)
+    if (position) {
+      return {
+        completed: false,
+        position,
+        notice: chapter.completion.notice,
+      }
     }
   }
 

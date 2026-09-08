@@ -3,7 +3,7 @@ import { CHAPTERS as TUTORIAL_CHAPTERS } from '../src/demos/mls-us/tutorialConfi
 
 const CHAPTER_STEP_COUNTS = {
   listing: 5,
-  history: 4,
+  history: 5,
   cma: 5,
 }
 
@@ -60,6 +60,19 @@ async function chooseChapter(page, chapter) {
   await expectPosition(page, chapter, 1)
 }
 
+async function expectHistoryAdvance(page) {
+  await expectPosition(page, 'cma', 1)
+
+  const toast = page.locator('[data-tutorial-toast][role="status"]')
+  await expect(toast).toHaveText('History complete')
+  await expect(toast).toHaveAttribute('aria-live', 'polite')
+  await expect(toast).toHaveAttribute('aria-atomic', 'true')
+  await expect(page.locator('[data-tutorial-complete], [data-tutorial-result]')).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.rl-experience, .rl-record-layout')).toHaveCount(0)
+  await expect(page.locator('.vendor-experience-host')).not.toHaveAttribute('inert', '')
+}
+
 async function finishCurrentChapter(page, chapter) {
   const stepCount = CHAPTER_STEP_COUNTS[chapter]
   for (let step = 1; step <= stepCount; step += 1) {
@@ -69,6 +82,11 @@ async function finishCurrentChapter(page, chapter) {
     if (step < stepCount) {
       await expectPosition(page, chapter, step + 1)
     }
+  }
+
+  if (chapter === 'history') {
+    await expectHistoryAdvance(page)
+    return
   }
 
   await expect(page.locator('[data-tutorial-complete]')).toBeVisible()
@@ -217,7 +235,7 @@ test('moving directly to another highlight after Escape opens its explanation', 
   await expect(guide).toContainText('Loại Property')
 })
 
-test('the guided journey completes all 14 actions in Listing, History, and CMA', async ({ page }) => {
+test('the guided journey completes all 15 actions in Listing, History, and CMA', async ({ page }) => {
   await page.goto('/demo/mls-us/')
 
   await finishCurrentChapter(page, 'listing')
@@ -225,9 +243,6 @@ test('the guided journey completes all 14 actions in Listing, History, and CMA',
   await expectPosition(page, 'history', 1)
 
   await finishCurrentChapter(page, 'history')
-  await page.locator('[data-tutorial-next-chapter]').click()
-  await expectPosition(page, 'cma', 1)
-
   await finishCurrentChapter(page, 'cma')
   await expect(page.locator('[data-restart-all]')).toBeVisible()
   await page.locator('[data-restart-all]').click()
@@ -245,15 +260,10 @@ test('every tutorial step is directly addressable without replaying earlier acti
     await expect(page.locator('[data-tutorial-guide]')).toBeVisible()
     await currentTarget(page).press(index % 2 === 0 ? 'Enter' : 'Space')
 
-    if (step === CHAPTER_STEP_COUNTS[chapter]) {
+    if (chapter === 'history' && step === CHAPTER_STEP_COUNTS.history) {
+      await expectHistoryAdvance(page)
+    } else if (step === CHAPTER_STEP_COUNTS[chapter]) {
       await expect(page.locator('[data-tutorial-complete]')).toBeVisible()
-      if (chapter === 'history') {
-        await expect(page.locator('.rl-experience')).toBeVisible()
-        await page.getByRole('button', { name: 'Xem kết quả Realist' }).click()
-        await expect(page.locator('[data-tutorial-result]')).toBeVisible()
-        await expect(page.locator('.vendor-experience-host')).not.toHaveAttribute('inert', '')
-        await expect(page.locator('.rl-record-layout')).toBeVisible()
-      }
     } else {
       await expectPosition(page, chapter, step + 1)
     }
@@ -261,6 +271,117 @@ test('every tutorial step is directly addressable without replaying earlier acti
 
   await page.goto('/demo/mls-us/?chapter=unknown&step=99')
   await expectPosition(page, 'listing', 1)
+
+  await page.goto('/demo/mls-us/?chapter=history&step=6')
+  await expectPosition(page, 'listing', 1)
+})
+
+test('History deep links restore the upper and lower Matrix record positions deterministically', async ({ page }) => {
+  const listingSection = page.locator('[data-history-section="listing"]')
+  const publicSection = page.locator('[data-history-section="public-records"]')
+  const readPosition = () => page.evaluate(() => {
+    const canvas = document.querySelector('.mx-canvas')
+    const listing = document.querySelector('[data-history-section="listing"]')
+    const publicRecords = document.querySelector('[data-history-section="public-records"]')
+    const target = document.querySelector('[data-tutorial-target="true"]')
+
+    return {
+      canvasScroll: canvas.scrollTop,
+      windowScroll: window.scrollY,
+      listingTop: listing.getBoundingClientRect().top,
+      publicTop: publicRecords.getBoundingClientRect().top,
+      publicBottom: publicRecords.getBoundingClientRect().bottom,
+      targetTop: target.getBoundingClientRect().top,
+      targetBottom: target.getBoundingClientRect().bottom,
+      viewportHeight: window.innerHeight,
+    }
+  })
+
+  await page.goto('/demo/mls-us/?chapter=history&step=4')
+  await expectPosition(page, 'history', 4)
+  await expect(page.locator('[data-history-view="listing"]')).toBeVisible()
+  await expect(listingSection).toBeVisible()
+  await expect(publicSection).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Listing History from MLS', exact: true })).toBeVisible()
+  await expect(currentTarget(page)).toContainText('Sale History from Public Records')
+  await expect(currentTarget(page)).toHaveAttribute('data-step-target', 'history-open-public-records')
+
+  const stepFourPosition = await readPosition()
+  expect(stepFourPosition.canvasScroll).toBeGreaterThanOrEqual(0)
+  expect(stepFourPosition.windowScroll).toBe(0)
+  expect(stepFourPosition.listingTop).toBeLessThan(stepFourPosition.publicTop)
+  expect(stepFourPosition.targetTop).toBeGreaterThanOrEqual(0)
+  expect(stepFourPosition.targetBottom).toBeLessThanOrEqual(stepFourPosition.viewportHeight + 1)
+
+  await page.goto('/demo/mls-us/?chapter=history&step=5')
+  await expectPosition(page, 'history', 5)
+  await expect(page.locator('[data-history-view="public-records"]')).toBeVisible()
+  await expect(listingSection).toBeVisible()
+  await expect(publicSection).toBeVisible()
+  await expect(currentTarget(page)).toHaveAccessibleName('CMA')
+  await expect(currentTarget(page)).toHaveAttribute('data-step-target', 'history-open-cma')
+  await expect(page.locator('.mx-bottom-tools [data-tutorial-target="true"]')).toHaveCount(1)
+
+  const stepFivePosition = await readPosition()
+  expect(stepFivePosition.canvasScroll).toBeGreaterThan(stepFourPosition.canvasScroll)
+  expect(stepFivePosition.windowScroll).toBe(0)
+  expect(stepFivePosition.publicTop).toBeLessThan(stepFourPosition.publicTop)
+  expect(stepFivePosition.publicTop).toBeLessThan(stepFivePosition.viewportHeight)
+  expect(stepFivePosition.publicBottom).toBeGreaterThan(0)
+  expect(stepFivePosition.targetTop).toBeGreaterThanOrEqual(0)
+  expect(stepFivePosition.targetBottom).toBeLessThanOrEqual(stepFivePosition.viewportHeight + 1)
+
+  await page.reload()
+  await expectPosition(page, 'history', 5)
+  const reloadedStepFivePosition = await readPosition()
+  expect(reloadedStepFivePosition.canvasScroll).toBeGreaterThan(0)
+  expect(Math.abs(reloadedStepFivePosition.publicTop - stepFivePosition.publicTop)).toBeLessThanOrEqual(5)
+
+  await clickGuideControl(page, '[data-tutorial-back]')
+  await expectPosition(page, 'history', 4)
+  const backAtStepFourPosition = await readPosition()
+  expect(Math.abs(backAtStepFourPosition.canvasScroll - stepFourPosition.canvasScroll)).toBeLessThanOrEqual(5)
+
+  await currentTarget(page).click()
+  await expectPosition(page, 'history', 5)
+  const forwardAtStepFivePosition = await readPosition()
+  expect(forwardAtStepFivePosition.canvasScroll).toBeGreaterThan(backAtStepFourPosition.canvasScroll)
+  expect(Math.abs(forwardAtStepFivePosition.canvasScroll - reloadedStepFivePosition.canvasScroll)).toBeLessThanOrEqual(5)
+
+  await currentTarget(page).click()
+  await expectHistoryAdvance(page)
+  await clickGuideControl(page, '[data-tutorial-back]')
+  await expectPosition(page, 'history', 5)
+  const returnedStepFivePosition = await readPosition()
+  expect(returnedStepFivePosition.canvasScroll).toBeGreaterThan(backAtStepFourPosition.canvasScroll)
+  expect(Math.abs(returnedStepFivePosition.canvasScroll - forwardAtStepFivePosition.canvasScroll)).toBeLessThanOrEqual(5)
+
+  await clickGuideControl(page, '[data-tutorial-reset]')
+  await expectPosition(page, 'listing', 1)
+})
+
+test('Matrix Property History exposes separate sale, mortgage, and closed foreclosure records', async ({ page }) => {
+  await page.goto('/demo/mls-us/?chapter=history&step=5')
+  await expectPosition(page, 'history', 5)
+
+  await expect(page.getByLabel('NTREIS Matrix')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Matrix navigation' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sale History from Public Records', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mortgage History', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Foreclosure History', exact: true })).toBeVisible()
+
+  const saleRecords = page.locator('[data-history-records="sale"]')
+  const mortgageRecords = page.locator('[data-history-records="mortgage"]')
+  const foreclosureRecords = page.locator('[data-history-records="foreclosure"]')
+  await expect(saleRecords).toBeVisible()
+  await expect(mortgageRecords).toContainText('RESALE')
+  await expect(mortgageRecords).toContainText('REFI')
+  await expect(foreclosureRecords).toContainText('Closed')
+  await expect(foreclosureRecords).toContainText('This is not an active notice.')
+
+  await expect(page.locator('.rl-experience, .rl-record-layout')).toHaveCount(0)
+  await expect(page.getByText('Open in Realist', { exact: false })).toHaveCount(0)
+  await expect(page.getByText('Realist record open', { exact: false })).toHaveCount(0)
 })
 
 test('all tutorial media is local, fully loaded, and contains no video', async ({ page }) => {

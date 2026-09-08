@@ -355,52 +355,21 @@ button {
   background: #188358;
 }
 
-.tutorial-result-bar {
+.tutorial-toast {
   position: fixed;
   right: 22px;
   bottom: 22px;
   z-index: 1050;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid #c9d5ce;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 16px 42px rgba(16, 31, 24, 0.2);
-  font-family: 'IBM Plex Sans', Arial, sans-serif;
-}
-
-.tutorial-result-bar > div {
-  display: grid;
-  min-width: 220px;
-}
-
-.tutorial-result-bar > div strong {
-  color: #13704b;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.tutorial-result-bar > div span {
-  color: #667180;
-  font-size: 12px;
-}
-
-.tutorial-result-bar button {
-  padding: 9px 12px;
-  border: 1px solid #c9d0d8;
-  border-radius: 7px;
-  color: #344150;
-  background: #fff;
-  font-weight: 600;
-}
-
-.tutorial-result-bar .complete-primary {
-  border-color: #14764f;
+  padding: 11px 16px;
+  border: 1px solid #176b4c;
+  border-radius: 9px;
   color: #fff;
   background: #188358;
+  box-shadow: 0 16px 42px rgba(16, 31, 24, 0.2);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 @keyframes tutorial-pulse {
