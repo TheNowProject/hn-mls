@@ -19,7 +19,7 @@ function canonicalizePosition(position) {
   }
 }
 
-export function MlsUsDemo() {
+export function MlsUsDemo({ guided = true }) {
   const [position, setPositionState] = useState(() => parseTutorialLocation(window.location.search))
   const [completedChapter, setCompletedChapter] = useState(null)
   const [completionVisible, setCompletionVisible] = useState(false)
@@ -101,6 +101,7 @@ export function MlsUsDemo() {
       data-tutorial-root
       data-chapter={chapter.id}
       data-step={position.step}
+      data-guided={guided ? 'true' : 'false'}
     >
       <div
         className="vendor-experience-host"
@@ -112,7 +113,7 @@ export function MlsUsDemo() {
         {chapter.id === 'cma' && <CmaChapter step={position.step} onTarget={advance} />}
       </div>
 
-      {!completedChapter && (
+      {guided && !completedChapter && (
         <TutorialOverlay
           key={stepConfig.target}
           chapter={chapter}

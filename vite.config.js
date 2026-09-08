@@ -9,6 +9,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         mlsUsDemo: resolve(import.meta.dirname, 'demo/mls-us/index.html'),
+        mlsUsPlainDemo: resolve(import.meta.dirname, 'demo/mls-us-plain/index.html'),
         vmlsDemo: resolve(import.meta.dirname, 'demo/vmls/index.html'),
       },
     },
