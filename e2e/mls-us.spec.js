@@ -523,7 +523,7 @@ test('the existing VMLS root and an agent V5 action still work outside the US ML
   await page.reload()
   await expect(page.getByTestId('landing-page')).toBeVisible()
   await expect(page.getByRole('heading', {
-    name: 'Một định danh. Mọi nguồn dữ liệu. Một hành trình có thể truy vết.',
+    name: 'Hạ tầng giao dịch Bất động sản Quốc gia',
   })).toBeVisible()
   await expect(tutorialRoot(page)).toHaveCount(0)
 

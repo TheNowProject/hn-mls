@@ -2,7 +2,7 @@
 title: MVP acceptance criteria baseline
 status: draft
 authority: working
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-08
 ---
 
 # MVP acceptance criteria baseline
@@ -18,7 +18,7 @@ These criteria define testable outcomes. They do not approve unresolved legal or
 
 ### V5-AC-01 Landing, catalogue, and runtime accounts
 
-- The public landing uses the Living Registry direction and the headline `Một định danh. Mọi nguồn dữ liệu. Một hành trình có thể truy vết.`
+- The public landing uses the Living Registry direction and the headline `Hạ tầng giao dịch Bất động sản Quốc gia`.
 - A lightly animated NPID–PLID–PTID/HouseNow/357/Tax/VPĐKĐĐ network respects `prefers-reduced-motion`.
 - Public search contains four configured Listings initially. Only after Seller sharing confirmation and Agent publication to HouseNow does the Phú Thượng snapshot's allowlisted `Đang bán` projection become the fifth prioritized result.
 - Public output contains no Representation request/confirmation evidence, PTID, party, contract/document, obligation, processing, notification, work-item, Audit Event, or Integration Event field.
@@ -77,6 +77,17 @@ These criteria define testable outcomes. They do not approve unresolved legal or
 - Successful V5 initialization removes only explicitly named legacy demo/market/VNeID keys and never clears unrelated browser storage.
 - Reset restores the Phú Thượng Property and `Chưa gửi` Representation, removes its PLID/matched snapshot plus V5 transaction/notification progress, restores the four-Listing public catalogue, and returns to the landing.
 - Runtime navigation contains no Bank, Developer, VPCC, Tax, VPĐKĐĐ, VNeID, agency-operation, Buyer-readiness, Developer-transfer, or Closing Record workspace/action.
+
+### V5-AC-07 Guided tutorial entry
+
+- `/demo/vmls/` is an independent Vite entry with eight deterministic steps addressable as `?step=1` through `?step=8`; an invalid query fails closed to step 1.
+- The tutorial reuses V5 reducer actions and role projections but never reads or writes the root V5 browser-state key.
+- The actor sequence is Agent → Seller → Seller → Agent → Agent → VMLS Ops → Seller → Buyer. Role navigation and actions outside the current step are disabled.
+- Seller representation confirmation and Seller sharing consent remain separate explicit actions. The declaration uses bundled synthetic PDF metadata; the root workspace retains its real file-input requirement.
+- One guided Ops action replays Tax events 1–2 separately. The Seller coachmark transition replays events 3–6 separately as VMLS Ops; reading a Seller notification never advances processing.
+- Step 7 exposes no obligation amount or payer assertion. Step 8 says that the result is ready to collect at VPĐKĐĐ and does not assert that the Buyer has received a certificate.
+- The guided path excludes 357 synchronization, makes no runtime request to HouseNow, 357, Tax, or VPĐKĐĐ, and leaves all source/audit events distinct.
+- During the eight steps, the guide has no dimming overlay or detached controller. Contextual explanations appear only when their highlighted region is hovered or focused.
 
 ## Broader MVP baseline
 
@@ -217,6 +228,6 @@ Regulator scenarios remain a deferred authorization boundary and are not part of
 
 ## Relationship between V5 and the broader baseline
 
-The V5 executable is accepted against V5-AC-01 through V5-AC-06. It provides visible evidence for the narrow Representation request/confirmation seam, identity, provenance, projection, append-only history, idempotency, and integration-reconciliation principles in AC-01 and AC-04 through AC-06/AC-12. It does not claim to implement Listing activation/publication/distribution, backend enforcement, the full Listing lifecycle, consent/access governance, Project inventory, CMA, production administration, or live integrations described by the broader MVP baseline.
+The V5 executable is accepted against V5-AC-01 through V5-AC-07. It provides visible evidence for the narrow Representation request/confirmation seam, identity, provenance, projection, append-only history, idempotency, and integration-reconciliation principles in AC-01 and AC-04 through AC-06/AC-12. It does not claim to implement Listing activation/publication/distribution, backend enforcement, the full Listing lifecycle, consent/access governance, Project inventory, CMA, production administration, or live integrations described by the broader MVP baseline.
 
 All V5 identities and source records must remain synthetic or masked. Passing V5 tests does not validate the supplied process as legal policy or approve official NPID/PTID ownership, Tax rules, VPĐKĐĐ procedure, 357 contracts, HouseNow contracts, or agency SLAs.

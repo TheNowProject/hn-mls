@@ -63,7 +63,7 @@ test.beforeEach(async ({ page }) => {
 test('landing công khai chỉ hiện Listing đã tồn tại và mở đúng năm tài khoản', async ({ page }) => {
   await expect(page.getByTestId('landing-page')).toBeVisible()
   await expect(page.getByRole('heading', {
-    name: 'Một định danh. Mọi nguồn dữ liệu. Một hành trình có thể truy vết.',
+    name: 'Hạ tầng giao dịch Bất động sản Quốc gia',
   })).toBeVisible()
 
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(4)
@@ -202,8 +202,9 @@ test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời
   await expect(page.getByTestId('transaction-declaration-form')).toHaveCount(0)
 
   const persisted = await page.evaluate((storageKey) => JSON.parse(window.localStorage.getItem(storageKey)), V5_STORAGE_KEY)
-  expect(persisted.actionLog).toHaveLength(5)
-  expect(persisted.actionLog[4].payload.documents.transferContract).toEqual({
+  expect(persisted.actionLog).toHaveLength(6)
+  expect(persisted.actionLog[1].type).toBe('MARK_NOTIFICATION_READ')
+  expect(persisted.actionLog[5].payload.documents.transferContract).toEqual({
     fileName: 'hop-dong-chuyen-nhuong-cong-chung.pdf',
     mimeType: 'application/pdf',
     sizeBytes: 16,
@@ -325,7 +326,9 @@ test('route cũ fail về landing; reset xóa tiến độ V5 nhưng giữ local
   await page.reload()
   await expect.poll(() => page.evaluate(() => window.localStorage.getItem('vmls:operations:2026-08:v4'))).toBeNull()
   await expect.poll(() => page.evaluate(() => window.localStorage.getItem('vmls:represented-market:2026-08:v2'))).toBeNull()
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('vmls:vneid-session:2026-08:v1'))).toBeNull()
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(window.localStorage.getItem('vmls:vneid-session:2026-08:v1'))
+  ))).toEqual({ version: 1, status: 'signedOut' })
   await expect.poll(() => page.evaluate(() => window.localStorage.getItem('vmls:phu-thuong:2026-08:v5'))).toBeNull()
   expect(await page.evaluate(() => window.localStorage.getItem('unrelated:preference'))).toBe('keep-me')
 
@@ -386,7 +389,7 @@ test('landing không tràn ở bốn viewport và reduced motion tắt chuyển 
     await page.setViewportSize(viewport)
     await page.reload()
     await expect(page.getByRole('heading', {
-      name: 'Một định danh. Mọi nguồn dữ liệu. Một hành trình có thể truy vết.',
+      name: 'Hạ tầng giao dịch Bất động sản Quốc gia',
     })).toBeVisible()
     const hasHorizontalOverflow = await page.evaluate(() => (
       document.documentElement.scrollWidth > document.documentElement.clientWidth

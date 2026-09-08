@@ -2,7 +2,7 @@
 title: Current product and implementation state
 status: current
 authority: canonical
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-08
 ---
 
 # Current product and implementation state
@@ -33,7 +33,8 @@ It demonstrates linked identities, source provenance, transaction reconciliation
 
 | Area | Current state | Evidence boundary |
 |---|---|---|
-| Public entry | Living Registry landing with the headline “Một định danh. Mọi nguồn dữ liệu. Một hành trình có thể truy vết.”, registry search, and a data-network hero | `PROPOSAL` interface; the local build and assets are directly inspectable |
+| Public entry | Living Registry landing with the headline “Hạ tầng giao dịch Bất động sản Quốc gia”, registry search, and a data-network hero | `PROPOSAL` interface; the local build and assets are directly inspectable |
+| Guided tutorial | `/demo/vmls/?step=1..8` replays deterministic V5 snapshots across Agent, Seller, VMLS Ops, and Buyer without writing the root demo's browser state | `PROPOSAL` presentation surface; it reuses the V5 reducer and synthetic fixture but is not a live integration |
 | Public catalogue | Four configured Listings exist initially; after HouseNow publication, the Phú Thượng allowlisted projection becomes the fifth and is prioritized | Synthetic/configured data only; no PTID, party, contract, representation detail, or processing state is Public |
 | Representation seam | The responsible Agent requests Seller confirmation against the existing Phú Thượng NPID; only that Seller can confirm | `PROPOSAL`; confirmation is a client-side demo command, not proof of identity, authority, VNeID use, or a legally effective mandate |
 | Listing creation | Seller confirmation creates the Phú Thượng Listing/PLID with status `Đã khởi tạo` | This status does not mean Active, approved, published, publicly distributed, or sent to HouseNow |
@@ -59,6 +60,8 @@ The public landing provides:
 - a network visualization connecting NPID, PLID, PTID, HouseNow, 357, Tax, and VPĐKĐĐ concepts without revealing a private transaction;
 - `Mở tài khoản demo`, followed by an account switcher containing exactly five runtime accounts;
 - unread counts scoped to the selected account.
+
+The separate `/demo/vmls/` entry provides an eight-step, URL-addressable tutorial over the same synthetic Phú Thượng journey. It automatically selects the actor required by each step, keeps Seller representation confirmation distinct from Seller sharing consent, and batches the six configured Tax/VPĐKĐĐ events only at the presentation-controller layer. Each source event remains a separate reducer transition and history item. The tutorial does not use or mutate the root V5 `localStorage` envelope, and it excludes the independent 357 synchronization command from its guided path.
 
 The authenticated demo workspace provides:
 

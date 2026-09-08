@@ -2,7 +2,7 @@
 title: Kịch bản vận hành VMLS V5
 status: proposal
 authority: working
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-08
 evidence_labels:
   - FACT
   - SOURCE CLAIM
@@ -56,11 +56,26 @@ Storyboard V2/V3 vẫn `SUPERSEDED`. V5 khôi phục seam trước giao dịch t
 
 - Dùng đúng release candidate, zoom 100%; kiểm tra trước ở `1920 × 1080`, `1440 × 900`, `1024 × 768`, và `390 × 844`.
 - Chọn `Đặt lại dữ liệu`, xác nhận quay về landing, rồi reload.
-- Kiểm tra landing có headline `Một định danh. Mọi nguồn dữ liệu. Một hành trình có thể truy vết.`, public search, data-network hero, và `Mở tài khoản demo`.
+- Kiểm tra landing có headline `Hạ tầng giao dịch Bất động sản Quốc gia`, public search, data-network hero, và `Mở tài khoản demo`.
 - Kiểm tra account switcher chỉ có Môi giới, Sàn môi giới, Người bán, Người mua, và Vận hành VMLS.
 - Kiểm tra public catalogue ban đầu có bốn Listing khác; Phú Thượng chưa có PLID nên chưa xuất hiện như một Listing. Sau Seller confirmation, catalogue có năm Listing và Phú Thượng được ưu tiên.
 - Kiểm tra không có PTID, khai báo, contract, party, processing, notification, hoặc internal event trong public result/DOM.
 - Kiểm tra asset và font local tải được; console không có lỗi và Network không gọi HouseNow, 357, Tax, VPĐKĐĐ, hoặc VNeID.
+
+## Tutorial tuyến tính tại `/demo/vmls/`
+
+`PROPOSAL`: Tutorial là bề mặt trình bày riêng, không thay thế workspace tự do tại `/` và không ghi vào browser-state V5 của workspace đó.
+
+1. Mở `/demo/vmls/?step=1`; Môi giới gửi yêu cầu quyền đại diện cho NPID có sẵn.
+2. Tutorial chuyển sang Người bán; Người bán kiểm tra và xác nhận quyền đại diện. VMLS tạo PLID `Đã khởi tạo`.
+3. Người bán xác nhận riêng phạm vi thông tin được chia sẻ khi đăng Tin bán.
+4. Tutorial chuyển lại Môi giới; Môi giới review và đăng Tin bán lên HouseNow.
+5. Môi giới review khai báo cùng PDF synthetic đã bundle, rồi submit để tạo PTID và Tax handoff.
+6. Vận hành VMLS chạy một CTA tutorial; controller đưa riêng Tax event 1 và 2 qua reducer.
+7. Người bán thấy notification/work item về nghĩa vụ tài chính, không có số tiền hoặc kết luận người chịu nghĩa vụ. CTA coachmark mô phỏng event 3–6 bằng actor VMLS, không gắn tiến độ với việc đọc notification.
+8. Người mua thấy đủ sáu event, trạng thái sang tên hoàn thành và hướng dẫn đến VPĐKĐĐ nhận kết quả; UI không khẳng định Giấy chứng nhận đã được nhận.
+
+Guide không làm tối workspace. Mỗi màn có nhiều vùng giải thích màu xanh, một CTA màu vàng, và coachmark chỉ xuất hiện khi hover/focus. Back và Reset nằm trong coachmark CTA. Đồng bộ 357 không thuộc tuyến tutorial.
 
 ### Dữ liệu khóa
 

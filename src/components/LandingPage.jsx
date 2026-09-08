@@ -326,7 +326,7 @@ export function LandingPage({
           <div className="landing-v5-container landing-v5-hero__grid">
             <div className="landing-v5-hero__copy">
               <p className="landing-v5-eyebrow"><span /> Hạ tầng dữ liệu thị trường bất động sản</p>
-              <h1 id="landing-v5-title">Một định danh. Mọi nguồn dữ liệu. Một hành trình có thể truy vết.</h1>
+              <h1 id="landing-v5-title">Hạ tầng giao dịch Bất động sản Quốc gia</h1>
               <p className="landing-v5-lede">VMLS kết nối Bất động sản, Tin bán và Giao dịch thành một sổ bộ sống — nơi nguồn dữ liệu, quyền truy cập và từng thay đổi đều được ghi nhận rõ ràng.</p>
               <div className="landing-v5-hero__actions">
                 <DemoAccountMenu

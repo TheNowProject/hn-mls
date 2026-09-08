@@ -64,6 +64,18 @@ function formatDate(value) {
   }).format(parsed)
 }
 
+function formatFileSize(value) {
+  if (!Number.isFinite(value) || value <= 0) return 'PDF'
+  if (value < 1_000) return `${value} B`
+  const divisor = value < 1_000_000 ? 1_000 : 1_000_000
+  const unit = value < 1_000_000 ? 'KB' : 'MB'
+  return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(value / divisor)} ${unit}`
+}
+
+function guideLockAttributes(locked) {
+  return locked ? { 'aria-disabled': true, 'data-guide-locked': 'true' } : {}
+}
+
 function readableStatus(value) {
   if (!value) return 'Chưa có'
   return typeof value === 'string' ? value : value.label ?? value.status ?? 'Chưa có'
@@ -152,7 +164,7 @@ function representationParties(parties = {}) {
 
 function IdentityStrip({ property, listing, transaction }) {
   return (
-    <nav className="v5-identity-strip" aria-label="Quan hệ định danh">
+    <nav className="v5-identity-strip" aria-label="Quan hệ định danh" data-guide-slot="dossier-identities">
       <div data-testid="object-npid">
         <House aria-hidden="true" />
         <span>NPID</span>
@@ -174,7 +186,7 @@ function IdentityStrip({ property, listing, transaction }) {
   )
 }
 
-function NotificationCenter({ notifications, unreadCount, onOpen }) {
+function NotificationCenter({ notifications, unreadCount, onOpen, locked = false }) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef(null)
 
@@ -184,7 +196,7 @@ function NotificationCenter({ notifications, unreadCount, onOpen }) {
   }
 
   return (
-    <div className="v5-notification-center" onKeyDown={(event) => {
+    <div className="v5-notification-center" data-guide-slot="workspace-notifications" onKeyDown={(event) => {
       if (event.key !== 'Escape' || !open) return
       event.preventDefault()
       closeAndRestoreFocus()
@@ -198,6 +210,8 @@ function NotificationCenter({ notifications, unreadCount, onOpen }) {
         aria-controls="v5-notification-popover"
         onClick={() => setOpen((current) => !current)}
         data-testid="notification-bell"
+        data-guide-locked={locked ? 'true' : undefined}
+        disabled={locked}
       >
         <Bell aria-hidden="true" />
         {unreadCount ? <span>{unreadCount}</span> : null}
@@ -210,6 +224,7 @@ function NotificationCenter({ notifications, unreadCount, onOpen }) {
               type="button"
               className={notification.readAt ? '' : 'is-unread'}
               key={notification.id}
+              disabled={locked}
               onClick={() => {
                 onOpen(notification)
                 setOpen(false)
@@ -226,7 +241,7 @@ function NotificationCenter({ notifications, unreadCount, onOpen }) {
   )
 }
 
-function RepresentationRequestForm({ property, representation, parties, onDispatch }) {
+function RepresentationRequestForm({ property, representation, parties, onDispatch, presentationMode = false }) {
   const [propertyId, setPropertyId] = useState(property?.id ?? '')
   const [scope, setScope] = useState('Độc quyền')
   const [startsOn, setStartsOn] = useState(representation?.defaults?.startsOn ?? '2026-08-11')
@@ -260,6 +275,7 @@ function RepresentationRequestForm({ property, representation, parties, onDispat
       className="v5-representation-form"
       onSubmit={submit}
       data-testid="representation-request-form"
+      data-guide-slot="representation-request"
       tabIndex="-1"
     >
       <header>
@@ -267,20 +283,20 @@ function RepresentationRequestForm({ property, representation, parties, onDispat
         <StatusBadge>Chưa gửi</StatusBadge>
       </header>
       <p>Môi giới khai báo phạm vi và thời hạn để Người bán kiểm tra trước khi VMLS khởi tạo Tin bán.</p>
-      <div className="v5-form-grid">
-        <label><span>Mã định danh Bất động sản</span><input name="propertyId" value={propertyId} onChange={(event) => setPropertyId(event.target.value)} required /></label>
-        <label><span>Phạm vi đại diện</span><select value={scope} onChange={(event) => setScope(event.target.value)} required><option>Độc quyền</option><option>Không độc quyền</option></select></label>
-        <label><span>Ngày hiệu lực</span><input name="startsOn" type="date" value={startsOn} onChange={(event) => setStartsOn(event.target.value)} required /></label>
-        <label><span>Ngày hết hạn</span><input name="expiresOn" type="date" value={expiresOn} onChange={(event) => setExpiresOn(event.target.value)} required /></label>
+      <div className="v5-form-grid" data-guide-slot="representation-request-details">
+        <label data-guide-slot="representation-request-property"><span>Mã định danh Bất động sản</span><input name="propertyId" value={propertyId} onChange={(event) => setPropertyId(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
+        <label data-guide-slot="representation-request-scope"><span>Phạm vi đại diện</span><select value={scope} onChange={(event) => setScope(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required><option>Độc quyền</option><option>Không độc quyền</option></select></label>
+        <label data-guide-slot="representation-request-start"><span>Ngày hiệu lực</span><input name="startsOn" type="date" value={startsOn} onChange={(event) => setStartsOn(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
+        <label data-guide-slot="representation-request-expiry"><span>Ngày hết hạn</span><input name="expiresOn" type="date" value={expiresOn} onChange={(event) => setExpiresOn(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
       </div>
-      <dl className="v5-form-readonly" aria-label="Các bên trong đề nghị đại diện">
+      <dl className="v5-form-readonly" aria-label="Các bên trong đề nghị đại diện" data-guide-slot="representation-request-parties">
         <div><dt>Người bán</dt><dd>{partyDisplayName(visibleParties.seller)}</dd></div>
         <div><dt>Mã định danh Người bán</dt><dd className="v5-mono">{partyReference(visibleParties.seller)}</dd></div>
         <div><dt>Người đại diện (Môi giới)</dt><dd>{partyDisplayName(visibleParties.agent)}</dd></div>
         <div><dt>Sàn môi giới</dt><dd>{visibleParties.brokerageName}</dd></div>
       </dl>
       {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
-      <button className="v5-primary-button" type="submit" data-testid="request-seller-confirmation">
+      <button className="v5-primary-button" type="submit" data-testid="request-seller-confirmation" data-guide-slot="representation-request-cta">
         Gửi thông tin đến Người bán <ArrowRight weight="bold" aria-hidden="true" />
       </button>
     </form>
@@ -292,7 +308,7 @@ function RepresentationPendingSummary({ representation, parties }) {
   const request = representation.request ?? representation
   const visibleParties = representationParties(parties)
   return (
-    <section id="representation" className="v5-panel" data-testid="representation-pending-summary" tabIndex="-1">
+    <section id="representation" className="v5-panel" data-testid="representation-pending-summary" data-guide-slot="representation-pending" tabIndex="-1">
       <header>
         <div><span className="v5-eyebrow">Quyền đại diện</span><h2>Đang chờ Người bán xác nhận</h2></div>
         <StatusBadge>{representation?.status ?? 'Chờ xác nhận'}</StatusBadge>
@@ -308,7 +324,13 @@ function RepresentationPendingSummary({ representation, parties }) {
   )
 }
 
-function RepresentationConfirmationPanel({ property, representation, parties, onDispatch }) {
+function RepresentationConfirmationPanel({
+  property,
+  representation,
+  parties,
+  onDispatch,
+  presentationMode = false,
+}) {
   const [accepted, setAccepted] = useState(false)
   const [error, setError] = useState('')
   const request = representation?.request ?? {}
@@ -335,6 +357,7 @@ function RepresentationConfirmationPanel({ property, representation, parties, on
       className="v5-representation-form"
       onSubmit={submit}
       data-testid="representation-confirmation-panel"
+      data-guide-slot="representation-confirmation"
       tabIndex="-1"
     >
       <header>
@@ -342,7 +365,7 @@ function RepresentationConfirmationPanel({ property, representation, parties, on
         <StatusBadge>Chờ xác nhận</StatusBadge>
       </header>
       <p>Kiểm tra đúng Bất động sản, Môi giới, phạm vi và thời hạn trước khi xác nhận.</p>
-      <dl className="v5-confirmation-summary">
+      <dl className="v5-confirmation-summary" data-guide-slot="representation-confirmation-details">
         <div><dt>Mã bản ghi xác nhận</dt><dd className="v5-mono">{representation?.confirmation?.id ?? representation?.confirmationId ?? 'Chưa có'}</dd></div>
         <div><dt>Mã định danh Bất động sản</dt><dd className="v5-mono">{property?.id ?? representation?.propertyId}</dd></div>
         <div><dt>Người đại diện (Môi giới)</dt><dd>{partyDisplayName(visibleParties.agent)}<span className="v5-secondary-identity">Mã định danh: <span className="v5-mono">{partyReference(visibleParties.agent)}</span></span></dd></div>
@@ -350,12 +373,12 @@ function RepresentationConfirmationPanel({ property, representation, parties, on
         <div><dt>Phạm vi</dt><dd>{request.scope ?? 'Chưa có'}</dd></div>
         <div><dt>Hiệu lực</dt><dd>{formatDate(request.startsOn)} — {formatDate(request.expiresOn)}</dd></div>
       </dl>
-      <label className="v5-review-checkbox">
+      <label className="v5-review-checkbox" data-guide-slot="representation-confirmation-consent">
         <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} required />
         <span>Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn.</span>
       </label>
       {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
-      <button className="v5-primary-button" type="submit" data-testid="confirm-representation">
+      <button className="v5-primary-button" type="submit" disabled={presentationMode && !accepted} data-testid="confirm-representation" data-guide-slot="representation-confirmation-cta">
         Xác nhận quyền đại diện <Check weight="bold" aria-hidden="true" />
       </button>
     </form>
@@ -396,7 +419,7 @@ function RepresentationLifecycle({ representation, listing, listingSharing, hous
     },
   ]
   return (
-    <section className="v5-representation-lifecycle" aria-labelledby="representation-lifecycle-title" data-testid="representation-lifecycle">
+    <section className="v5-representation-lifecycle" aria-labelledby="representation-lifecycle-title" data-testid="representation-lifecycle" data-guide-slot="listing-lifecycle">
       <header>
         <div><span className="v5-eyebrow">Trình tự trước giao dịch</span><h2 id="representation-lifecycle-title">Quyền đại diện → Tin bán</h2></div>
         <StatusBadge>{published ? 'Đã phát hành lên HouseNow' : listing ? 'Tin bán đã khởi tạo' : representation?.status ?? 'Chưa gửi'}</StatusBadge>
@@ -413,24 +436,25 @@ function RepresentationLifecycle({ representation, listing, listingSharing, hous
   )
 }
 
-function ListingCreatedPanel({ listing, representation, houseNowDistribution }) {
+function ListingCreatedPanel({ listing, representation }) {
   if (!listing) return null
+  const isPublished = listing.status === 'Đã phát hành'
   return (
-    <section className="v5-panel" data-testid="listing-created-panel">
+    <section className="v5-panel" data-testid="listing-created-panel" data-guide-slot="listing-created">
       <header>
         <div><span className="v5-eyebrow">Tin bán VMLS</span><h2>Tin bán đã khởi tạo</h2></div>
-        <StatusBadge>{listing.status ?? 'Đã khởi tạo'}</StatusBadge>
+        <StatusBadge>{isPublished ? 'Đã phát hành' : listing.status ?? 'Đã khởi tạo'}</StatusBadge>
       </header>
       <dl className="v5-facts">
         <div><dt>PLID</dt><dd className="v5-mono">{listing.id}</dd></div>
-        <div><dt>Quyền đại diện</dt><dd>{representation?.status ?? 'Đã xác nhận'}</dd></div>
-        <div><dt>Kênh HouseNow</dt><dd><StatusBadge>{houseNowDistribution?.status ?? 'Chưa phát hành'}</StatusBadge></dd></div>
+        {representation ? <div><dt>Quyền đại diện</dt><dd>{representation.status}</dd></div> : null}
+        <div><dt>Kênh HouseNow</dt><dd><StatusBadge>{isPublished ? 'Đã phát hành' : 'Chưa phát hành'}</StatusBadge></dd></div>
       </dl>
     </section>
   )
 }
 
-function ListingSharingPanel({ listing, sharing, canConfirm, onDispatch }) {
+function ListingSharingPanel({ listing, sharing, canConfirm, onDispatch, presentationMode = false }) {
   const [selectedGroups, setSelectedGroups] = useState(() => new Set(LISTING_SHARING_GROUPS.map(({ id }) => id)))
   const [accepted, setAccepted] = useState(false)
   if (!listing || (!canConfirm && !sharing)) return null
@@ -460,35 +484,35 @@ function ListingSharingPanel({ listing, sharing, canConfirm, onDispatch }) {
   }
 
   const formContent = <>
-    <div className="v5-sharing-groups">
+    <div className="v5-sharing-groups" data-guide-slot="listing-sharing-groups">
       {LISTING_SHARING_GROUPS.map((group) => {
         const checked = visibleGroups.includes(group.id)
         return (
           <label key={group.id} className={group.required ? 'is-required' : ''}>
-            <input type="checkbox" checked={checked} disabled={Boolean(sharing) || group.required} onChange={() => toggleGroup(group)} />
+            <input type="checkbox" checked={checked} disabled={presentationMode || Boolean(sharing) || group.required} data-guide-locked={presentationMode ? 'true' : undefined} onChange={() => toggleGroup(group)} />
             <span><strong>{group.label}</strong><small>{group.required ? 'Bắt buộc để nhận biết Tin bán' : 'Người bán có thể chọn chia sẻ'}</small></span>
           </label>
         )
       })}
     </div>
     {canConfirm ? <>
-      <label className="v5-review-checkbox">
+      <label className="v5-review-checkbox" data-guide-slot="listing-sharing-consent">
         <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
         <span>Tôi đã kiểm tra và xác nhận các thông tin được chia sẻ khi đăng Tin bán lên HouseNow.</span>
       </label>
-      <button className="v5-primary-button" type="submit" disabled={!accepted} data-testid="confirm-listing-sharing">
+      <button className="v5-primary-button" type="submit" disabled={!accepted} data-testid="confirm-listing-sharing" data-guide-slot="listing-sharing-cta">
         Xác nhận thông tin chia sẻ <Check weight="bold" aria-hidden="true" />
       </button>
     </> : null}
   </>
 
   return canConfirm ? (
-    <form id="listing-sharing" className="v5-panel" onSubmit={submit} data-testid="listing-sharing-panel" tabIndex="-1">
+    <form id="listing-sharing" className="v5-panel" onSubmit={submit} data-testid="listing-sharing-panel" data-guide-slot="listing-sharing" tabIndex="-1">
       <header><div><span className="v5-eyebrow">Người bán</span><h2>Xác nhận thông tin được chia sẻ</h2><p>Chọn đúng phạm vi dữ liệu trước khi Môi giới đăng Tin bán.</p></div><StatusBadge>Chờ xác nhận</StatusBadge></header>
       {formContent}
     </form>
   ) : (
-    <section id="listing-sharing" className="v5-panel" data-testid="listing-sharing-panel" tabIndex="-1">
+    <section id="listing-sharing" className="v5-panel" data-testid="listing-sharing-panel" data-guide-slot="listing-sharing" tabIndex="-1">
       <header><div><span className="v5-eyebrow">Phạm vi công khai</span><h2>Thông tin chia sẻ đã được xác nhận</h2></div><StatusBadge>Đã xác nhận</StatusBadge></header>
       {formContent}
     </section>
@@ -498,12 +522,12 @@ function ListingSharingPanel({ listing, sharing, canConfirm, onDispatch }) {
 function HouseNowPublicationPanel({ listing, sharing, distribution, canPublish, onDispatch }) {
   if (!listing || (!sharing && !distribution)) return null
   return (
-    <section className="v5-panel" data-testid="housenow-publication-panel">
+    <section className="v5-panel" data-testid="housenow-publication-panel" data-guide-slot="listing-publication">
       <header>
         <div><span className="v5-eyebrow">Kênh phân phối Tin bán</span><h2>Đăng Tin bán lên HouseNow</h2><p>Chỉ phát hành các nhóm thông tin Người bán đã xác nhận.</p></div>
         <StatusBadge>{distribution?.status ?? (canPublish ? 'Sẵn sàng đăng' : 'Chờ Môi giới')}</StatusBadge>
       </header>
-      <dl className="v5-facts v5-facts--compact">
+      <dl className="v5-facts v5-facts--compact" data-guide-slot="listing-publication-details">
         <div><dt>PLID</dt><dd className="v5-mono">{listing.id}</dd></div>
         <div><dt>Kênh nhận</dt><dd>HouseNow</dd></div>
         <div><dt>Xác nhận của Người bán</dt><dd>{sharing?.status ?? 'Chưa có'}</dd></div>
@@ -513,6 +537,7 @@ function HouseNowPublicationPanel({ listing, sharing, distribution, canPublish, 
         className="v5-primary-button"
         type="button"
         data-testid="publish-to-housenow"
+        data-guide-slot="listing-publication-cta"
         onClick={() => onDispatch({
           type: V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW,
           actor: 'agent',
@@ -523,7 +548,7 @@ function HouseNowPublicationPanel({ listing, sharing, distribution, canPublish, 
   )
 }
 
-function DeclarationForm({ listing, onDispatch }) {
+function DeclarationForm({ listing, onDispatch, presentationMode = false, presentationDocument = null }) {
   const [buyerRef, setBuyerRef] = useState('PARTY-BUYER-HN-0518')
   const [transactionValue, setTransactionValue] = useState('18400000000')
   const [contractNumber, setContractNumber] = useState('HDCN-2026-0819-PT')
@@ -546,17 +571,25 @@ function DeclarationForm({ listing, onDispatch }) {
   function submit(event) {
     event.preventDefault()
     setError('')
-    if (!transferContract || !transferContract.name.toLocaleLowerCase('vi').endsWith('.pdf')) {
+    if (!presentationDocument && (!transferContract || !transferContract.name.toLocaleLowerCase('vi').endsWith('.pdf'))) {
       setError('Cần tải lên Hợp đồng chuyển nhượng đã công chứng dạng PDF.')
       return
     }
-    if (depositContract && !depositContract.name.toLocaleLowerCase('vi').endsWith('.pdf')) {
+    if (!presentationDocument && depositContract && !depositContract.name.toLocaleLowerCase('vi').endsWith('.pdf')) {
       setError('Hợp đồng đặt cọc phải là tệp PDF.')
       return
     }
 
-    const documents = { transferContract: fileMetadata(transferContract) }
-    if (depositContract) documents.depositContract = fileMetadata(depositContract)
+    const documents = presentationDocument
+      ? {
+          transferContract: {
+            fileName: presentationDocument.fileName,
+            mimeType: presentationDocument.mimeType,
+            sizeBytes: presentationDocument.sizeBytes,
+          },
+        }
+      : { transferContract: fileMetadata(transferContract) }
+    if (!presentationDocument && depositContract) documents.depositContract = fileMetadata(depositContract)
     const accepted = onDispatch({
       type: V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION,
       actor: 'agent',
@@ -575,22 +608,33 @@ function DeclarationForm({ listing, onDispatch }) {
   }
 
   return (
-    <form className="v5-declaration-form" onSubmit={submit} data-testid="transaction-declaration-form">
+    <form className="v5-declaration-form" onSubmit={submit} data-testid="transaction-declaration-form" data-guide-slot="transaction-declaration">
       <header>
         <div><span className="v5-eyebrow">Việc cần xử lý</span><h2>Khai báo giao dịch đã công chứng</h2></div>
         <StatusBadge>Sẵn sàng khai báo</StatusBadge>
       </header>
       <p>Thông tin Bất động sản, Tin bán và Người bán được lấy từ Listing đã khớp HouseNow.</p>
-      <div className="v5-form-grid">
+      <div className="v5-form-grid" data-guide-slot="transaction-declaration-details">
         <label><span>PLID</span><input value={listing.id} readOnly /></label>
-        <label><span>Mã định danh Người mua</span><input value={buyerRef} onChange={(event) => setBuyerRef(event.target.value)} required /></label>
-        <label><span>Giá trị giao dịch (VND)</span><input type="number" min="1" step="1" value={transactionValue} onChange={(event) => setTransactionValue(event.target.value)} required /></label>
-        <label><span>Số hợp đồng</span><input value={contractNumber} onChange={(event) => setContractNumber(event.target.value)} required /></label>
-        <label><span>Ngày hợp đồng</span><input type="date" value={contractDate} onChange={(event) => setContractDate(event.target.value)} required /></label>
-        <label><span>Văn phòng công chứng</span><input value={notaryOffice} onChange={(event) => setNotaryOffice(event.target.value)} required /></label>
-        <label><span>Thời điểm công chứng</span><input type="datetime-local" value={notarizedAt} onChange={(event) => setNotarizedAt(event.target.value)} required /></label>
+        <label><span>Mã định danh Người mua</span><input value={buyerRef} onChange={(event) => setBuyerRef(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
+        <label><span>Giá trị giao dịch (VND)</span><input type="number" min="1" step="1" value={transactionValue} onChange={(event) => setTransactionValue(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
+        <label><span>Số hợp đồng</span><input value={contractNumber} onChange={(event) => setContractNumber(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
+        <label><span>Ngày hợp đồng</span><input type="date" value={contractDate} onChange={(event) => setContractDate(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
+        <label><span>Văn phòng công chứng</span><input value={notaryOffice} onChange={(event) => setNotaryOffice(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
+        <label><span>Thời điểm công chứng</span><input type="datetime-local" value={notarizedAt} onChange={(event) => setNotarizedAt(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
       </div>
-      <div className="v5-upload-grid">
+      {presentationDocument ? (
+        <div className="v5-upload-grid v5-upload-grid--preset" data-guide-slot="transaction-declaration-documents" aria-label="Tài liệu khai báo đã đính kèm">
+          <article className="v5-document-preset">
+            <FilePdf aria-hidden="true" />
+            <span>
+              <strong>{presentationDocument.fileName}</strong>
+              <small>HĐ chuyển nhượng đã công chứng · {formatFileSize(presentationDocument.sizeBytes)}</small>
+            </span>
+            <a href={presentationDocument.href} target="_blank" rel="noreferrer">Mở PDF mẫu</a>
+          </article>
+        </div>
+      ) : <div className="v5-upload-grid" data-guide-slot="transaction-declaration-documents">
         <label>
           <FilePdf aria-hidden="true" />
           <span><strong>HĐ chuyển nhượng đã công chứng</strong><small>Bắt buộc · PDF</small></span>
@@ -601,9 +645,9 @@ function DeclarationForm({ listing, onDispatch }) {
           <span><strong>Hợp đồng đặt cọc</strong><small>Tùy chọn · PDF</small></span>
           <input aria-label="Hợp đồng đặt cọc" type="file" accept="application/pdf,.pdf" onChange={(event) => setDepositContract(event.target.files?.[0] ?? null)} />
         </label>
-      </div>
+      </div>}
       {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
-      <button className="v5-primary-button" type="submit" data-testid="submit-transaction-declaration">
+      <button className="v5-primary-button" type="submit" data-testid="submit-transaction-declaration" data-guide-slot="transaction-declaration-cta">
         Submit và chuyển hồ sơ sang Thuế <ArrowRight weight="bold" aria-hidden="true" />
       </button>
     </form>
@@ -615,7 +659,7 @@ function DeclarationSummary({ declaration, transaction }) {
   const transfer = declaration.documents?.transferContract
   const deposit = declaration.documents?.depositContract
   return (
-    <section className="v5-panel" data-testid="declaration-summary">
+    <section className="v5-panel" data-testid="declaration-summary" data-guide-slot="transaction-declaration-summary">
       <header><div><span className="v5-eyebrow">Nguồn VMLS</span><h2>Khai báo của Môi giới</h2></div><StatusBadge>Đã submit</StatusBadge></header>
       <dl className="v5-facts">
         <div><dt>PTID</dt><dd className="v5-mono">{transaction?.id}</dd></div>
@@ -632,7 +676,7 @@ function DeclarationSummary({ declaration, transaction }) {
 function HouseNowSnapshotPanel({ snapshot }) {
   if (!snapshot) return null
   return (
-    <section className="v5-panel" data-testid="house-now-snapshot">
+    <section className="v5-panel" data-testid="house-now-snapshot" data-guide-slot="listing-housenow-snapshot">
       <header>
         <div><span className="v5-eyebrow">Nguồn dữ liệu Tin bán</span><h2>Dữ liệu HouseNow đã khớp</h2></div>
         <StatusBadge>Đã khớp NPID · PLID</StatusBadge>
@@ -649,23 +693,24 @@ function HouseNowSnapshotPanel({ snapshot }) {
   )
 }
 
-function OpsControls({ projection, nextMilestone, onDispatch }) {
+function OpsControls({ projection, nextMilestone, onDispatch, presentationMode = false }) {
   const transactionReady = Boolean(projection.transaction?.id)
   const synced357 = Boolean(projection.transactionSource357)
   return (
-    <section className="v5-ops-controls" data-testid="ops-controls">
+    <section className="v5-ops-controls" data-testid="ops-controls" data-guide-slot="external-sync">
       <header>
         <div><span className="v5-eyebrow">Vận hành VMLS</span><h2>Đồng bộ nguồn và tiến độ</h2></div>
         <span className="v5-mono">{projection.caseId}</span>
       </header>
       <div className="v5-sync-grid">
-        <article>
+        <article className={presentationMode ? 'is-reference-only' : ''} data-guide-slot="external-sync-357">
           <Database aria-hidden="true" />
-          <div><h3>Giao dịch từ {HOUSING_MARKET_INFORMATION_SYSTEM_NAME}</h3><p>Nhận một snapshot nguồn riêng và đối soát từng trường với khai báo VMLS.</p></div>
-          <StatusBadge>{synced357 ? 'Đã đồng bộ' : transactionReady ? 'Sẵn sàng' : 'Chờ PTID'}</StatusBadge>
+          <div><h3>Giao dịch từ {HOUSING_MARKET_INFORMATION_SYSTEM_NAME}</h3><p>{presentationMode ? 'Nguồn tham chiếu ngoài flow hướng dẫn; không cần thao tác ở bước này.' : 'Nhận một snapshot nguồn riêng và đối soát từng trường với khai báo VMLS.'}</p></div>
+          <StatusBadge>{presentationMode ? 'Chỉ xem' : synced357 ? 'Đã đồng bộ' : transactionReady ? 'Sẵn sàng' : 'Chờ PTID'}</StatusBadge>
           <button
             type="button"
-            disabled={!transactionReady || synced357}
+            disabled={presentationMode || !transactionReady || synced357}
+            data-guide-locked={presentationMode ? 'true' : undefined}
             data-testid="sync-357"
             onClick={() => onDispatch({
               type: V5_ACTIONS.SYNC_TRANSACTION_FROM_357,
@@ -674,25 +719,26 @@ function OpsControls({ projection, nextMilestone, onDispatch }) {
             })}
           >
             {synced357 ? <Check aria-hidden="true" /> : <Database aria-hidden="true" />}
-            {synced357 ? `Đã đồng bộ từ ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME}` : `Đồng bộ từ ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME}`}
+            {presentationMode ? 'Nguồn tham chiếu · Không cần thao tác' : synced357 ? `Đã đồng bộ từ ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME}` : `Đồng bộ từ ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME}`}
           </button>
         </article>
-        <article>
+        <article data-guide-slot="external-sync-progress">
           <Clock aria-hidden="true" />
-          <div><h3>Thuế và VPĐKĐĐ</h3><p>Mỗi lần bấm chỉ nhận đúng một event tiếp theo trong chuỗi tuyến tính.</p></div>
+          <div><h3>Thuế và VPĐKĐĐ</h3><p>{presentationMode ? 'Một thao tác hướng dẫn nhận lần lượt hai event Thuế đã cấu hình.' : 'Mỗi lần bấm chỉ nhận đúng một event tiếp theo trong chuỗi tuyến tính.'}</p></div>
           <StatusBadge>{nextMilestone ? `Mốc ${nextMilestone.sequence}/6` : transactionReady ? 'Đã hoàn tất' : 'Chờ PTID'}</StatusBadge>
-          <div className="v5-next-event"><span>Bản tin tiếp theo</span><strong>{nextMilestone?.label ?? 'Chưa có'}</strong></div>
+          <div className="v5-next-event" data-guide-slot="external-sync-next"><span>Bản tin tiếp theo</span><strong>{nextMilestone?.label ?? 'Chưa có'}</strong></div>
           <button
             type="button"
             disabled={!nextMilestone}
             data-testid="advance-processing"
+            data-guide-slot="external-sync-cta"
             onClick={() => onDispatch({
               type: V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING,
               actor: 'vmls',
               payload: {},
             })}
           >
-            <ArrowRight aria-hidden="true" /> Đồng bộ từ Thuế và VPĐKĐĐ
+            <ArrowRight aria-hidden="true" /> {presentationMode ? 'Đồng bộ dữ liệu từ Cơ quan Thuế' : 'Đồng bộ từ Thuế và VPĐKĐĐ'}
           </button>
         </article>
       </div>
@@ -704,7 +750,7 @@ function ReconciliationPanel({ source, reconciliation }) {
   if (!source && !reconciliation) return null
   const fields = reconciliation?.fields ?? reconciliation?.results ?? []
   return (
-    <section className="v5-panel" data-testid="reconciliation-panel">
+    <section className="v5-panel" data-testid="reconciliation-panel" data-guide-slot="external-sync-reconciliation">
       <header>
         <div><span className="v5-eyebrow">Đối soát hai nguồn</span><h2>VMLS ↔ {HOUSING_MARKET_INFORMATION_SYSTEM_NAME}</h2></div>
         <StatusBadge>{reconciliationLabel(reconciliation?.status ?? reconciliation?.overallStatus ?? 'Đã đồng bộ')}</StatusBadge>
@@ -738,24 +784,24 @@ function ProcessingPanel({ processing }) {
   if (!tax && !land && !events.length) return null
 
   return (
-    <section className="v5-panel" data-testid="processing-panel">
+    <section className="v5-panel" data-testid="processing-panel" data-guide-slot="processing-summary">
       <header><div><span className="v5-eyebrow">Tiến độ hồ sơ</span><h2>Thuế → Văn phòng đăng ký đất đai</h2></div></header>
-      <div className="v5-processing-cases">
-        <article><span>Cơ quan Thuế</span><strong>{readableStatus(tax?.status)}</strong>{tax && Object.hasOwn(tax, 'sourceCaseId') ? <small>{tax.sourceCaseId ?? 'Chưa có mã hồ sơ nguồn'}</small> : null}{tax?.appointmentRef ? <small>Giấy hẹn: {tax.appointmentRef}</small> : null}</article>
+      <div className="v5-processing-cases" data-guide-slot="processing-route">
+        <article data-guide-slot="processing-tax"><span>Cơ quan Thuế</span><strong>{readableStatus(tax?.status)}</strong>{tax && Object.hasOwn(tax, 'sourceCaseId') ? <small>{tax.sourceCaseId ?? 'Chưa có mã hồ sơ nguồn'}</small> : null}{tax?.appointmentRef ? <small>Giấy hẹn: {tax.appointmentRef}</small> : null}</article>
         <ArrowRight aria-hidden="true" />
-        <article className={land ? '' : 'is-locked'}><span>VPĐKĐĐ</span><strong>{readableStatus(land?.status)}</strong>{!land || Object.hasOwn(land, 'sourceCaseId') ? <small>{land?.sourceCaseId ?? (land ? 'Chờ mã hồ sơ nguồn' : 'Mở sau khi hoàn thành nghĩa vụ tài chính')}</small> : null}</article>
+        <article className={land ? '' : 'is-locked'} data-guide-slot="processing-land-registry"><span>VPĐKĐĐ</span><strong>{readableStatus(land?.status)}</strong>{!land || Object.hasOwn(land, 'sourceCaseId') ? <small>{land?.sourceCaseId ?? (land ? 'Chờ mã hồ sơ nguồn' : 'Mở sau khi hoàn thành nghĩa vụ tài chính')}</small> : null}</article>
       </div>
-      {obligations.length ? <div className="v5-obligations">{obligations.map((item) => (
+      {obligations.length ? <div className="v5-obligations" data-guide-slot="processing-obligations">{obligations.map((item) => (
         <div key={item.id ?? item.type}><span>{obligationDisplay(item)}</span><StatusBadge>{item.status === 'Đã hoàn thành' ? 'Đã đóng' : item.status}</StatusBadge></div>
       ))}</div> : null}
-      {events.length ? <ol className="v5-timeline">{events.map((event) => (
+      {events.length ? <ol className="v5-timeline" data-guide-slot="processing-timeline">{events.map((event) => (
         <li key={event.id ?? `${event.source}-${event.sourceUpdatedAt}`}><span><CheckCircle weight="fill" aria-hidden="true" /></span><div><strong>{event.label ?? event.milestone}</strong><p>{event.rawStatus ?? event.normalizedStatus ?? event.status}</p><small>{event.source === 'tax' ? 'Cơ quan Thuế' : 'VPĐKĐĐ'} · {formatTimestamp(event.receivedAt ?? event.sourceUpdatedAt)}</small></div></li>
       ))}</ol> : null}
     </section>
   )
 }
 
-function RoleInbox({ notifications, workItems, onOpenNotification }) {
+function RoleInbox({ notifications, workItems, onOpenNotification, locked = false }) {
   function workItemStatus(item) {
     const representationWork = Boolean(item.representationId)
       || item.type === 'representation_confirmation'
@@ -766,18 +812,18 @@ function RoleInbox({ notifications, workItems, onOpenNotification }) {
   }
 
   return (
-    <section className="v5-panel" id="inbox" data-testid="role-inbox">
+    <section className="v5-panel" id="inbox" data-testid="role-inbox" data-guide-slot="role-inbox">
       <header><div><span className="v5-eyebrow">Hộp thư theo tài khoản</span><h2>Thông báo và việc cần làm</h2></div><span>{notifications.length} thông báo</span></header>
       <div className="v5-inbox-grid">
-        <div>
+        <div data-guide-slot="role-inbox-notifications">
           <h3>Thông báo</h3>
           {notifications.length ? notifications.map((notification) => (
-            <button key={notification.id} type="button" className={notification.readAt ? 'v5-inbox-item' : 'v5-inbox-item is-unread'} onClick={() => onOpenNotification(notification)}>
+            <button key={notification.id} type="button" className={notification.readAt ? 'v5-inbox-item' : 'v5-inbox-item is-unread'} disabled={locked} data-guide-locked={locked ? 'true' : undefined} onClick={() => onOpenNotification(notification)}>
               <strong>{notification.title}</strong><span>{notification.body ?? notification.message}</span><time>{formatTimestamp(notification.createdAt)}</time>
             </button>
           )) : <p className="v5-empty-copy">Chưa có thông báo cho tài khoản này.</p>}
         </div>
-        <div>
+        <div data-guide-slot="role-inbox-work-items">
           <h3>Việc cần làm</h3>
           {workItems.length ? workItems.map((item) => (
             <article className="v5-work-item" key={item.id}>
@@ -832,6 +878,8 @@ export function V5Workspace({
   onOpenLanding,
   onReset,
   vneidControl = null,
+  presentationMode = false,
+  presentationDocument = null,
 }) {
   const [title, description] = roleIntro(role.id, projection)
   const RoleIcon = ROLE_ICONS[role.id] ?? User
@@ -887,39 +935,44 @@ export function V5Workspace({
   const showPendingRepresentation = projection.representation?.status === 'Chờ xác nhận'
     && !canConfirmRepresentation
   const hasDossier = Boolean(projection.property)
+  const lockedNavigation = presentationMode ? {
+    ...guideLockAttributes(true),
+    tabIndex: -1,
+    onClick: (event) => event.preventDefault(),
+  } : {}
 
   return (
-    <div className="v5-app" data-testid="app-shell">
+    <div className="v5-app" data-testid="app-shell" data-presentation-mode={presentationMode ? 'true' : undefined}>
       <a className="skip-link" href="#workspace-main">Bỏ qua điều hướng</a>
       <header className="v5-app-header">
-        <button type="button" className="v5-brand-button" onClick={onOpenLanding} aria-label="Về trang chủ VMLS"><BrandMark inverse /></button>
-        <div className="v5-data-label"><span>Sổ bộ dữ liệu</span><strong>{projection.dataLabel}</strong></div>
+        <button type="button" className="v5-brand-button" onClick={onOpenLanding} aria-label="Về trang chủ VMLS" data-guide-slot="workspace-brand" data-guide-locked={presentationMode ? 'true' : undefined} disabled={presentationMode}><BrandMark inverse /></button>
+        <div className="v5-data-label" data-guide-slot="workspace-dataset"><span>Sổ bộ dữ liệu</span><strong>{projection.dataLabel}</strong></div>
         <div className="v5-header-actions">
-          {vneidControl}
-          <NotificationCenter notifications={notifications} unreadCount={unreadCount} onOpen={openNotification} />
-          <label className="v5-role-switcher"><span className="sr-only">Đổi tài khoản demo</span><RoleIcon aria-hidden="true" /><select value={role.id} onChange={(event) => onSwitchRole(event.target.value)} data-testid="role-switcher">{roles.map((item) => <option value={item.id} key={item.id}>{item.label}{unreadByRole[item.id] ? ` · ${unreadByRole[item.id]} mới` : ''}</option>)}</select></label>
-          <button type="button" className="v5-reset-button" onClick={onReset} data-testid="reset-data">Đặt lại demo</button>
+          {vneidControl ? <span className="v5-external-control" inert={presentationMode ? '' : undefined} {...guideLockAttributes(presentationMode)}>{vneidControl}</span> : null}
+          <NotificationCenter notifications={notifications} unreadCount={unreadCount} onOpen={openNotification} locked={presentationMode} />
+          <label className="v5-role-switcher" data-guide-slot="workspace-role" {...guideLockAttributes(presentationMode)}><span className="sr-only">Đổi tài khoản demo</span><RoleIcon aria-hidden="true" /><select value={role.id} onChange={(event) => onSwitchRole(event.target.value)} data-testid="role-switcher" disabled={presentationMode}>{roles.map((item) => <option value={item.id} key={item.id}>{item.label}{unreadByRole[item.id] ? ` · ${unreadByRole[item.id]} mới` : ''}</option>)}</select></label>
+          <button type="button" className="v5-reset-button" onClick={onReset} data-testid="reset-data" data-guide-slot="workspace-reset" data-guide-locked={presentationMode ? 'true' : undefined} disabled={presentationMode}>Đặt lại demo</button>
         </div>
       </header>
 
       <div className="v5-shell">
-        <aside className="v5-sidebar">
-          <div className="v5-role-card"><RoleIcon aria-hidden="true" /><span>Tài khoản demo</span><strong>{role.label}</strong><small>{role.organization ?? role.accountContext ?? 'Bộ dữ liệu mẫu'}</small></div>
+        <aside className="v5-sidebar" data-guide-slot="workspace-sidebar">
+          <div className="v5-role-card" data-guide-slot="workspace-actor"><RoleIcon aria-hidden="true" /><span>Tài khoản demo</span><strong>{role.label}</strong><small>{role.organization ?? role.accountContext ?? 'Bộ dữ liệu mẫu'}</small></div>
           <nav aria-label="Điều hướng không gian làm việc">
-            <a href="#workspace-main"><ListChecks aria-hidden="true" />Công việc</a>
-            <a href="#dossier"><House aria-hidden="true" />{projection.transaction?.id ? 'Hồ sơ giao dịch' : hasDossier ? 'Hồ sơ Bất động sản' : 'Hồ sơ được chia sẻ'}</a>
-            <a href="#inbox"><Bell aria-hidden="true" />Thông báo{unreadCount ? <span>{unreadCount}</span> : null}</a>
+            <a href="#workspace-main" {...lockedNavigation}><ListChecks aria-hidden="true" />Công việc</a>
+            <a href="#dossier" {...lockedNavigation}><House aria-hidden="true" />{projection.transaction?.id ? 'Hồ sơ giao dịch' : hasDossier ? 'Hồ sơ Bất động sản' : 'Hồ sơ được chia sẻ'}</a>
+            <a href="#inbox" {...lockedNavigation}><Bell aria-hidden="true" />Thông báo{unreadCount ? <span>{unreadCount}</span> : null}</a>
           </nav>
           <div className="v5-sidebar-note"><Database aria-hidden="true" /><span>Prototype client-side</span><small>Không kết nối hệ thống bên ngoài.</small></div>
         </aside>
 
         <main id="workspace-main" className="v5-main" tabIndex="-1">
-          <header className="v5-workspace-heading">
+          <header className="v5-workspace-heading" data-guide-slot="workspace-heading">
             <div><span className="v5-eyebrow">{role.label}</span><h1>{title}</h1><p>{description}</p></div>
-            <div><span>Trạng thái hiện tại</span><StatusBadge>{currentStatus}</StatusBadge></div>
+            <div data-guide-slot="workspace-current-status"><span>Trạng thái hiện tại</span><StatusBadge>{currentStatus}</StatusBadge></div>
           </header>
 
-          <section id="dossier" className="v5-dossier-card" tabIndex="-1">
+          <section id="dossier" className="v5-dossier-card" data-guide-slot="dossier-summary" tabIndex="-1">
             {hasDossier ? <>
               <header><div><span>{projection.transaction?.id ? 'Hồ sơ giao dịch' : 'Hồ sơ Bất động sản'}</span><h2>{projection.property.label}</h2><p>{formatLocation(projection.property.location)}</p></div><span className="v5-mono">{projection.caseId}</span></header>
               <IdentityStrip property={projection.property} listing={projection.listing} transaction={projection.transaction} />
@@ -943,15 +996,16 @@ export function V5Workspace({
             listingSharing={projection.listingSharing}
             houseNowDistribution={projection.houseNowDistribution}
           /> : null}
-          {canRequestRepresentation ? <RepresentationRequestForm property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} /> : null}
-          {canConfirmRepresentation ? <RepresentationConfirmationPanel property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} /> : null}
+          {canRequestRepresentation ? <RepresentationRequestForm property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
+          {canConfirmRepresentation ? <RepresentationConfirmationPanel property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
           {showPendingRepresentation ? <RepresentationPendingSummary representation={projection.representation} parties={parties} /> : null}
-          <ListingCreatedPanel listing={projection.listing} representation={projection.representation} houseNowDistribution={projection.houseNowDistribution} />
+          <ListingCreatedPanel listing={projection.listing} representation={projection.representation} />
           <ListingSharingPanel
             listing={projection.listing}
             sharing={projection.listingSharing}
             canConfirm={canConfirmListingSharing}
             onDispatch={onDispatch}
+            presentationMode={presentationMode}
           />
           <HouseNowPublicationPanel
             listing={projection.listing}
@@ -961,12 +1015,12 @@ export function V5Workspace({
             onDispatch={onDispatch}
           />
           <HouseNowSnapshotPanel snapshot={projection.houseNowSnapshot} />
-          {canSubmitDeclaration ? <DeclarationForm listing={projection.listing} onDispatch={onDispatch} /> : null}
-          {role.id === 'vmls' ? <OpsControls projection={projection} nextMilestone={nextMilestone} onDispatch={onDispatch} /> : null}
+          {canSubmitDeclaration ? <DeclarationForm listing={projection.listing} onDispatch={onDispatch} presentationMode={presentationMode} presentationDocument={presentationDocument} /> : null}
+          {role.id === 'vmls' ? <OpsControls projection={projection} nextMilestone={nextMilestone} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
           {projection.declaration ? <DeclarationSummary declaration={projection.declaration} transaction={projection.transaction} /> : null}
           {role.id === 'vmls' ? <ReconciliationPanel source={projection.transactionSource357} reconciliation={projection.reconciliation} /> : null}
           <ProcessingPanel processing={projection.processing} />
-          <RoleInbox notifications={notifications} workItems={workItems} onOpenNotification={openNotification} />
+          <RoleInbox notifications={notifications} workItems={workItems} onOpenNotification={openNotification} locked={presentationMode} />
         </main>
       </div>
     </div>

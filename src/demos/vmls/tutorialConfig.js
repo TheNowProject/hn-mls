@@ -1,0 +1,537 @@
+import {
+  PRIMARY_DECLARATION_PAYLOAD,
+  PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD,
+  PRIMARY_LISTING_SHARING_PAYLOAD,
+  PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
+} from '../../demo/v5Data.js'
+import { V5_ACTIONS } from '../../demo/v5Journey.js'
+
+export const VMLS_TUTORIAL_ACTIONS = Object.freeze({
+  CONTINUE_TO_LAND_REGISTRY_RESULT: 'VMLS_TUTORIAL_CONTINUE_TO_LAND_REGISTRY_RESULT',
+  COMPLETE: 'VMLS_TUTORIAL_COMPLETE',
+})
+
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value)
+    Object.values(value).forEach(deepFreeze)
+  }
+  return value
+}
+
+export const VMLS_TUTORIAL_DOCUMENT = deepFreeze({
+  href: '/assets/demos/vmls/hop-dong-chuyen-nhuong-mau.pdf',
+  fileName: 'hop-dong-chuyen-nhuong-mau.pdf',
+  mimeType: 'application/pdf',
+  sizeBytes: 835,
+})
+
+export const VMLS_TUTORIAL_DECLARATION_PAYLOAD = deepFreeze({
+  ...PRIMARY_DECLARATION_PAYLOAD,
+  documents: {
+    transferContract: {
+      fileName: VMLS_TUTORIAL_DOCUMENT.fileName,
+      mimeType: VMLS_TUTORIAL_DOCUMENT.mimeType,
+      sizeBytes: VMLS_TUTORIAL_DOCUMENT.sizeBytes,
+    },
+  },
+})
+
+const REPRESENTATION_REQUEST_ACTION = {
+  type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION,
+  actor: 'agent',
+  payload: PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
+}
+
+const REPRESENTATION_CONFIRMATION_ACTION = {
+  type: V5_ACTIONS.CONFIRM_REPRESENTATION,
+  actor: 'seller',
+  payload: { accepted: true },
+}
+
+const LISTING_SHARING_ACTION = {
+  type: V5_ACTIONS.CONFIRM_LISTING_SHARING,
+  actor: 'seller',
+  payload: PRIMARY_LISTING_SHARING_PAYLOAD,
+}
+
+const HOUSENOW_PUBLICATION_ACTION = {
+  type: V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW,
+  actor: 'agent',
+  payload: PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD,
+}
+
+const TRANSACTION_DECLARATION_ACTION = {
+  type: V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION,
+  actor: 'agent',
+  payload: VMLS_TUTORIAL_DECLARATION_PAYLOAD,
+}
+
+const EXTERNAL_PROCESSING_ACTION = {
+  type: V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING,
+  actor: 'vmls',
+  payload: {},
+}
+
+const BASE_ACTION_PREFIX = [
+  REPRESENTATION_REQUEST_ACTION,
+  REPRESENTATION_CONFIRMATION_ACTION,
+  LISTING_SHARING_ACTION,
+  HOUSENOW_PUBLICATION_ACTION,
+  TRANSACTION_DECLARATION_ACTION,
+]
+
+function prerequisiteActions(baseCount, externalEventCount = 0) {
+  return [
+    ...BASE_ACTION_PREFIX.slice(0, baseCount),
+    ...Array.from({ length: externalEventCount }, () => EXTERNAL_PROCESSING_ACTION),
+  ]
+}
+
+export const VMLS_TUTORIAL_STEPS = deepFreeze([
+  {
+    id: 'request-representation',
+    step: 1,
+    actor: 'agent',
+    prerequisiteActions: prerequisiteActions(0),
+    screen: 'Môi giới · Thiết lập quyền đại diện',
+    target: 'request-seller-confirmation',
+    expectedAction: {
+      type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION,
+      actor: 'agent',
+    },
+    annotations: [
+      {
+        target: 'vmls-request-actor',
+        selector: '[data-guide-slot="workspace-role"]',
+        title: 'Tác nhân là Môi giới',
+        body: 'Yêu cầu quyền đại diện bắt đầu từ tài khoản Môi giới thuộc Sàn được nhận biết trong hồ sơ.',
+      },
+      {
+        target: 'vmls-request-property',
+        selector: '[data-testid="object-npid"]',
+        title: 'Bất động sản đã có NPID',
+        body: 'Quyền đại diện được đề nghị cho một Bất động sản đã có định danh; ở thời điểm này chưa có Tin bán hay PLID.',
+      },
+      {
+        target: 'vmls-request-scope',
+        selector: '[data-guide-slot="representation-request-details"]',
+        title: 'Phạm vi và thời hạn',
+        body: 'Đề nghị ghi rõ phạm vi đại diện cùng ngày hiệu lực và ngày hết hạn để Người bán kiểm tra.',
+      },
+      {
+        target: 'vmls-request-parties',
+        selector: '[data-guide-slot="representation-request-parties"]',
+        title: 'Các bên trong đề nghị',
+        body: 'Người bán, Môi giới và Sàn được nhận biết riêng trước khi yêu cầu được gửi.',
+      },
+    ],
+    cta: {
+      mode: 'target',
+      selector: '[data-guide-slot="representation-request-cta"]',
+      title: 'Gửi yêu cầu đến Người bán',
+      body: 'Gửi phạm vi và thời hạn đại diện để Người bán xem xét.',
+      next: 'Chuyển sang tài khoản Người bán để xác nhận quyền đại diện.',
+    },
+  },
+  {
+    id: 'confirm-representation',
+    step: 2,
+    actor: 'seller',
+    prerequisiteActions: prerequisiteActions(1),
+    screen: 'Người bán · Xác nhận quyền đại diện',
+    target: 'confirm-representation',
+    expectedAction: {
+      type: V5_ACTIONS.CONFIRM_REPRESENTATION,
+      actor: 'seller',
+    },
+    annotations: [
+      {
+        target: 'vmls-confirm-request',
+        selector: '[data-guide-slot="representation-confirmation-details"]',
+        title: 'Yêu cầu đang chờ xác nhận',
+        body: 'Người bán kiểm tra đúng Bất động sản, Môi giới, phạm vi và thời hạn của đề nghị.',
+      },
+      {
+        target: 'vmls-confirm-identity',
+        selector: '[data-testid="object-npid"]',
+        title: 'NPID giữ nguyên',
+        body: 'Bất động sản đã tồn tại trước yêu cầu; xác nhận quyền đại diện không tạo một Property mới.',
+      },
+      {
+        target: 'vmls-confirm-review',
+        selector: '[data-guide-slot="representation-confirmation-consent"] > span',
+        title: 'Xác nhận sau khi kiểm tra',
+        body: 'Checkbox ghi nhận Người bán đã rà soát các thông tin cốt lõi trước khi chấp thuận.',
+      },
+      {
+        target: 'vmls-confirm-lifecycle',
+        selector: '[data-guide-slot="listing-lifecycle"]',
+        title: 'PLID chưa được cấp',
+        body: 'Trong trạng thái chờ, VMLS chưa khởi tạo Tin bán; PLID chỉ xuất hiện sau xác nhận này.',
+      },
+    ],
+    cta: {
+      mode: 'target',
+      selector: '[data-guide-slot="representation-confirmation-cta"]',
+      title: 'Xác nhận quyền đại diện',
+      body: 'Chấp thuận đề nghị và cho phép VMLS khởi tạo Tin bán ở trạng thái Đã khởi tạo.',
+      next: 'Người bán chọn chính xác những nhóm thông tin được phép chia sẻ.',
+    },
+  },
+  {
+    id: 'confirm-listing-sharing',
+    step: 3,
+    actor: 'seller',
+    prerequisiteActions: prerequisiteActions(2),
+    screen: 'Người bán · Xác nhận thông tin chia sẻ',
+    target: 'confirm-listing-sharing',
+    expectedAction: {
+      type: V5_ACTIONS.CONFIRM_LISTING_SHARING,
+      actor: 'seller',
+    },
+    annotations: [
+      {
+        target: 'vmls-sharing-plid',
+        selector: '[data-guide-slot="dossier-identities"]',
+        title: 'Chuỗi định danh NPID → PLID',
+        body: 'NPID tiếp tục nhận biết Bất động sản; PLID mới nhận biết Tin bán vừa được khởi tạo và PTID vẫn chưa có.',
+      },
+      {
+        target: 'vmls-sharing-listing',
+        selector: '[data-guide-slot="listing-created"]',
+        title: 'Chưa phát hành ra HouseNow',
+        body: 'Khởi tạo PLID không đồng nghĩa Tin bán đã được công khai hoặc HouseNow đã tiếp nhận.',
+      },
+      {
+        target: 'vmls-sharing-groups',
+        selector: '[data-guide-slot="listing-sharing-groups"]',
+        title: 'Nhóm dữ liệu được chia sẻ',
+        body: 'Định danh, thông tin Bất động sản và thông tin Môi giới là nhóm bắt buộc; giá và nội dung là lựa chọn của Người bán.',
+      },
+      {
+        target: 'vmls-sharing-review',
+        selector: '[data-guide-slot="listing-sharing-consent"] > span',
+        title: 'Phạm vi công khai có chủ đích',
+        body: 'Người bán xác nhận đúng allowlist trước khi Môi giới có thể phát hành Tin bán.',
+      },
+    ],
+    cta: {
+      mode: 'target',
+      selector: '[data-guide-slot="listing-sharing-cta"]',
+      title: 'Xác nhận thông tin chia sẻ',
+      body: 'Lưu phạm vi dữ liệu mà Người bán cho phép dùng khi đăng Tin bán.',
+      next: 'Quay lại tài khoản Môi giới để phát hành Tin bán lên HouseNow.',
+    },
+  },
+  {
+    id: 'publish-listing',
+    step: 4,
+    actor: 'agent',
+    prerequisiteActions: prerequisiteActions(3),
+    screen: 'Môi giới · Đăng Tin bán',
+    target: 'publish-to-housenow',
+    expectedAction: {
+      type: V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW,
+      actor: 'agent',
+    },
+    annotations: [
+      {
+        target: 'vmls-publish-lifecycle',
+        selector: '[data-guide-slot="listing-lifecycle"]',
+        title: 'Các gate trước phát hành đã hoàn tất',
+        body: 'Quyền đại diện, PLID và phạm vi chia sẻ đều đã được ghi nhận trước thao tác của Môi giới.',
+      },
+      {
+        target: 'vmls-publish-listing',
+        selector: '[data-guide-slot="listing-created"]',
+        title: 'Tin bán đang chờ phát hành',
+        body: 'Tin bán vẫn là record VMLS độc lập và chưa có acknowledgement từ kênh HouseNow.',
+      },
+      {
+        target: 'vmls-publish-sharing',
+        selector: '[data-guide-slot="listing-sharing"]',
+        title: 'Phạm vi đã được Người bán xác nhận',
+        body: 'Môi giới chỉ được phát hành các nhóm dữ liệu nằm trong phạm vi đã chấp thuận.',
+      },
+      {
+        target: 'vmls-publish-channel',
+        selector: '[data-guide-slot="listing-publication-details"] > div:nth-child(2)',
+        title: 'Kênh nhận là HouseNow',
+        body: 'VMLS sẽ ghi acknowledgement và snapshot nguồn riêng, không nhập HouseNow Listing ID với PLID.',
+      },
+    ],
+    cta: {
+      mode: 'target',
+      selector: '[data-guide-slot="listing-publication-cta"]',
+      title: 'Đăng Tin bán lên HouseNow',
+      body: 'Phát hành Tin bán theo phạm vi Người bán đã xác nhận.',
+      next: 'Snapshot HouseNow xuất hiện và form khai báo giao dịch được mở.',
+    },
+  },
+  {
+    id: 'declare-transaction',
+    step: 5,
+    actor: 'agent',
+    prerequisiteActions: prerequisiteActions(4),
+    screen: 'Môi giới · Khai báo giao dịch',
+    target: 'submit-transaction-declaration',
+    expectedAction: {
+      type: V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION,
+      actor: 'agent',
+    },
+    annotations: [
+      {
+        target: 'vmls-declare-source',
+        selector: '[data-guide-slot="listing-housenow-snapshot"]',
+        title: 'Tin bán đã khớp HouseNow',
+        body: 'Snapshot giữ external Listing ID, phiên bản nguồn và thời điểm VMLS tiếp nhận tách biệt với PLID.',
+      },
+      {
+        target: 'vmls-declare-identities',
+        selector: '[data-guide-slot="dossier-identities"]',
+        title: 'PTID chưa được cấp',
+        body: 'Khai báo tham chiếu đúng NPID và PLID; PTID chỉ được tạo khi submit giao dịch hợp lệ.',
+      },
+      {
+        target: 'vmls-declare-facts',
+        selector: '[data-guide-slot="transaction-declaration-details"]',
+        title: 'Thông tin giao dịch đã công chứng',
+        body: 'Môi giới khai báo Người mua, giá trị, hợp đồng, văn phòng công chứng và thời điểm công chứng.',
+      },
+      {
+        target: 'vmls-declare-documents',
+        selector: '[data-guide-slot="transaction-declaration-documents"] .v5-document-preset > span',
+        title: 'Tài liệu giao dịch',
+        body: 'Hợp đồng chuyển nhượng đã công chứng là bắt buộc; demo chỉ giữ metadata của PDF, không lưu nội dung file.',
+      },
+    ],
+    cta: {
+      mode: 'target',
+      selector: '[data-guide-slot="transaction-declaration-cta"]',
+      title: 'Khai báo và chuyển hồ sơ sang Thuế',
+      body: 'Submit tạo PTID cùng hồ sơ bàn giao Thuế trong một chuyển trạng thái.',
+      next: 'Vận hành VMLS nhận cập nhật trạng thái từ hệ thống Thuế.',
+    },
+  },
+  {
+    id: 'sync-tax-status',
+    step: 6,
+    actor: 'vmls',
+    prerequisiteActions: prerequisiteActions(5),
+    screen: 'Vận hành VMLS · Đồng bộ Thuế',
+    target: 'advance-processing',
+    expectedAction: {
+      type: V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING,
+      actor: 'vmls',
+    },
+    annotations: [
+      {
+        target: 'vmls-sync-ptid',
+        selector: '[data-guide-slot="dossier-identities"]',
+        title: 'Chuỗi NPID → PLID → PTID',
+        body: 'Ba định danh liên kết Bất động sản, Tin bán và Giao dịch nhưng vẫn giữ vai trò riêng trong hồ sơ.',
+      },
+      {
+        target: 'vmls-sync-declaration',
+        selector: '[data-guide-slot="transaction-declaration-summary"]',
+        title: 'Nguồn khai báo của Môi giới',
+        body: 'Khai báo đã tạo Tax handoff; dữ liệu này vẫn được giữ riêng với từng bản tin trạng thái từ nguồn.',
+      },
+      {
+        target: 'vmls-sync-route',
+        selector: '[data-guide-slot="processing-route"]',
+        title: 'Tuyến Thuế → VPĐKĐĐ',
+        body: 'Hồ sơ đã chuyển sang Thuế; VPĐKĐĐ chỉ mở khi chuỗi nguồn tiến đến đúng mốc bàn giao.',
+      },
+      {
+        target: 'vmls-sync-next-event',
+        selector: '[data-guide-slot="external-sync-next"]',
+        title: 'Bản tin Thuế tiếp theo',
+        body: 'Mỗi lần đồng bộ nhận đúng event kế tiếp trong chuỗi đã cấu hình; người vận hành không chọn tùy ý trạng thái.',
+      },
+    ],
+    cta: {
+      mode: 'target',
+      selector: '[data-guide-slot="external-sync-cta"]',
+      title: 'Đồng bộ trạng thái từ Thuế',
+      body: 'Nhận các mốc Thuế đã tiếp nhận và cần thực hiện nghĩa vụ tài chính.',
+      next: 'Tài khoản Người bán nhận thông báo và việc cần thực hiện ngoài VMLS.',
+    },
+  },
+  {
+    id: 'seller-financial-obligation',
+    step: 7,
+    actor: 'seller',
+    prerequisiteActions: prerequisiteActions(5, 2),
+    screen: 'Người bán · Nghĩa vụ tài chính',
+    target: 'seller-tax-next',
+    expectedAction: {
+      type: VMLS_TUTORIAL_ACTIONS.CONTINUE_TO_LAND_REGISTRY_RESULT,
+      actor: 'seller',
+    },
+    annotations: [
+      {
+        target: 'vmls-seller-tax-status',
+        selector: '[data-guide-slot="processing-tax"]',
+        title: 'Thuế yêu cầu thực hiện nghĩa vụ tài chính',
+        body: 'Trạng thái đến từ hệ thống nguồn và không khẳng định số tiền hoặc chủ thể chịu từng khoản.',
+      },
+      {
+        target: 'vmls-seller-obligations',
+        selector: '[data-guide-slot="processing-obligations"]',
+        title: 'Hai nghĩa vụ được theo dõi riêng',
+        body: 'Thuế TNCN và lệ phí trước bạ là hai dòng trạng thái độc lập trong hồ sơ.',
+      },
+      {
+        target: 'vmls-seller-notification',
+        selector: '[data-testid="role-inbox"] .v5-inbox-grid > div:first-child .v5-inbox-item.is-unread',
+        title: 'Thông báo dành riêng cho Người bán',
+        body: 'Message cho biết cơ quan Thuế đã phát hành thông báo mà không hiển thị số tiền hay phân bổ trách nhiệm pháp lý.',
+      },
+      {
+        target: 'vmls-seller-work',
+        selector: '[data-testid="role-inbox"] .v5-work-item:last-child',
+        title: 'Việc cần làm ngoài VMLS',
+        body: 'Người bán làm theo hướng dẫn của cơ quan Thuế; mở notification chỉ đánh dấu đã đọc, không tự hoàn tất nghĩa vụ.',
+      },
+    ],
+    cta: {
+      mode: 'coachmark',
+      selector: '[data-guide-slot="workspace-current-status"]',
+      title: 'Tiếp tục đến kết quả sang tên',
+      body: 'Chuỗi nguồn tiếp tục qua hoàn thành nghĩa vụ tài chính và xử lý tại VPĐKĐĐ.',
+      next: 'Tài khoản Người mua hiển thị kết quả đã sẵn sàng để nhận tại VPĐKĐĐ.',
+      actionLabel: 'Tiếp tục mô phỏng xử lý liên cơ quan',
+    },
+  },
+  {
+    id: 'buyer-land-registry-result',
+    step: 8,
+    actor: 'buyer',
+    prerequisiteActions: prerequisiteActions(5, 6),
+    screen: 'Người mua · Kết quả VPĐKĐĐ',
+    target: 'buyer-complete',
+    expectedAction: {
+      type: VMLS_TUTORIAL_ACTIONS.COMPLETE,
+      actor: 'buyer',
+    },
+    annotations: [
+      {
+        target: 'vmls-buyer-transaction',
+        selector: '[data-testid="object-ptid"]',
+        title: 'Giao dịch đã hoàn thành sang tên',
+        body: 'PTID đã đi hết chuỗi xử lý demo và liên kết kết quả với đúng tài khoản Người mua được khai báo.',
+      },
+      {
+        target: 'vmls-buyer-land-status',
+        selector: '[data-guide-slot="processing-land-registry"]',
+        title: 'VPĐKĐĐ đã hoàn thành xử lý',
+        body: 'Trạng thái cho biết thủ tục sang tên đã hoàn thành; đây không phải xác nhận Người mua đã nhận Giấy chứng nhận.',
+      },
+      {
+        target: 'vmls-buyer-timeline',
+        selector: '[data-guide-slot="processing-timeline"]',
+        title: 'Đủ sáu mốc liên cơ quan',
+        body: 'Timeline giữ riêng hai event Thuế và bốn event hoàn tất nghĩa vụ, tiếp nhận, xử lý và trả kết quả tại VPĐKĐĐ.',
+      },
+      {
+        target: 'vmls-buyer-notification',
+        selector: '[data-testid="role-inbox"] .v5-inbox-grid > div:first-child .v5-inbox-item.is-unread',
+        title: 'Kết quả đã sẵn sàng',
+        body: 'Notification dành riêng cho Người mua hướng dẫn đến VPĐKĐĐ để nhận Giấy chứng nhận.',
+      },
+      {
+        target: 'vmls-buyer-work',
+        selector: '[data-testid="role-inbox"] .v5-work-item',
+        title: 'Nhận Giấy chứng nhận tại VPĐKĐĐ',
+        body: 'Work item nhắc việc nhận kết quả; demo không có hành động xác nhận đã nhận Giấy chứng nhận.',
+      },
+    ],
+    cta: {
+      mode: 'coachmark',
+      selector: '[data-guide-slot="workspace-current-status"]',
+      title: 'Hoàn tất hành trình VMLS',
+      body: 'Người mua đã nhận được thông báo trả kết quả trong projection được phép.',
+      next: 'Màn hoàn tất tutorial VMLS.',
+      actionLabel: 'Hoàn tất hướng dẫn',
+    },
+  },
+])
+
+export const VMLS_TUTORIAL_CHAPTER = deepFreeze({
+  id: 'vmls',
+  label: 'VMLS',
+  fullLabel: 'Hành trình giao dịch VMLS',
+  steps: VMLS_TUTORIAL_STEPS,
+})
+
+export const VMLS_TUTORIAL_CHAPTERS = Object.freeze([VMLS_TUTORIAL_CHAPTER])
+export const VMLS_TUTORIAL_STEP_COUNT = VMLS_TUTORIAL_STEPS.length
+
+function isValidVmlsTutorialStep(step) {
+  return Number.isInteger(step) && step >= 1 && step <= VMLS_TUTORIAL_STEP_COUNT
+}
+
+export function normalizeVmlsTutorialStep(step) {
+  return isValidVmlsTutorialStep(step) ? step : 1
+}
+
+export function getVmlsTutorialStep(step) {
+  return VMLS_TUTORIAL_STEPS[normalizeVmlsTutorialStep(step) - 1]
+}
+
+export function parseVmlsTutorialLocation(search = '') {
+  const params = new URLSearchParams(search)
+  const entries = [...params.entries()]
+  if (entries.length !== 1 || entries[0][0] !== 'step') return { step: 1 }
+
+  const rawStep = entries[0][1]
+  if (!/^[1-9]\d*$/.test(rawStep)) return { step: 1 }
+  const step = rawStep === null || rawStep.trim() === '' ? Number.NaN : Number(rawStep)
+  return { step: normalizeVmlsTutorialStep(step) }
+}
+
+export function buildVmlsTutorialSearch(step) {
+  return `?step=${normalizeVmlsTutorialStep(step)}`
+}
+
+export function getNextVmlsTutorialPosition(step) {
+  if (!isValidVmlsTutorialStep(step)) return null
+  return step < VMLS_TUTORIAL_STEP_COUNT ? { step: step + 1 } : null
+}
+
+export function getPreviousVmlsTutorialPosition(step) {
+  if (!isValidVmlsTutorialStep(step)) return null
+  return step > 1 ? { step: step - 1 } : null
+}
+
+export function isExpectedVmlsTutorialAction(step, action) {
+  if (!isValidVmlsTutorialStep(step)) return false
+  const expected = getVmlsTutorialStep(step).expectedAction
+  return Boolean(
+    action
+    && action.type === expected.type
+    && action.actor === expected.actor,
+  )
+}
+
+export function resolveVmlsTutorialAction(step, actionTarget) {
+  if (!isValidVmlsTutorialStep(step)) return null
+  const current = getVmlsTutorialStep(step)
+  if (actionTarget !== current.target) return null
+
+  const next = getNextVmlsTutorialPosition(current.step)
+  return next
+    ? { completed: false, position: next }
+    : { completed: true, position: { step: current.step } }
+}
+
+export const VMLS_TUTORIAL_EXPECTED_PAYLOADS = deepFreeze({
+  [V5_ACTIONS.REQUEST_SELLER_CONFIRMATION]: PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
+  [V5_ACTIONS.CONFIRM_REPRESENTATION]: { accepted: true },
+  [V5_ACTIONS.CONFIRM_LISTING_SHARING]: PRIMARY_LISTING_SHARING_PAYLOAD,
+  [V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW]: PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD,
+  [V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION]: VMLS_TUTORIAL_DECLARATION_PAYLOAD,
+  [V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING]: {},
+})

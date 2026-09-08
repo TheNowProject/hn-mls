@@ -9,6 +9,8 @@ function clamp(value, min, max) {
 }
 
 function pointSelector(point) {
+  if (point.selector) return point.selector
+
   if (point.kind === 'cta') {
     return `[data-step-target="${CSS.escape(point.target)}"][data-tutorial-target="true"]`
   }
@@ -31,6 +33,18 @@ function paddedRect(element, padding) {
     width: Math.max(0, right - left),
     height: Math.max(0, bottom - top),
   }
+}
+
+function isKeyboardFocusable(element) {
+  return element.matches([
+    'a[href]',
+    'button:not(:disabled)',
+    'input:not(:disabled)',
+    'select:not(:disabled)',
+    'textarea:not(:disabled)',
+    '[contenteditable="true"]',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(','))
 }
 
 function useTutorialRects(points, showPoint, hidePoint) {
@@ -66,6 +80,8 @@ function useTutorialRects(points, showPoint, hidePoint) {
 
     const target = ctaEntry?.element
     let previousDescription
+    let previousTabIndex
+    let addedKeyboardFocus = false
     if (target) {
       const showCtaWithPointer = (event) => showPoint(ctaEntry.point.target, 'pointer', event)
       const showCtaWithFocus = () => showPoint(ctaEntry.point.target, 'focus')
@@ -76,14 +92,29 @@ function useTutorialRects(points, showPoint, hidePoint) {
       }
       const enterGuideWithKeyboard = (event) => {
         if (event.key !== 'Tab' || event.shiftKey) return
-        event.preventDefault()
         showCtaWithFocus()
         focusFrameId = requestAnimationFrame(() => {
-          document.querySelector('#tutorial-guide [data-chapter-select]')?.focus({ preventScroll: true })
+          focusFrameId = requestAnimationFrame(() => {
+            const guideTarget = document.querySelector([
+              '#tutorial-guide [data-chapter-select]',
+              '#tutorial-guide [data-tutorial-coachmark-action]',
+              '#tutorial-guide [data-tutorial-back]:not(:disabled)',
+              '#tutorial-guide [data-tutorial-reset]',
+            ].join(','))
+            guideTarget?.focus({ preventScroll: true })
+          })
         })
+        if (document.querySelector('#tutorial-guide button, #tutorial-guide select')) {
+          event.preventDefault()
+        }
       }
 
       previousDescription = target.getAttribute('aria-describedby')
+      previousTabIndex = target.getAttribute('tabindex')
+      if (ctaEntry.point.mode === 'coachmark' && !isKeyboardFocusable(target)) {
+        target.setAttribute('tabindex', '0')
+        addedKeyboardFocus = true
+      }
       const descriptionIds = new Set(previousDescription?.split(/\s+/).filter(Boolean) ?? [])
       descriptionIds.add(CTA_DESCRIPTION_ID)
       target.setAttribute('aria-describedby', [...descriptionIds].join(' '))
@@ -102,6 +133,10 @@ function useTutorialRects(points, showPoint, hidePoint) {
         target.removeEventListener('keydown', enterGuideWithKeyboard)
         if (previousDescription) target.setAttribute('aria-describedby', previousDescription)
         else target.removeAttribute('aria-describedby')
+        if (addedKeyboardFocus) {
+          if (previousTabIndex === null) target.removeAttribute('tabindex')
+          else target.setAttribute('tabindex', previousTabIndex)
+        }
       }
     }
 
@@ -130,6 +165,7 @@ export function TutorialOverlay({
   onBack,
   onReset,
   onSelectChapter,
+  onCoachmarkAction,
 }) {
   const points = useMemo(() => [
     ...stepConfig.annotations.map((annotation) => ({ ...annotation, kind: 'info' })),
@@ -171,6 +207,7 @@ export function TutorialOverlay({
   const activeRect = rects[activeTarget] ?? rects[ctaPoint.target] ?? null
   const guideVisible = Boolean(activeTarget && rects[activeTarget])
   const isCta = activePoint.kind === 'cta'
+  const isCoachmarkCta = isCta && activePoint.mode === 'coachmark'
 
   useLayoutEffect(() => {
     const guide = guideRef.current
@@ -198,18 +235,21 @@ export function TutorialOverlay({
         const hoveredElement = document.elementFromPoint(event.clientX, event.clientY)
         const infoHighlight = hoveredElement?.closest('[data-tutorial-highlight="info"]')
         const ctaTarget = hoveredElement?.closest('[data-tutorial-target="true"]')
+        const configuredCtaTarget = document.querySelector(pointSelector(ctaPoint))
 
         if (infoHighlight?.dataset.tutorialHighlightKey) {
           showPoint(infoHighlight.dataset.tutorialHighlightKey, 'resume')
         } else if (ctaTarget?.dataset.stepTarget) {
           showPoint(ctaTarget.dataset.stepTarget, 'resume')
+        } else if (configuredCtaTarget?.contains(hoveredElement)) {
+          showPoint(ctaPoint.target, 'resume')
         }
       }
       lastPointerPositionRef.current = { x: event.clientX, y: event.clientY }
     }
     window.addEventListener('pointermove', trackPointer, { passive: true })
     return () => window.removeEventListener('pointermove', trackPointer)
-  }, [showPoint])
+  }, [ctaPoint, showPoint])
 
   useEffect(() => {
     const dismissGuide = (event) => {
@@ -288,16 +328,25 @@ export function TutorialOverlay({
       {stepConfig.annotations.map((annotation) => {
         const rect = rects[annotation.target]
         if (!rect) return null
+        const isVisible = rect.width > 4 && rect.height > 4
 
         return (
           <span
             key={annotation.target}
             className="tutorial-highlight tutorial-highlight--info"
-            style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }}
+            style={{
+              top: rect.top,
+              left: rect.left,
+              width: rect.width,
+              height: rect.height,
+              visibility: isVisible ? undefined : 'hidden',
+              pointerEvents: isVisible ? undefined : 'none',
+            }}
             data-tutorial-highlight="info"
             data-tutorial-highlight-key={annotation.target}
-            role="note"
-            tabIndex={0}
+            role={isVisible ? 'note' : undefined}
+            tabIndex={isVisible ? 0 : -1}
+            aria-hidden={isVisible ? undefined : 'true'}
             aria-label={`${annotation.title}. ${annotation.body}`}
             onPointerEnter={(event) => showPoint(annotation.target, 'pointer', event)}
             onPointerLeave={(event) => {
@@ -321,6 +370,9 @@ export function TutorialOverlay({
             left: rects[ctaPoint.target].left,
             width: rects[ctaPoint.target].width,
             height: rects[ctaPoint.target].height,
+            visibility: rects[ctaPoint.target].width > 4 && rects[ctaPoint.target].height > 4
+              ? undefined
+              : 'hidden',
           }}
           data-tutorial-highlight="cta"
           aria-hidden="true"
@@ -356,18 +408,20 @@ export function TutorialOverlay({
         {isCta && (
           <>
             <div className="tutorial-guide-meta">
-              <label>
-                <span className="sr-only">Chọn chapter</span>
-                <select
-                  data-chapter-select
-                  value={chapter.id}
-                  onChange={(event) => onSelectChapter(event.target.value)}
-                >
-                  {chapters.map((item) => (
-                    <option value={item.id} key={item.id}>{item.label}</option>
-                  ))}
-                </select>
-              </label>
+              {chapters.length > 1 ? (
+                <label>
+                  <span className="sr-only">Chọn chapter</span>
+                  <select
+                    data-chapter-select
+                    value={chapter.id}
+                    onChange={(event) => onSelectChapter?.(event.target.value)}
+                  >
+                    {chapters.map((item) => (
+                      <option value={item.id} key={item.id}>{item.label}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : <span className="tutorial-guide-chapter">{chapter.label}</span>}
               <span>{step} / {chapter.steps.length}</span>
             </div>
             <div className="tutorial-progress" aria-hidden="true">
@@ -385,6 +439,17 @@ export function TutorialOverlay({
         {isCta && (
           <>
             <p className="tutorial-guide-next"><b>Tiếp theo:</b> {activePoint.next}</p>
+            {isCoachmarkCta && (
+              <button
+                className="tutorial-guide-primary-action"
+                type="button"
+                data-tutorial-coachmark-action
+                onClick={() => onCoachmarkAction?.(activePoint.target)}
+                disabled={!onCoachmarkAction}
+              >
+                {activePoint.actionLabel ?? 'Tiếp tục'}
+              </button>
+            )}
             <nav
               className="tutorial-guide-actions"
               data-tutorial-guide-controls
