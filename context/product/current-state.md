@@ -34,8 +34,9 @@ It demonstrates linked identities, source provenance, transaction reconciliation
 | Area | Current state | Evidence boundary |
 |---|---|---|
 | Public entry | Living Registry landing with the headline “Hạ tầng giao dịch Bất động sản Quốc gia”, registry search, and a data-network hero | `PROPOSAL` interface; the local build and assets are directly inspectable |
-| Guided tutorial | `/demo/vmls/?step=1..8` replays deterministic V5 snapshots across Agent, Seller, VMLS Ops, and Buyer without writing the root demo's browser state | `PROPOSAL` presentation surface; it reuses the V5 reducer and synthetic fixture but is not a live integration |
+| Guided tutorial | `/demo/vmls/?step=1..9` replays deterministic V5 snapshots across Agent, Seller, VMLS Ops, and Buyer without writing the root demo's browser state | `PROPOSAL` presentation surface; it reuses the V5 reducer and synthetic fixture but is not a live integration |
 | Public catalogue | Four configured Listings exist initially; after HouseNow publication, the Phú Thượng allowlisted projection becomes the fifth and is prioritized | Synthetic/configured data only; no PTID, party, contract, representation detail, or processing state is Public |
+| Property History | The authenticated workspace exposes a read-only `Lịch sử BĐS` view with separate transfer, security-interest, and loan source records for the configured NPID | `PROPOSAL` synthetic fixture; shared detail across eligible demo accounts is not a production permission policy or live external data |
 | Representation seam | The responsible Agent requests Seller confirmation against the existing Phú Thượng NPID; only that Seller can confirm | `PROPOSAL`; confirmation is a client-side demo command, not proof of identity, authority, VNeID use, or a legally effective mandate |
 | Listing creation | Seller confirmation creates the Phú Thượng Listing/PLID with status `Đã khởi tạo` | This status does not mean Active, approved, published, publicly distributed, or sent to HouseNow |
 | Listing sharing and HouseNow publication | Seller confirms the sharing groups, then the Agent publishes the Listing to HouseNow; the demo records a configured acknowledgement and versioned `HouseNowListingSnapshot` | `PROPOSAL`; deterministic client-side fixture only, not a live API or proof of delivery |
@@ -61,7 +62,7 @@ The public landing provides:
 - `Mở tài khoản demo`, followed by an account switcher containing exactly five runtime accounts;
 - unread counts scoped to the selected account.
 
-The separate `/demo/vmls/` entry provides an eight-step, URL-addressable tutorial over the same synthetic Phú Thượng journey. It automatically selects the actor required by each step, keeps Seller representation confirmation distinct from Seller sharing consent, and batches the six configured Tax/VPĐKĐĐ events only at the presentation-controller layer. Each source event remains a separate reducer transition and history item. The tutorial does not use or mutate the root V5 `localStorage` envelope, and it excludes the independent 357 synchronization command from its guided path.
+The separate `/demo/vmls/` entry provides a nine-step, URL-addressable tutorial over the same synthetic Phú Thượng journey. It automatically selects the actor required by each step, keeps Seller representation confirmation distinct from Seller sharing consent, and batches the six configured Tax/VPĐKĐĐ events only at the presentation-controller layer. Each source event remains a separate reducer transition and history item. Step 8 opens the Property History view and step 9 explains its three separate source-record groups before completion. The tutorial does not use or mutate the root V5 `localStorage` envelope, and it excludes the independent 357 synchronization command from its guided path.
 
 The authenticated demo workspace provides:
 
@@ -69,6 +70,7 @@ The authenticated demo workspace provides:
 - organization-level read-only monitoring for the Brokerage;
 - recipient-scoped inbox, work items, and safe transaction milestones for Seller and Buyer;
 - source records, reconciliation, event history, and two independent synchronization controls for VMLS Ops.
+- a `Tổng quan` / `Lịch sử BĐS` workspace switch for accounts already allowed to open the NPID dossier; it grants no new dossier access and the Public landing receives no Property History fields.
 
 Bank, Developer, VPCC, Tax, VPĐKĐĐ, agency-operation, VNeID, represented-market governance, and Developer-transfer workspaces are not navigable V5 runtime roles. Their canonical actor/domain distinctions and historical modules remain in the repository; runtime removal does not erase them from the broader product model.
 
@@ -98,6 +100,7 @@ V5 keeps these records separate:
 - `Transaction` / PTID: VMLS orchestration record created from an accepted declaration;
 - `TransactionSourceRecord357`: independent transaction source record imported later by Ops;
 - `ReconciliationResult`: per-field comparison between the VMLS declaration and 357 record;
+- `PropertyTransferHistoryRecord`, `SecurityInterestHistoryRecord`, and `LoanHistoryRecord`: three independent, provenance-bearing, read-only synthetic source collections attached to the NPID and unrelated to the current PTID lifecycle;
 - Tax and VPĐKĐĐ `ExternalProcessingCase` records and immutable `ExternalStatusEvent` history;
 - two separate financial-obligation rows for personal income tax and registration fee;
 - recipient-scoped notifications and work items;

@@ -13,9 +13,11 @@ import {
   isExpectedVmlsTutorialAction,
   parseVmlsTutorialLocation,
   resolveVmlsTutorialAction,
+  VMLS_TUTORIAL_ACTIONS,
   VMLS_TUTORIAL_CHAPTER,
   VMLS_TUTORIAL_CHAPTERS,
   VMLS_TUTORIAL_DOCUMENT,
+  VMLS_TUTORIAL_STEP_COUNT,
 } from './tutorialConfig.js'
 import { createVmlsTutorialView } from './tutorialState.js'
 
@@ -40,6 +42,7 @@ export function VmlsTutorialDemo() {
   const view = useMemo(() => createVmlsTutorialView(position.step), [position.step])
   const role = ROLE_BY_ID.get(view.stepConfig.actor)
   const unreadByRole = useMemo(() => unreadCountsByRole(view.state), [view.state])
+  const workspaceView = view.stepConfig.workspaceView ?? 'overview'
   const activeStepConfig = useMemo(() => {
     const gate = view.stepConfig.gate
     if (!gate || gateSatisfied) return view.stepConfig
@@ -139,6 +142,18 @@ export function VmlsTutorialDemo() {
     advanceToConfiguredStep(target)
   }, [advanceToConfiguredStep, position.step, view.state, view.stepConfig.cta.mode])
 
+  const changeWorkspaceView = useCallback((nextView) => {
+    if (nextView !== 'property-history') return false
+
+    const action = {
+      type: VMLS_TUTORIAL_ACTIONS.OPEN_PROPERTY_HISTORY,
+      actor: view.stepConfig.actor,
+    }
+    if (!isExpectedVmlsTutorialAction(position.step, action)) return false
+
+    return advanceToConfiguredStep(view.stepConfig.target)
+  }, [advanceToConfiguredStep, position.step, view.stepConfig])
+
   const previousPosition = getPreviousVmlsTutorialPosition(position.step)
   const goBack = previousPosition
     ? () => navigateToStep(previousPosition.step)
@@ -181,7 +196,7 @@ export function VmlsTutorialDemo() {
       data-actor={view.stepConfig.actor}
     >
       <p className="sr-only" role="status" aria-live="polite">
-        Bước {position.step} trên 8. Góc nhìn {role.label}.
+        Bước {position.step} trên {VMLS_TUTORIAL_STEP_COUNT}. Góc nhìn {role.label}.
       </p>
 
       <div inert={completed || undefined} aria-hidden={completed ? 'true' : undefined}>
@@ -201,6 +216,8 @@ export function VmlsTutorialDemo() {
           presentationMode
           presentationDocument={VMLS_TUTORIAL_DOCUMENT}
           onPresentationGateChange={setGateSatisfied}
+          workspaceView={workspaceView}
+          onWorkspaceViewChange={changeWorkspaceView}
         />
       </div>
 
@@ -233,7 +250,7 @@ export function VmlsTutorialDemo() {
             <span className="vmls-tutorial-complete__check" aria-hidden="true">✓</span>
             <p className="vmls-tutorial-complete__eyebrow">Hoàn tất tutorial VMLS</p>
             <h1 id="vmls-tutorial-complete-title">Hành trình giao dịch đã được kết nối</h1>
-            <p>Bạn đã đi qua đủ 8 bước từ quyền đại diện đến kết quả sang tên tại VPĐKĐĐ.</p>
+            <p>Bạn đã đi qua đủ 9 bước từ quyền đại diện, kết quả sang tên tại VPĐKĐĐ đến lịch sử Bất động sản.</p>
             <div className="vmls-tutorial-complete__actions">
               <button type="button" onClick={closeCompletion}>Xem lại bước cuối</button>
               <button type="button" onClick={() => navigateToStep(1)}>Chạy lại từ đầu</button>

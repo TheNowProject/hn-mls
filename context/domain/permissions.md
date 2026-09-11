@@ -78,6 +78,8 @@ Break-glass Access must identify the requester, approver, incident/reference, Re
 
 Only these five accounts are available in the V5 account switcher. Bank, Developer, VPCC, Tax, VPĐKĐĐ, VNeID, and agency-operation workspaces are outside V5 runtime scope. This does not remove their distinct Party/Organization/Role concepts from the broader canonical model.
 
+`PROPOSAL`: The V5 Property History fixture is a presentation-only exception over fully synthetic data. Every runtime account that already has access to the configured Phú Thượng NPID receives the same detailed transfer, security-interest, loan, and provenance records. This exception grants no new dossier access, does not expose the records publicly, does not relax the projection of the current PTID or its parties, and is not a production entitlement decision.
+
 ### Representation and Listing-initialization rules
 
 - `PROPOSAL`: the initial/reset Phú Thượng state contains the Property/NPID and a `Representation` in `Chưa gửi`; it contains no Phú Thượng Listing/PLID and no matched HouseNow snapshot in a role projection.
@@ -117,10 +119,11 @@ Only these five accounts are available in the V5 account switcher. Bank, Develop
 ### Projection rules
 
 - Public, Agent, Brokerage, Seller, Buyer, and Ops projections use independent fail-closed allowlists; frontend hiding is insufficient.
-- Public output structurally omits Representation request/confirmation evidence, PTID, parties, contract/document data, obligations, processing, notifications, work items, and internal histories. Before Seller confirmation it also omits the not-yet-created Phú Thượng PLID and unmatched HouseNow fixture.
+- Public output structurally omits Representation request/confirmation evidence, PTID, parties, contract/document data, obligations, processing, notifications, work items, Property History, and internal histories. Before Seller confirmation it also omits the not-yet-created Phú Thượng PLID and unmatched HouseNow fixture.
+- The configured Property History is projected only after an account can already open the NPID dossier. It remains read-only, identical across the five V5 runtime accounts for demo purposes, and structurally separate from the current PTID, 357 reconciliation, Audit Events, and ExternalStatusEvents.
 - Brokerage monitors the Organization record but has no declaration, approval, 357-sync, or status-sync command.
 - Seller and Buyer projections are recipient-scoped and omit the other party's reference. The Seller sees no tax amount or legal-liability claim.
-- Ops alone sees raw source comparisons, event identities, idempotency data, and full demo histories.
+- Ops alone sees raw source comparisons, event identities, idempotency data, and the full Audit, integration, and external-processing histories. This exclusivity does not apply to the synthetic Property History exception above.
 - Unknown routes or legacy role hashes return to the public landing rather than defaulting to the Agent account.
 
 ## Field-level visibility matrix

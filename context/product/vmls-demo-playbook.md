@@ -74,6 +74,7 @@ Storyboard V2/V3 vẫn `SUPERSEDED`. V5 khôi phục seam trước giao dịch t
 6. Vận hành VMLS chạy một CTA tutorial; controller đưa riêng Tax event 1 và 2 qua reducer.
 7. Người bán thấy notification/work item về nghĩa vụ tài chính, không có số tiền hoặc kết luận người chịu nghĩa vụ. CTA coachmark mô phỏng event 3–6 bằng actor VMLS, không gắn tiến độ với việc đọc notification.
 8. Người mua thấy đủ sáu event, trạng thái sang tên hoàn thành và hướng dẫn đến VPĐKĐĐ nhận kết quả; UI không khẳng định Giấy chứng nhận đã được nhận.
+9. Người mua mở tab `Lịch sử BĐS` và phân biệt ba collection độc lập: lịch sử chuyển nhượng, đăng ký biện pháp bảo đảm và lịch sử khoản vay. Đây là các source record synthetic cấp NPID, không phải PTID hiện tại hoặc Closing Record.
 
 Guide không làm tối workspace. Mỗi màn có nhiều vùng giải thích màu xanh, một CTA màu vàng, và coachmark chỉ xuất hiện khi hover/focus. Highlight không vẽ đè lên sticky header; khi CTA nằm ngoài vùng nhìn an toàn, guide hiện chỉ dẫn cuộn lên hoặc xuống. Ở hai bước consent của Người bán, CTA vàng đi theo thứ tự checkbox trước, nút xác nhận sau. Back và Reset nằm trong coachmark CTA. Đồng bộ 357 không thuộc tuyến tutorial.
 
@@ -90,6 +91,7 @@ Guide không làm tối workspace. Mỗi màn có nhiều vùng giải thích m�
 | 357 transaction source | source transaction ID + provenance đã cấu hình | Chưa sync |
 | Tax/VPĐKĐĐ events | Sáu event deterministic | Chưa nhận |
 | Notifications | Seller tax due; Buyer completion | Chưa có |
+| Property History | Hai chuyển nhượng, một khoản vay đã tất toán/xóa bảo đảm và một khoản tái cấp vốn đang hiệu lực | Có sẵn theo NPID; chỉ chiếu khi tài khoản đã được mở hồ sơ |
 
 Tất cả identity, organization, document, timestamp, source record, obligation và notification đều synthetic hoặc masked. UI gắn dữ liệu bằng `Bộ dữ liệu mẫu`; không trình bày fixture date như dữ liệu live trong tương lai.
 
@@ -101,6 +103,7 @@ Tất cả identity, organization, document, timestamp, source record, obligatio
 2. Tra cứu NPID/PLID/địa điểm của bốn Listing đã tồn tại. Xác nhận `PLID-HN-00208` chưa có trong catalogue ban đầu vì Seller chưa xác nhận quyền đại diện cho Phú Thượng.
 3. Quan sát một thẻ kết quả public. Chỉ ra NPID, PLID, safe Listing fields và provenance; xác nhận không có Representation evidence, PTID hay dữ liệu giao dịch riêng tư.
 4. Chọn `Mở tài khoản demo`, dùng bàn phím đi qua năm tài khoản, rồi vào Môi giới.
+- Kiểm tra bổ sung: trong mỗi tài khoản đã được phép mở hồ sơ, chuyển giữa `Tổng quan` và `Lịch sử BĐS`. Ba nhóm dữ liệu phải có cùng chi tiết và provenance; Người mua chưa được khai báo vẫn không nhận NPID hoặc lịch sử.
 
 ### B — Yêu cầu và xác nhận quyền đại diện
 
@@ -232,6 +235,8 @@ Không có mutable command cho Brokerage. Không có runtime command/workspace c
 - [ ] Status sync tiến đúng sáu mốc Thuế → VPĐKĐĐ, mỗi lần một event.
 - [ ] Seller notification ở event 2; hai obligations complete và Land handoff ở event 3.
 - [ ] Buyer notification ở event 6; không acknowledgement hoặc Closing Record.
+- [ ] `Lịch sử BĐS` tách riêng chuyển nhượng, đăng ký biện pháp bảo đảm và khoản vay; không collection nào chứa PTID hiện tại hoặc giả làm Closing Record.
+- [ ] Năm tài khoản thấy cùng history synthetic khi đã có dossier; public landing và Buyer chưa được khai báo không có history trong projection/DOM.
 - [ ] Không còn Bank/Developer/VPCC/Tax/VPĐKĐĐ/VNeID/Buyer-readiness runtime workspace.
 - [ ] Reload/direct route/reset/storage migration fail closed đúng contract.
 - [ ] Không có external request, fake legal claim, fake amount, fake SLA, hoặc future-live date.

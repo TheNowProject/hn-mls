@@ -21,7 +21,7 @@ These criteria define testable outcomes. They do not approve unresolved legal or
 - The public landing uses the Living Registry direction and the headline `Hạ tầng giao dịch Bất động sản Quốc gia`.
 - A lightly animated NPID–PLID–PTID/HouseNow/357/Tax/VPĐKĐĐ network respects `prefers-reduced-motion`.
 - Public search contains four configured Listings initially. Only after Seller sharing confirmation and Agent publication to HouseNow does the Phú Thượng snapshot's allowlisted `Đang bán` projection become the fifth prioritized result.
-- Public output contains no Representation request/confirmation evidence, PTID, party, contract/document, obligation, processing, notification, work-item, Audit Event, or Integration Event field.
+- Public output contains no Representation request/confirmation evidence, PTID, party, contract/document, obligation, processing, notification, work-item, Property History, Audit Event, or Integration Event field.
 - `Mở tài khoản demo` exposes exactly Môi giới, Sàn môi giới, Người bán, Người mua, and Vận hành VMLS; unread badges are scoped per account.
 - Legacy/unknown routes return to the landing and never default to an Agent projection.
 
@@ -72,6 +72,9 @@ These criteria define testable outcomes. They do not approve unresolved legal or
 - Agent can request Representation, publish to HouseNow after Seller sharing consent, then declare and monitor; Seller alone confirms the pending request and sharing scope; Brokerage is monitoring-only; Buyer receives its recipient-scoped projection; Ops alone sees source comparison and synchronization controls.
 - Before the declaration assigns the configured Buyer—or when the declaration names a different Buyer—that Buyer projection contains no Phú Thượng Property, Listing, case, transaction identity, notification, or work item.
 - Seller and Buyer never receive the other party's reference. Seller notification contains no financial amount or payer assertion.
+- `records.propertyHistory` keeps transfer, security-interest, and loan source records separate from one another and from the current PTID, Closing Record, 357 source, and processing history. Every record retains its own source key and source/VMLS timestamps.
+- All five runtime accounts receive the same detailed synthetic Property History only after their existing projection permits the NPID dossier. The history grants no new access; the Buyer has no Property History before the configured Buyer reference is declared.
+- Property History is read-only and remains unchanged across every accepted/rejected reducer action, replay, reload, and reset. Existing V5 action logs replay against the new fixture without a schema/storage-key change.
 - Every accepted command appends the appropriate immutable history; user Audit Events, system Integration Events, and external source events remain separate.
 - V5 state round-trips through its versioned browser key. V4, malformed, tampered, or unsupported payloads fail closed to the initial fixture.
 - Successful V5 initialization removes only explicitly named legacy demo/market/VNeID keys and never clears unrelated browser storage.
@@ -80,14 +83,14 @@ These criteria define testable outcomes. They do not approve unresolved legal or
 
 ### V5-AC-07 Guided tutorial entry
 
-- `/demo/vmls/` is an independent Vite entry with eight deterministic steps addressable as `?step=1` through `?step=8`; an invalid query fails closed to step 1.
+- `/demo/vmls/` is an independent Vite entry with nine deterministic steps addressable as `?step=1` through `?step=9`; an invalid query fails closed to step 1.
 - The tutorial reuses V5 reducer actions and role projections but never reads or writes the root V5 browser-state key.
-- The actor sequence is Agent → Seller → Seller → Agent → Agent → VMLS Ops → Seller → Buyer. Role navigation and actions outside the current step are disabled.
+- The actor sequence is Agent → Seller → Seller → Agent → Agent → VMLS Ops → Seller → Buyer → Buyer. Role navigation and actions outside the current step are disabled.
 - Seller representation confirmation and Seller sharing consent remain separate explicit actions. The declaration uses bundled synthetic PDF metadata; the root workspace retains its real file-input requirement.
 - One guided Ops action replays Tax events 1–2 separately. The Seller coachmark transition replays events 3–6 separately as VMLS Ops; reading a Seller notification never advances processing.
-- Step 7 exposes no obligation amount or payer assertion. Step 8 says that the result is ready to collect at VPĐKĐĐ and does not assert that the Buyer has received a certificate.
+- Step 7 exposes no obligation amount or payer assertion. Step 8 says that the result is ready to collect at VPĐKĐĐ and does not assert that the Buyer has received a certificate; its only guided CTA opens `Lịch sử BĐS`. Step 9 directly restores that view, explains transfer, security-interest, loan, and provenance records, then completes the tutorial.
 - The guided path excludes 357 synchronization, makes no runtime request to HouseNow, 357, Tax, or VPĐKĐĐ, and leaves all source/audit events distinct.
-- During the eight steps, the guide has no dimming overlay or detached controller. Contextual explanations appear only when their highlighted region is hovered or focused.
+- During the nine steps, the guide has no dimming overlay or detached controller. Contextual explanations appear only when their highlighted region is hovered or focused.
 - Guide paint is clipped below the sticky VMLS header. If the effective CTA is outside the safe viewport, a directional scroll cue is shown; on the two Seller consent steps, the yellow CTA ring targets the checkbox first and moves to the confirmation button only after consent is checked.
 
 ## Broader MVP baseline

@@ -8,6 +8,7 @@ import { V5_ACTIONS } from '../../demo/v5Journey.js'
 
 export const VMLS_TUTORIAL_ACTIONS = Object.freeze({
   CONTINUE_TO_LAND_REGISTRY_RESULT: 'VMLS_TUTORIAL_CONTINUE_TO_LAND_REGISTRY_RESULT',
+  OPEN_PROPERTY_HISTORY: 'VMLS_TUTORIAL_OPEN_PROPERTY_HISTORY',
   COMPLETE: 'VMLS_TUTORIAL_COMPLETE',
 })
 
@@ -429,9 +430,9 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
     actor: 'buyer',
     prerequisiteActions: prerequisiteActions(5, 6),
     screen: 'Người mua · Kết quả VPĐKĐĐ',
-    target: 'buyer-complete',
+    target: 'open-property-history',
     expectedAction: {
-      type: VMLS_TUTORIAL_ACTIONS.COMPLETE,
+      type: VMLS_TUTORIAL_ACTIONS.OPEN_PROPERTY_HISTORY,
       actor: 'buyer',
     },
     annotations: [
@@ -467,10 +468,62 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       },
     ],
     cta: {
+      mode: 'target',
+      selector: '[data-guide-slot="property-history-tab"]',
+      title: 'Mở Lịch sử BĐS',
+      body: 'Mở hồ sơ lịch sử gắn với NPID để xem các lần chuyển nhượng, biện pháp bảo đảm và khoản vay tách biệt với PTID hiện tại.',
+      next: 'Xem lịch sử Bất động sản và nguồn gốc của từng bản ghi.',
+    },
+  },
+  {
+    id: 'buyer-property-history',
+    step: 9,
+    actor: 'buyer',
+    prerequisiteActions: prerequisiteActions(5, 6),
+    screen: 'Người mua · Lịch sử Bất động sản',
+    workspaceView: 'property-history',
+    target: 'buyer-complete',
+    expectedAction: {
+      type: VMLS_TUTORIAL_ACTIONS.COMPLETE,
+      actor: 'buyer',
+    },
+    annotations: [
+      {
+        target: 'vmls-history-npid',
+        selector: '[data-guide-slot="property-history-npid"]',
+        title: 'Lịch sử gắn với NPID',
+        body: 'Các bản ghi mô tả lịch sử của Bất động sản bền vững, không phải lịch sử của một Tin bán, PTID hay Closing Record.',
+      },
+      {
+        target: 'vmls-history-transfers',
+        selector: '[data-guide-slot="property-history-transfers"] > header',
+        title: 'Lịch sử chuyển nhượng',
+        body: 'Mỗi lần chuyển nhượng là một bản ghi riêng với hợp đồng, thời điểm, các bên và tổ chức công chứng tương ứng.',
+      },
+      {
+        target: 'vmls-history-security',
+        selector: '[data-guide-slot="property-history-security-interests"] > header',
+        title: 'Biện pháp bảo đảm',
+        body: 'Mỗi biện pháp giữ ngày đăng ký và ngày xóa đăng ký nếu có, đồng thời liên kết với khoản vay liên quan mà không nhập chung với giao dịch.',
+      },
+      {
+        target: 'vmls-history-loans',
+        selector: '[data-guide-slot="property-history-loans"] > header',
+        title: 'Lịch sử khoản vay',
+        body: 'Khoản vay mua nhà đã tất toán và khoản tái cấp vốn đang hiệu lực được trình bày như hai hồ sơ độc lập.',
+      },
+      {
+        target: 'vmls-history-provenance',
+        selector: '[data-guide-slot="property-history-provenance"]',
+        title: 'Nguồn gốc từng bản ghi',
+        body: 'Mỗi record giữ khóa nguồn cùng thời điểm nguồn cập nhật và VMLS tiếp nhận để hành trình dữ liệu có thể truy vết.',
+      },
+    ],
+    cta: {
       mode: 'coachmark',
-      selector: '[data-guide-slot="workspace-current-status"]',
+      selector: '[data-guide-slot="property-history-tab"]',
       title: 'Hoàn tất hành trình VMLS',
-      body: 'Người mua đã nhận được thông báo trả kết quả trong projection được phép.',
+      body: 'Người mua đã xem kết quả sang tên và lịch sử Bất động sản trong projection được phép.',
       next: 'Màn hoàn tất tutorial VMLS.',
       actionLabel: 'Hoàn tất hướng dẫn',
     },

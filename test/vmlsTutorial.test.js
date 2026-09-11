@@ -34,6 +34,7 @@ const EXPECTED_ACTORS = [
   'vmls',
   'seller',
   'buyer',
+  'buyer',
 ]
 
 const EXPECTED_ACTION_TYPES = [
@@ -44,13 +45,14 @@ const EXPECTED_ACTION_TYPES = [
   V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION,
   V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING,
   VMLS_TUTORIAL_ACTIONS.CONTINUE_TO_LAND_REGISTRY_RESULT,
+  VMLS_TUTORIAL_ACTIONS.OPEN_PROPERTY_HISTORY,
   VMLS_TUTORIAL_ACTIONS.COMPLETE,
 ]
 
-test('VMLS tutorial defines the approved eight-step actor journey', () => {
-  assert.equal(VMLS_TUTORIAL_STEP_COUNT, 8)
-  assert.equal(VMLS_TUTORIAL_STEPS.length, 8)
-  assert.deepEqual(VMLS_TUTORIAL_STEPS.map(({ step }) => step), [1, 2, 3, 4, 5, 6, 7, 8])
+test('VMLS tutorial defines the approved nine-step actor journey', () => {
+  assert.equal(VMLS_TUTORIAL_STEP_COUNT, 9)
+  assert.equal(VMLS_TUTORIAL_STEPS.length, 9)
+  assert.deepEqual(VMLS_TUTORIAL_STEPS.map(({ step }) => step), [1, 2, 3, 4, 5, 6, 7, 8, 9])
   assert.deepEqual(VMLS_TUTORIAL_STEPS.map(({ actor }) => actor), EXPECTED_ACTORS)
   assert.deepEqual(
     VMLS_TUTORIAL_STEPS.map(({ expectedAction }) => expectedAction.type),
@@ -64,6 +66,7 @@ test('VMLS tutorial defines the approved eight-step actor journey', () => {
     'target',
     'target',
     'coachmark',
+    'target',
     'coachmark',
   ])
   assert.equal(VMLS_TUTORIAL_CHAPTER.steps, VMLS_TUTORIAL_STEPS)
@@ -77,8 +80,8 @@ test('every step exposes stable selectors, explanatory annotations and one CTA c
     annotations.map(({ target }) => target)
   ))
 
-  assert.equal(new Set(ids).size, 8)
-  assert.equal(new Set(targets).size, 8)
+  assert.equal(new Set(ids).size, VMLS_TUTORIAL_STEP_COUNT)
+  assert.equal(new Set(targets).size, VMLS_TUTORIAL_STEP_COUNT)
   assert.equal(new Set(annotationTargets).size, annotationTargets.length)
   assert.ok(annotationTargets.every((target) => !targets.includes(target)))
   assert.ok(VMLS_TUTORIAL_STEPS.every(({ screen, prerequisiteActions, annotations, cta }) => (
@@ -106,8 +109,10 @@ test('every step exposes stable selectors, explanatory annotations and one CTA c
     && cta.next.length > 0
     && annotations.every(({ selector }) => selector !== cta.selector)
   )))
-  assert.ok(VMLS_TUTORIAL_STEPS.slice(0, 6).every(({ cta }) => !('actionLabel' in cta)))
-  assert.ok(VMLS_TUTORIAL_STEPS.slice(6).every(({ cta }) => (
+  assert.ok(VMLS_TUTORIAL_STEPS.filter(({ cta }) => cta.mode === 'target').every(
+    ({ cta }) => !('actionLabel' in cta),
+  ))
+  assert.ok(VMLS_TUTORIAL_STEPS.filter(({ cta }) => cta.mode === 'coachmark').every(({ cta }) => (
     typeof cta.actionLabel === 'string' && cta.actionLabel.length > 0
   )))
 })
@@ -140,7 +145,7 @@ test('step query strings round-trip and non-canonical input fails closed to step
     '?',
     '?step=',
     '?step=0',
-    '?step=9',
+    '?step=10',
     '?step=-1',
     '?step=1.5',
     '?step=01',
@@ -155,7 +160,7 @@ test('step query strings round-trip and non-canonical input fails closed to step
   }
 
   assert.equal(buildVmlsTutorialSearch(0), '?step=1')
-  assert.equal(buildVmlsTutorialSearch(9), '?step=1')
+  assert.equal(buildVmlsTutorialSearch(10), '?step=1')
   assert.equal(buildVmlsTutorialSearch(2.5), '?step=1')
 })
 
@@ -182,8 +187,28 @@ test('navigation and target resolution advance linearly without wrapping', () =>
   }
 
   assert.equal(getPreviousVmlsTutorialPosition(0), null)
-  assert.equal(getNextVmlsTutorialPosition(9), null)
+  assert.equal(getNextVmlsTutorialPosition(10), null)
   assert.equal(resolveVmlsTutorialAction(0, VMLS_TUTORIAL_STEPS[0].target), null)
+})
+
+test('property history opens only from step eight and completion belongs only to step nine', () => {
+  const step8 = getVmlsTutorialStep(8)
+  const step9 = getVmlsTutorialStep(9)
+
+  assert.equal(step8.expectedAction.type, VMLS_TUTORIAL_ACTIONS.OPEN_PROPERTY_HISTORY)
+  assert.equal(step8.cta.selector, '[data-guide-slot="property-history-tab"]')
+  assert.deepEqual(resolveVmlsTutorialAction(8, step8.target), {
+    completed: false,
+    position: { step: 9 },
+  })
+  assert.equal(resolveVmlsTutorialAction(8, step9.target), null)
+
+  assert.equal(step9.expectedAction.type, VMLS_TUTORIAL_ACTIONS.COMPLETE)
+  assert.equal(step9.workspaceView, 'property-history')
+  assert.deepEqual(resolveVmlsTutorialAction(9, step9.target), {
+    completed: true,
+    position: { step: 9 },
+  })
 })
 
 test('expected action matching is scoped to both action type and actor', () => {
@@ -202,8 +227,8 @@ test('expected action matching is scoped to both action type and actor', () => {
 })
 
 test('deterministic snapshots replay the approved prefix without 357 synchronization', () => {
-  const expectedActionCounts = [0, 1, 2, 3, 4, 5, 7, 11]
-  const expectedExternalCounts = [0, 0, 0, 0, 0, 0, 2, 6]
+  const expectedActionCounts = [0, 1, 2, 3, 4, 5, 7, 11, 11]
+  const expectedExternalCounts = [0, 0, 0, 0, 0, 0, 2, 6, 6]
 
   for (let step = 1; step <= VMLS_TUTORIAL_STEP_COUNT; step += 1) {
     const state = createVmlsTutorialState(step)
@@ -220,7 +245,7 @@ test('deterministic snapshots replay the approved prefix without 357 synchroniza
   }
 })
 
-test('the eight snapshots expose each approved lifecycle milestone', () => {
+test('the nine snapshots expose each approved lifecycle milestone', () => {
   const step1 = createVmlsTutorialSnapshot(1)
   assert.equal(step1.records.representation.status, 'Chưa gửi')
   assert.equal(step1.records.listing, null)
@@ -279,6 +304,11 @@ test('the eight snapshots expose each approved lifecycle milestone', () => {
     step8.workItems.find(({ id }) => id === 'WORK-BUYER-COLLECT-CERTIFICATE')?.status,
     'open',
   )
+
+  const step9 = createVmlsTutorialSnapshot(9)
+  assert.equal(step9.records.transaction.status, 'Đã hoàn thành sang tên')
+  assert.equal(step9.records.landRegistryCase.status, 'Đã hoàn thành')
+  assert.equal(step9.externalEvents.length, 6)
 })
 
 test('view models use the configured actor projection and preserve recipient boundaries', () => {
@@ -308,6 +338,18 @@ test('view models use the configured actor projection and preserve recipient bou
   )
   assert.deepEqual(buyerView.projection.processing.financialObligations, [])
   assert.equal(buyerView.nextMilestone, null)
+
+  const historyView = createVmlsTutorialView(9)
+  assert.equal(historyView.projection.roleId, 'buyer')
+  assert.equal(historyView.state.externalEvents.length, 6)
+  assert.equal(historyView.stepConfig.workspaceView, 'property-history')
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(historyView.projection.propertyHistory)
+      .filter(([, records]) => Array.isArray(records))
+      .map(([collection, records]) => [collection, records.length])),
+    { transfers: 2, securityInterests: 2, loans: 2 },
+  )
+  assert.equal(historyView.nextMilestone, null)
 })
 
 test('step six represents one UI target while step seven restores two Tax events', () => {
@@ -326,6 +368,7 @@ test('step six represents one UI target while step seven restores two Tax events
 test('external milestones remain separate reducer events with ordered provenance', () => {
   const step7 = createVmlsTutorialState(7)
   const step8 = createVmlsTutorialState(8)
+  const step9 = createVmlsTutorialState(9)
 
   assert.deepEqual(step7.externalEvents.map(({ sequence, source }) => [sequence, source]), [
     [1, 'tax'],
@@ -340,6 +383,7 @@ test('external milestones remain separate reducer events with ordered provenance
     [6, 'landRegistry'],
   ])
   assert.equal(new Set(step8.externalEvents.map(({ id }) => id)).size, 6)
+  assert.deepEqual(step9.externalEvents, step8.externalEvents)
   assert.deepEqual(
     step8.actionLog.slice(5).map(({ type, actor }) => [type, actor]),
     Array.from({ length: 6 }, () => [V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING, 'vmls']),
@@ -347,8 +391,8 @@ test('external milestones remain separate reducer events with ordered provenance
 })
 
 test('snapshot creation is independent and invalid steps fail closed to step one', () => {
-  const first = createVmlsTutorialState(8)
-  const second = createVmlsTutorialState(8)
+  const first = createVmlsTutorialState(9)
+  const second = createVmlsTutorialState(9)
   assert.notEqual(first, second)
   assert.notEqual(first.records, second.records)
 

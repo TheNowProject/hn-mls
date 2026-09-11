@@ -17,6 +17,7 @@ import {
   Warning,
 } from '@phosphor-icons/react'
 import BrandMark from './BrandMark.jsx'
+import PropertyHistoryPanel from './PropertyHistoryPanel.jsx'
 import {
   HOUSING_MARKET_INFORMATION_SYSTEM_NAME,
   LISTING_SHARING_GROUPS,
@@ -835,7 +836,7 @@ function RoleInbox({ notifications, workItems, onOpenNotification, locked = fals
   }
 
   return (
-    <section className="v5-panel" id="inbox" data-testid="role-inbox" data-guide-slot="role-inbox">
+    <section className="v5-panel" id="inbox" data-testid="role-inbox" data-guide-slot="role-inbox" tabIndex="-1">
       <header><div><span className="v5-eyebrow">Hộp thư theo tài khoản</span><h2>Thông báo và việc cần làm</h2></div><span>{notifications.length} thông báo</span></header>
       <div className="v5-inbox-grid">
         <div data-guide-slot="role-inbox-notifications">
@@ -904,13 +905,22 @@ export function V5Workspace({
   presentationMode = false,
   presentationDocument = null,
   onPresentationGateChange,
+  workspaceView: controlledWorkspaceView,
+  onWorkspaceViewChange,
 }) {
+  const [uncontrolledWorkspaceView, setUncontrolledWorkspaceView] = useState('overview')
+  const overviewTabRef = useRef(null)
+  const propertyHistoryTabRef = useRef(null)
+  const workspaceView = controlledWorkspaceView === undefined
+    ? uncontrolledWorkspaceView
+    : controlledWorkspaceView === 'property-history' ? 'property-history' : 'overview'
   const [title, description] = roleIntro(role.id, projection)
   const RoleIcon = ROLE_ICONS[role.id] ?? User
   const notifications = projection.notifications ?? []
   const workItems = projection.workItems ?? []
   const parties = projection.parties ?? projection.representation?.parties
   const openNotification = (notification) => {
+    changeWorkspaceView('overview')
     onDispatch({
       type: V5_ACTIONS.MARK_NOTIFICATION_READ,
       actor: role.id,
@@ -965,6 +975,54 @@ export function V5Workspace({
     onClick: (event) => event.preventDefault(),
   } : {}
 
+  function changeWorkspaceView(nextView) {
+    if (nextView !== 'overview' && nextView !== 'property-history') return false
+    if (nextView === workspaceView) return true
+    if (controlledWorkspaceView === undefined) {
+      setUncontrolledWorkspaceView(nextView)
+      return true
+    }
+    return onWorkspaceViewChange?.(nextView) === true
+  }
+
+  function activateWorkspaceView(event, nextView) {
+    if (changeWorkspaceView(nextView)) return
+    event.preventDefault()
+    const selectedRef = workspaceView === 'overview' ? overviewTabRef : propertyHistoryTabRef
+    selectedRef.current?.focus()
+  }
+
+  function openOverviewTarget(event, targetId) {
+    event.preventDefault()
+    if (!changeWorkspaceView('overview')) return
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const target = document.getElementById(targetId)
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        target?.focus({ preventScroll: true })
+      })
+    })
+  }
+
+  function handleWorkspaceTabKeyDown(event) {
+    const tabOrder = ['overview', 'property-history']
+    const currentIndex = tabOrder.indexOf(workspaceView)
+    let nextIndex = null
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabOrder.length
+    if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabOrder.length) % tabOrder.length
+    if (event.key === 'Home') nextIndex = 0
+    if (event.key === 'End') nextIndex = tabOrder.length - 1
+    if (nextIndex === null) return
+
+    event.preventDefault()
+    const nextView = tabOrder[nextIndex]
+    const accepted = changeWorkspaceView(nextView)
+    const targetRef = accepted
+      ? nextView === 'overview' ? overviewTabRef : propertyHistoryTabRef
+      : workspaceView === 'overview' ? overviewTabRef : propertyHistoryTabRef
+    targetRef.current?.focus()
+  }
+
   return (
     <div className="v5-app" data-testid="app-shell" data-presentation-mode={presentationMode ? 'true' : undefined}>
       <a className="skip-link" href="#workspace-main">Bỏ qua điều hướng</a>
@@ -983,9 +1041,9 @@ export function V5Workspace({
         <aside className="v5-sidebar" data-guide-slot="workspace-sidebar">
           <div className="v5-role-card" data-guide-slot="workspace-actor"><RoleIcon aria-hidden="true" /><span>Tài khoản demo</span><strong>{role.label}</strong><small>{role.organization ?? role.accountContext ?? 'Bộ dữ liệu mẫu'}</small></div>
           <nav aria-label="Điều hướng không gian làm việc">
-            <a href="#workspace-main" {...lockedNavigation}><ListChecks aria-hidden="true" />Công việc</a>
-            <a href="#dossier" {...lockedNavigation}><House aria-hidden="true" />{projection.transaction?.id ? 'Hồ sơ giao dịch' : hasDossier ? 'Hồ sơ Bất động sản' : 'Hồ sơ được chia sẻ'}</a>
-            <a href="#inbox" {...lockedNavigation}><Bell aria-hidden="true" />Thông báo{unreadCount ? <span>{unreadCount}</span> : null}</a>
+            <a href="#workspace-main" onClick={(event) => openOverviewTarget(event, 'workspace-main')} {...lockedNavigation}><ListChecks aria-hidden="true" />Công việc</a>
+            <a href="#dossier" onClick={(event) => openOverviewTarget(event, 'dossier')} {...lockedNavigation}><House aria-hidden="true" />{projection.transaction?.id ? 'Hồ sơ giao dịch' : hasDossier ? 'Hồ sơ Bất động sản' : 'Hồ sơ được chia sẻ'}</a>
+            <a href="#inbox" onClick={(event) => openOverviewTarget(event, 'inbox')} {...lockedNavigation}><Bell aria-hidden="true" />Thông báo{unreadCount ? <span>{unreadCount}</span> : null}</a>
           </nav>
           <div className="v5-sidebar-note"><Database aria-hidden="true" /><span>Prototype client-side</span><small>Không kết nối hệ thống bên ngoài.</small></div>
         </aside>
@@ -1014,38 +1072,86 @@ export function V5Workspace({
             </> : <header><div><span>Hồ sơ được chia sẻ</span><h2>Chưa có hồ sơ</h2><p>Tài khoản này chưa được gắn với giao dịch nào.</p></div></header>}
           </section>
 
-          {projection.representation ? <RepresentationLifecycle
-            representation={projection.representation}
-            listing={projection.listing}
-            listingSharing={projection.listingSharing}
-            houseNowDistribution={projection.houseNowDistribution}
-          /> : null}
-          {canRequestRepresentation ? <RepresentationRequestForm property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
-          {canConfirmRepresentation ? <RepresentationConfirmationPanel property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} onPresentationGateChange={onPresentationGateChange} /> : null}
-          {showPendingRepresentation ? <RepresentationPendingSummary representation={projection.representation} parties={parties} /> : null}
-          <ListingCreatedPanel listing={projection.listing} representation={projection.representation} />
-          <ListingSharingPanel
-            listing={projection.listing}
-            sharing={projection.listingSharing}
-            canConfirm={canConfirmListingSharing}
-            onDispatch={onDispatch}
-            presentationMode={presentationMode}
-            onPresentationGateChange={onPresentationGateChange}
-          />
-          <HouseNowPublicationPanel
-            listing={projection.listing}
-            sharing={projection.listingSharing}
-            distribution={projection.houseNowDistribution}
-            canPublish={canPublishToHouseNow}
-            onDispatch={onDispatch}
-          />
-          <HouseNowSnapshotPanel snapshot={projection.houseNowSnapshot} />
-          {canSubmitDeclaration ? <DeclarationForm listing={projection.listing} onDispatch={onDispatch} presentationMode={presentationMode} presentationDocument={presentationDocument} /> : null}
-          {role.id === 'vmls' ? <OpsControls projection={projection} nextMilestone={nextMilestone} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
-          {projection.declaration ? <DeclarationSummary declaration={projection.declaration} transaction={projection.transaction} /> : null}
-          {role.id === 'vmls' ? <ReconciliationPanel source={projection.transactionSource357} reconciliation={projection.reconciliation} /> : null}
-          <ProcessingPanel processing={projection.processing} />
-          <RoleInbox notifications={notifications} workItems={workItems} onOpenNotification={openNotification} locked={presentationMode} />
+          {hasDossier ? (
+            <div className="v5-workspace-tabs" role="tablist" aria-label="Nội dung hồ sơ Bất động sản">
+              <button
+                id="workspace-overview-tab"
+                ref={overviewTabRef}
+                type="button"
+                role="tab"
+                aria-selected={workspaceView === 'overview'}
+                aria-controls="workspace-overview-panel"
+                tabIndex={workspaceView === 'overview' ? 0 : -1}
+                onClick={(event) => activateWorkspaceView(event, 'overview')}
+                onKeyDown={handleWorkspaceTabKeyDown}
+                data-testid="workspace-overview-tab"
+              >
+                Tổng quan
+              </button>
+              <button
+                id="workspace-property-history-tab"
+                ref={propertyHistoryTabRef}
+                type="button"
+                role="tab"
+                aria-selected={workspaceView === 'property-history'}
+                aria-controls="workspace-property-history-panel"
+                tabIndex={workspaceView === 'property-history' ? 0 : -1}
+                onClick={(event) => activateWorkspaceView(event, 'property-history')}
+                onKeyDown={handleWorkspaceTabKeyDown}
+                data-guide-slot="property-history-tab"
+                data-testid="workspace-property-history-tab"
+              >
+                Lịch sử BĐS
+              </button>
+            </div>
+          ) : null}
+
+          {hasDossier ? (
+            <div hidden={workspaceView !== 'property-history'}>
+              <PropertyHistoryPanel property={projection.property} propertyHistory={projection.propertyHistory} />
+            </div>
+          ) : null}
+          <div
+            id="workspace-overview-panel"
+            role={hasDossier ? 'tabpanel' : undefined}
+            aria-labelledby={hasDossier ? 'workspace-overview-tab' : undefined}
+            tabIndex={hasDossier ? 0 : undefined}
+            hidden={hasDossier && workspaceView !== 'overview'}
+            data-testid="workspace-overview-panel"
+          >
+            {projection.representation ? <RepresentationLifecycle
+              representation={projection.representation}
+              listing={projection.listing}
+              listingSharing={projection.listingSharing}
+              houseNowDistribution={projection.houseNowDistribution}
+            /> : null}
+            {canRequestRepresentation ? <RepresentationRequestForm property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
+            {canConfirmRepresentation ? <RepresentationConfirmationPanel property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} onPresentationGateChange={onPresentationGateChange} /> : null}
+            {showPendingRepresentation ? <RepresentationPendingSummary representation={projection.representation} parties={parties} /> : null}
+            <ListingCreatedPanel listing={projection.listing} representation={projection.representation} />
+            <ListingSharingPanel
+              listing={projection.listing}
+              sharing={projection.listingSharing}
+              canConfirm={canConfirmListingSharing}
+              onDispatch={onDispatch}
+              presentationMode={presentationMode}
+              onPresentationGateChange={onPresentationGateChange}
+            />
+            <HouseNowPublicationPanel
+              listing={projection.listing}
+              sharing={projection.listingSharing}
+              distribution={projection.houseNowDistribution}
+              canPublish={canPublishToHouseNow}
+              onDispatch={onDispatch}
+            />
+            <HouseNowSnapshotPanel snapshot={projection.houseNowSnapshot} />
+            {canSubmitDeclaration ? <DeclarationForm listing={projection.listing} onDispatch={onDispatch} presentationMode={presentationMode} presentationDocument={presentationDocument} /> : null}
+            {role.id === 'vmls' ? <OpsControls projection={projection} nextMilestone={nextMilestone} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
+            {projection.declaration ? <DeclarationSummary declaration={projection.declaration} transaction={projection.transaction} /> : null}
+            {role.id === 'vmls' ? <ReconciliationPanel source={projection.transactionSource357} reconciliation={projection.reconciliation} /> : null}
+            <ProcessingPanel processing={projection.processing} />
+            <RoleInbox notifications={notifications} workItems={workItems} onOpenNotification={openNotification} locked={presentationMode} />
+          </div>
         </main>
       </div>
     </div>

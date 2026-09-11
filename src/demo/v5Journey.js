@@ -9,6 +9,7 @@ import {
   PRIMARY_LISTING,
   PRIMARY_LISTING_ID,
   PRIMARY_PROPERTY,
+  PRIMARY_PROPERTY_HISTORY,
   PRIMARY_REPRESENTATION,
   PUBLIC_LISTINGS,
   V5_EXTERNAL_MILESTONES,
@@ -97,6 +98,234 @@ function isTimestamp(value) {
     && Number(minute) <= 59
     && Number(second) <= 59
     && Number.isFinite(Date.parse(value))
+}
+
+function hasValidMoney(value, { allowZero = false } = {}) {
+  return hasExactKeys(value, ['value', 'currency'])
+    && Number.isSafeInteger(value.value)
+    && (allowZero ? value.value >= 0 : value.value > 0)
+    && value.currency === 'VND'
+}
+
+function hasValidHistorySource(source) {
+  return hasExactKeys(source, ['name', 'sourceKey', 'sourceUpdatedAt', 'receivedAt'])
+    && source.name === 'Bộ dữ liệu mẫu'
+    && isNonEmptyString(source.sourceKey)
+    && isTimestamp(source.sourceUpdatedAt)
+    && isTimestamp(source.receivedAt)
+    && Date.parse(source.receivedAt) >= Date.parse(source.sourceUpdatedAt)
+}
+
+function historySourceCoversDate(source, effectiveOn) {
+  return hasValidHistorySource(source)
+    && source.sourceUpdatedAt.slice(0, 10) >= effectiveOn
+}
+
+function hasValidTransferHistoryRecord(record) {
+  return hasExactKeys(record, [
+    'id',
+    'propertyId',
+    'contractNumber',
+    'contractDate',
+    'recordedAt',
+    'transactionValue',
+    'seller',
+    'buyer',
+    'notaryOffice',
+    'source',
+  ])
+    && isNonEmptyString(record.id)
+    && record.propertyId === PRIMARY_PROPERTY.id
+    && isNonEmptyString(record.contractNumber)
+    && isDate(record.contractDate)
+    && isDate(record.recordedAt)
+    && record.recordedAt >= record.contractDate
+    && hasValidMoney(record.transactionValue)
+    && isNonEmptyString(record.seller)
+    && isNonEmptyString(record.buyer)
+    && record.seller !== record.buyer
+    && isNonEmptyString(record.notaryOffice)
+    && historySourceCoversDate(record.source, record.recordedAt)
+}
+
+function hasValidSecurityInterestHistoryRecord(record) {
+  const hasRelease = record?.releasedOn !== null
+  return hasExactKeys(record, [
+    'id',
+    'propertyId',
+    'type',
+    'registeredOn',
+    'releasedOn',
+    'securedParty',
+    'grantor',
+    'securedAmount',
+    'status',
+    'loanId',
+    'source',
+  ])
+    && isNonEmptyString(record.id)
+    && record.propertyId === PRIMARY_PROPERTY.id
+    && isNonEmptyString(record.type)
+    && isDate(record.registeredOn)
+    && (!hasRelease || (isDate(record.releasedOn) && record.releasedOn >= record.registeredOn))
+    && isNonEmptyString(record.securedParty)
+    && isNonEmptyString(record.grantor)
+    && hasValidMoney(record.securedAmount)
+    && record.status === (hasRelease ? 'Đã xóa đăng ký' : 'Đang hiệu lực')
+    && isNonEmptyString(record.loanId)
+    && historySourceCoversDate(
+      record.source,
+      hasRelease ? record.releasedOn : record.registeredOn,
+    )
+}
+
+const LOAN_MILESTONE_TYPES = new Set(['DISBURSEMENT', 'PRINCIPAL_PAYMENT', 'PAYOFF'])
+
+function hasValidLoanMilestone(milestone) {
+  return hasExactKeys(milestone, ['type', 'occurredOn', 'label', 'amount'])
+    && LOAN_MILESTONE_TYPES.has(milestone.type)
+    && isDate(milestone.occurredOn)
+    && isNonEmptyString(milestone.label)
+    && hasValidMoney(milestone.amount)
+}
+
+function hasValidLoanHistoryRecord(record) {
+  if (!hasExactKeys(record, [
+    'id',
+    'propertyId',
+    'purpose',
+    'originalPrincipal',
+    'outstandingBalance',
+    'interestRate',
+    'termMonths',
+    'disbursedOn',
+    'closedOn',
+    'status',
+    'refinancesLoanId',
+    'milestones',
+    'source',
+  ])) return false
+
+  const isClosed = record.closedOn !== null
+  if (!isNonEmptyString(record.id)
+    || record.propertyId !== PRIMARY_PROPERTY.id
+    || !['Mua nhà', 'Tái cấp vốn'].includes(record.purpose)
+    || !hasValidMoney(record.originalPrincipal)
+    || !hasExactKeys(record.outstandingBalance, ['value', 'currency', 'asOf'])
+    || !hasValidMoney({
+      value: record.outstandingBalance.value,
+      currency: record.outstandingBalance.currency,
+    }, { allowZero: true })
+    || !isDate(record.outstandingBalance.asOf)
+    || record.outstandingBalance.value > record.originalPrincipal.value
+    || !hasExactKeys(record.interestRate, ['annualPercent', 'type'])
+    || typeof record.interestRate.annualPercent !== 'number'
+    || !Number.isFinite(record.interestRate.annualPercent)
+    || record.interestRate.annualPercent <= 0
+    || record.interestRate.annualPercent > 100
+    || !['Cố định', 'Thả nổi'].includes(record.interestRate.type)
+    || !Number.isSafeInteger(record.termMonths)
+    || record.termMonths <= 0
+    || !isDate(record.disbursedOn)
+    || (isClosed && !isDate(record.closedOn))
+    || (isClosed && record.closedOn < record.disbursedOn)
+    || record.outstandingBalance.asOf < record.disbursedOn
+    || record.status !== (isClosed ? 'Đã tất toán' : 'Đang hiệu lực')
+    || (isClosed && record.outstandingBalance.value !== 0)
+    || (!isClosed && record.outstandingBalance.value === 0)
+    || !(record.refinancesLoanId === null || isNonEmptyString(record.refinancesLoanId))
+    || (record.purpose === 'Tái cấp vốn') !== (record.refinancesLoanId !== null)
+    || !Array.isArray(record.milestones)
+    || record.milestones.length < 2
+    || !record.milestones.every(hasValidLoanMilestone)
+    || !historySourceCoversDate(record.source, record.outstandingBalance.asOf)) return false
+
+  const disbursement = record.milestones[0]
+  if (disbursement.type !== 'DISBURSEMENT'
+    || disbursement.occurredOn !== record.disbursedOn
+    || disbursement.amount.value !== record.originalPrincipal.value
+    || disbursement.amount.currency !== record.originalPrincipal.currency) return false
+
+  if (record.milestones.some((milestone, index) => (
+    milestone.occurredOn < record.disbursedOn
+    || milestone.occurredOn > record.outstandingBalance.asOf
+    || (index > 0 && milestone.occurredOn < record.milestones[index - 1].occurredOn)
+  ))) return false
+
+  const principalPaid = record.milestones
+    .filter(({ type }) => type === 'PRINCIPAL_PAYMENT' || type === 'PAYOFF')
+    .reduce((total, { amount }) => total + amount.value, 0)
+  if (record.originalPrincipal.value - principalPaid !== record.outstandingBalance.value) return false
+
+  const payoff = record.milestones.filter(({ type }) => type === 'PAYOFF')
+  return isClosed
+    ? payoff.length === 1
+      && payoff[0].occurredOn === record.closedOn
+      && record.outstandingBalance.asOf === record.closedOn
+    : payoff.length === 0 && record.closedOn === null
+}
+
+function hasUniqueValues(values) {
+  return new Set(values).size === values.length
+}
+
+function hasValidPropertyHistory(history) {
+  if (!hasExactKeys(history, ['propertyId', 'transfers', 'securityInterests', 'loans'])
+    || history.propertyId !== PRIMARY_PROPERTY.id
+    || !Array.isArray(history.transfers)
+    || history.transfers.length !== PRIMARY_PROPERTY_HISTORY.transfers.length
+    || !history.transfers.every(hasValidTransferHistoryRecord)
+    || !Array.isArray(history.securityInterests)
+    || history.securityInterests.length !== PRIMARY_PROPERTY_HISTORY.securityInterests.length
+    || !history.securityInterests.every(hasValidSecurityInterestHistoryRecord)
+    || !Array.isArray(history.loans)
+    || history.loans.length !== PRIMARY_PROPERTY_HISTORY.loans.length
+    || !history.loans.every(hasValidLoanHistoryRecord)) return false
+
+  const records = [
+    ...history.transfers,
+    ...history.securityInterests,
+    ...history.loans,
+  ]
+  const loanById = new Map(history.loans.map((loan) => [loan.id, loan]))
+  if (!hasUniqueValues(records.map(({ id }) => id))
+    || !hasUniqueValues(records.map(({ source }) => source.sourceKey))
+    || history.transfers.some((record, index) => (
+      index > 0 && record.contractDate < history.transfers[index - 1].contractDate
+    ))
+    || history.transfers[0].buyer !== history.transfers[1].seller
+    || history.transfers.at(-1).buyer !== PRIMARY_REPRESENTATION.parties.seller.maskedName
+    || history.securityInterests.some(({ loanId }) => !loanById.has(loanId))) return false
+
+  for (const loan of history.loans) {
+    const securityInterest = history.securityInterests.filter(({ loanId }) => loanId === loan.id)
+    if (securityInterest.length !== 1
+      || securityInterest[0].securedAmount.value !== loan.originalPrincipal.value
+      || securityInterest[0].securedAmount.currency !== loan.originalPrincipal.currency
+      || (loan.status === 'Đang hiệu lực') !== (securityInterest[0].status === 'Đang hiệu lực')
+      || securityInterest[0].registeredOn < loan.disbursedOn
+      || (loan.closedOn !== null && securityInterest[0].releasedOn !== loan.closedOn)) {
+      return false
+    }
+    if (loan.refinancesLoanId !== null) {
+      const refinancedLoan = loanById.get(loan.refinancesLoanId)
+      if (!refinancedLoan
+        || refinancedLoan.id === loan.id
+        || refinancedLoan.status !== 'Đã tất toán'
+        || refinancedLoan.closedOn !== loan.disbursedOn) return false
+    }
+  }
+
+  const purchaseLoan = history.loans.find(({ purpose }) => purpose === 'Mua nhà')
+  const refinanceLoan = history.loans.find(({ purpose }) => purpose === 'Tái cấp vốn')
+  const latestTransfer = history.transfers.at(-1)
+  return purchaseLoan
+    && refinanceLoan
+    && purchaseLoan.status === 'Đã tất toán'
+    && refinanceLoan.status === 'Đang hiệu lực'
+    && purchaseLoan.disbursedOn >= latestTransfer.contractDate
+    && purchaseLoan.disbursedOn <= latestTransfer.recordedAt
+    && history.loans.filter(({ purpose }) => purpose === 'Tái cấp vốn').length === 1
 }
 
 function isPdfMetadata(value) {
@@ -387,6 +616,7 @@ function isV5State(state) {
     && state.caseId === V5_PRIMARY_CASE_ID
     && isPlainObject(records)
     && records.property?.id === PRIMARY_PROPERTY.id
+    && hasValidPropertyHistory(records.propertyHistory)
     && hasValidRepresentationState(representation)
     && representation.propertyId === records.property.id
     && isPlainObject(transaction)
@@ -675,6 +905,7 @@ export function projectV5StateForRole(state, roleId) {
     caseId: buyerHasDossier ? state.caseId : null,
     dataLabel: state.dataLabel,
     property: buyerHasDossier ? projectProperty(state.records.property) : null,
+    propertyHistory: buyerHasDossier ? clone(state.records.propertyHistory) : null,
     listing: buyerHasDossier ? projectPublicListing(state.records.listing) : null,
     listingSharing: buyerHasDossier && roleId !== 'buyer' ? clone(state.records.listingSharing) : null,
     houseNowDistribution: buyerHasDossier && roleId !== 'buyer'
@@ -732,6 +963,7 @@ export function createV5InitialState() {
     dataLabel: 'Bộ dữ liệu mẫu',
     records: {
       property: clone(PRIMARY_PROPERTY),
+      propertyHistory: clone(PRIMARY_PROPERTY_HISTORY),
       representation: {
         id: PRIMARY_REPRESENTATION.id,
         propertyId: PRIMARY_REPRESENTATION.propertyId,

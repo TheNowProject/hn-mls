@@ -97,6 +97,18 @@ _Avoid_: Listing, căn đang rao bán
 The append-oriented sequence of Listing, transaction, public-record, correction, and identity events associated with a Property.
 _Avoid_: Listing History
 
+**Lịch sử chuyển nhượng / PropertyTransferHistoryRecord**:
+A provenance-bearing source snapshot of a historical transfer associated with one Property/NPID. In the V5 demo it is synthetic, read-only, and separate from the current `TransactionDeclaration`, Giao dịch/PTID, Listing, Audit Event, and Closing Record.
+_Avoid_: current PTID, Closing Record, Listing status, proof of current ownership
+
+**Đăng ký biện pháp bảo đảm / SecurityInterestHistoryRecord**:
+A provenance-bearing source snapshot of the registration, amendment, or release of a security interest associated with one Property/NPID. It may reference a Loan History record but does not represent repayment activity or a live land-registry response.
+_Avoid_: loan balance, payment event, legal conclusion, live VPĐKĐĐ integration
+
+**Lịch sử khoản vay / LoanHistoryRecord**:
+A provenance-bearing source snapshot of a financing facility and selected disbursement, repayment, settlement, or refinancing milestones associated with one Property/NPID. It remains distinct from registration of a security interest and does not assert a live bank balance.
+_Avoid_: SecurityInterestHistoryRecord, FinancialObligation, mortgage approval, live banking data
+
 ## Market offering
 
 **Listing**:

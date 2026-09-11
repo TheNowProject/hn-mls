@@ -4,7 +4,7 @@ import {
   VMLS_TUTORIAL_STEPS,
 } from '../src/demos/vmls/tutorialConfig.js'
 
-const ACTORS = ['agent', 'seller', 'seller', 'agent', 'agent', 'vmls', 'seller', 'buyer']
+const ACTORS = ['agent', 'seller', 'seller', 'agent', 'agent', 'vmls', 'seller', 'buyer', 'buyer']
 const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v7'
 
 function root(page) {
@@ -85,7 +85,7 @@ function boxesOverlap(first, second) {
     && first.y + first.height > second.y
 }
 
-test('the full eight-step journey preserves consent gates, events, messages and local-only state', async ({ page }) => {
+test('the full nine-step journey preserves consent gates, events, history and local-only state', async ({ page }) => {
   const requestedUrls = []
   page.on('request', (request) => requestedUrls.push(request.url()))
 
@@ -209,7 +209,20 @@ test('the full eight-step journey preserves consent gates, events, messages and 
   await expect(page.getByTestId('listing-created-panel')).not.toContainText('Chưa phát hành')
   await expect(page.getByTestId('listing-created-panel')).not.toContainText('Quyền đại diện')
 
-  await openCtaGuide(page, 8)
+  await expect(stepTarget(page, 8)).toHaveAttribute('aria-selected', 'false')
+  await stepTarget(page, 8).click()
+  await expectPosition(page, 9)
+  await expect(page.locator('[data-guide-slot="property-history-panel"]')).toBeVisible()
+  await expect(page.locator('[data-guide-slot="property-history-transfers"]')).toBeVisible()
+  await expect(page.locator('[data-guide-slot="property-history-security-interests"]')).toBeVisible()
+  await expect(page.locator('[data-guide-slot="property-history-loans"]')).toBeVisible()
+  await expect(page.locator('[data-guide-slot="property-history-provenance"]')).toBeVisible()
+  await expect(page.locator('[data-guide-slot="property-history-tab"]')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+
+  await openCtaGuide(page, 9)
   await page.locator('[data-tutorial-coachmark-action]').click()
   const completeDialog = page.locator('[data-tutorial-complete]')
   await expect(completeDialog).toBeVisible()
@@ -218,7 +231,7 @@ test('the full eight-step journey preserves consent gates, events, messages and 
   await expect(completeDialog.getByRole('button').first()).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(completeDialog).toHaveCount(0)
-  await expect(stepTarget(page, 8)).toBeFocused()
+  await expect(stepTarget(page, 9)).toBeFocused()
   await expect(page.locator('[data-tutorial-guide]')).toBeVisible()
 
   expect(await page.evaluate((storageKey) => window.localStorage.getItem(storageKey), V5_STORAGE_KEY))
@@ -246,13 +259,20 @@ test('all deep links restore their independent actor snapshot and invalid querie
     if (step === 6) await expect(page.getByTestId('object-ptid')).not.toContainText('Chưa cấp')
     if (step === 7) await expect(page.locator('[data-guide-slot="processing-timeline"] li')).toHaveCount(2)
     if (step === 8) await expect(page.locator('[data-guide-slot="processing-timeline"] li')).toHaveCount(6)
+    if (step === 9) {
+      await expect(page.locator('[data-guide-slot="property-history-panel"]')).toBeVisible()
+      await expect(page.locator('[data-guide-slot="property-history-tab"]')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+    }
   }
 
   for (const query of [
     '',
     '?step=',
     '?step=0',
-    '?step=9',
+    '?step=10',
     '?step=1.5',
     '?step=01',
     '?step=2&step=3',
@@ -289,6 +309,29 @@ test('guide Back, Reset and browser navigation are URL-driven', async ({ page })
   await expectPosition(page, 7)
   await page.reload()
   await expectPosition(page, 7)
+
+  await page.goto('/demo/vmls/?step=8')
+  await stepTarget(page, 8).click()
+  await expectPosition(page, 9)
+  await page.goBack()
+  await expectPosition(page, 8)
+  await expect(page.locator('[data-guide-slot="property-history-tab"]')).toHaveAttribute(
+    'aria-selected',
+    'false',
+  )
+  await page.goForward()
+  await expectPosition(page, 9)
+  await expect(page.locator('[data-guide-slot="property-history-panel"]')).toBeVisible()
+  await clickGuideControl(page, 9, '[data-tutorial-back]')
+  await expectPosition(page, 8)
+  await expect(page.locator('[data-guide-slot="property-history-tab"]')).toHaveAttribute(
+    'aria-selected',
+    'false',
+  )
+
+  await page.goto('/demo/vmls/?step=9')
+  await clickGuideControl(page, 9, '[data-tutorial-reset]')
+  await expectPosition(page, 1)
 })
 
 test('keyboard operation reaches domain CTAs and coachmark actions without exposing a controller', async ({ page }) => {
@@ -337,11 +380,37 @@ test('keyboard operation reaches domain CTAs and coachmark actions without expos
   await page.keyboard.press('Enter')
   await expectPosition(page, 8)
 
-  await openCtaGuide(page, 8)
+  await stepTarget(page, 8).focus()
+  await stepTarget(page, 8).press('Enter')
+  await expectPosition(page, 9)
+
+  await openCtaGuide(page, 9)
   await page.keyboard.press('Tab')
   await expect(page.locator('[data-tutorial-coachmark-action]')).toBeFocused()
   await page.keyboard.press('Space')
   await expect(page.locator('[data-tutorial-complete]')).toBeVisible()
+})
+
+test('rejected tutorial tab changes keep focus aligned with the selected workspace view', async ({ page }) => {
+  await page.goto('/demo/vmls/?step=1')
+  const overviewTab = page.getByTestId('workspace-overview-tab')
+  const historyTab = page.getByTestId('workspace-property-history-tab')
+
+  await overviewTab.focus()
+  await overviewTab.press('ArrowRight')
+  await expectPosition(page, 1)
+  await expect(overviewTab).toBeFocused()
+  await expect(overviewTab).toHaveAttribute('aria-selected', 'true')
+  await expect(historyTab).toHaveAttribute('aria-selected', 'false')
+
+  await page.goto('/demo/vmls/?step=9')
+  await expect(historyTab).toHaveAttribute('aria-selected', 'true')
+  await historyTab.focus()
+  await historyTab.press('ArrowLeft')
+  await expectPosition(page, 9)
+  await expect(historyTab).toBeFocused()
+  await expect(historyTab).toHaveAttribute('aria-selected', 'true')
+  await expect(overviewTab).toHaveAttribute('aria-selected', 'false')
 })
 
 for (const viewport of [
