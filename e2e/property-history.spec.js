@@ -109,6 +109,7 @@ test('workspace dùng fixture gọn cho một mua bán, một chuyển nhượng
   await expect(page.getByTestId('property-history-security-interests')).toContainText('Đang hiệu lực')
   await expect(page.getByTestId('property-history-loans')).toContainText('1 bản ghi')
   await expect(page.getByTestId('property-history-loans')).toContainText('Vay thế chấp')
+  await expect(page.getByTestId('property-history-loans')).not.toContainText('tái cấp vốn')
   await expect(panel.locator('.v5-history-source')).toHaveCount(4)
   await expect(panel.locator('.v5-history-source').first()).toContainText('Bộ dữ liệu mẫu')
   await expect(panel.locator('.v5-history-source').first()).toContainText('Cập nhật nguồn')

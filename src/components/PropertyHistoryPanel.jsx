@@ -178,7 +178,7 @@ function LoanHistory({ loans }) {
         <div>
           <span className="v5-eyebrow">Tín dụng</span>
           <h3 id="property-history-loans-title">Lịch sử khoản vay</h3>
-          <p>Khoản vay mua nhà, tất toán và tái cấp vốn được theo dõi độc lập.</p>
+          <p>Khoản vay thế chấp được theo dõi độc lập với giao dịch và đăng ký biện pháp bảo đảm.</p>
         </div>
         <strong>{loans.length} bản ghi</strong>
       </header>
