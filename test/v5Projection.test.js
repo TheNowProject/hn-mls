@@ -197,7 +197,7 @@ test('five account projections independently allowlist operational data', () => 
 
   const brokerage = projectV5StateForRole(state, 'brokerage')
   assert.equal(brokerage.representation.status, 'Đã xác nhận')
-  assert.equal(brokerage.representation.parties.representative.reference, 'PARTY-AGENT-HN-0246')
+  assert.equal(brokerage.representation.parties.representative.reference, '14067095123456')
   assert.equal(brokerage.representation.parties.representative.maskedName, 'Phạm Q••• M•••')
   assert.equal(brokerage.representation.parties.representative.organization, 'HouseNow')
   assert.equal('seller' in brokerage.representation.parties, false)
@@ -211,7 +211,7 @@ test('five account projections independently allowlist operational data', () => 
 
   const seller = projectV5StateForRole(state, 'seller')
   assert.equal(seller.representation.status, 'Đã xác nhận')
-  assert.equal(seller.representation.parties.representative.reference, 'PARTY-AGENT-HN-0246')
+  assert.equal(seller.representation.parties.representative.reference, '14067095123456')
   assert.equal('declaration' in seller, false)
   assert.equal('houseNowSnapshot' in seller, false)
   assert.equal('reconciliation' in seller, false)
