@@ -347,7 +347,7 @@ test('view models use the configured actor projection and preserve recipient bou
     Object.fromEntries(Object.entries(historyView.projection.propertyHistory)
       .filter(([, records]) => Array.isArray(records))
       .map(([collection, records]) => [collection, records.length])),
-    { transfers: 2, securityInterests: 2, loans: 2 },
+    { transfers: 2, securityInterests: 1, loans: 1 },
   )
   assert.equal(historyView.nextMilestone, null)
 })

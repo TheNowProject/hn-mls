@@ -125,6 +125,7 @@ function hasValidTransferHistoryRecord(record) {
   return hasExactKeys(record, [
     'id',
     'propertyId',
+    'transactionType',
     'contractNumber',
     'contractDate',
     'recordedAt',
@@ -136,6 +137,7 @@ function hasValidTransferHistoryRecord(record) {
   ])
     && isNonEmptyString(record.id)
     && record.propertyId === PRIMARY_PROPERTY.id
+    && ['Mua bán', 'Chuyển nhượng'].includes(record.transactionType)
     && isNonEmptyString(record.contractNumber)
     && isDate(record.contractDate)
     && isDate(record.recordedAt)
@@ -209,7 +211,7 @@ function hasValidLoanHistoryRecord(record) {
   const isClosed = record.closedOn !== null
   if (!isNonEmptyString(record.id)
     || record.propertyId !== PRIMARY_PROPERTY.id
-    || !['Mua nhà', 'Tái cấp vốn'].includes(record.purpose)
+    || !['Mua nhà', 'Tái cấp vốn', 'Vay thế chấp'].includes(record.purpose)
     || !hasValidMoney(record.originalPrincipal)
     || !hasExactKeys(record.outstandingBalance, ['value', 'currency', 'asOf'])
     || !hasValidMoney({
@@ -316,16 +318,14 @@ function hasValidPropertyHistory(history) {
     }
   }
 
-  const purchaseLoan = history.loans.find(({ purpose }) => purpose === 'Mua nhà')
-  const refinanceLoan = history.loans.find(({ purpose }) => purpose === 'Tái cấp vốn')
+  const mortgageLoan = history.loans.find(({ purpose }) => purpose === 'Vay thế chấp')
   const latestTransfer = history.transfers.at(-1)
-  return purchaseLoan
-    && refinanceLoan
-    && purchaseLoan.status === 'Đã tất toán'
-    && refinanceLoan.status === 'Đang hiệu lực'
-    && purchaseLoan.disbursedOn >= latestTransfer.contractDate
-    && purchaseLoan.disbursedOn <= latestTransfer.recordedAt
-    && history.loans.filter(({ purpose }) => purpose === 'Tái cấp vốn').length === 1
+  return history.transfers[0].transactionType === 'Mua bán'
+    && history.transfers[1].transactionType === 'Chuyển nhượng'
+    && mortgageLoan
+    && mortgageLoan.status === 'Đang hiệu lực'
+    && mortgageLoan.disbursedOn >= latestTransfer.recordedAt
+    && history.loans.filter(({ purpose }) => purpose === 'Vay thế chấp').length === 1
 }
 
 function isPdfMetadata(value) {

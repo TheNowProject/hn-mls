@@ -171,7 +171,8 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
     {
       id: 'TRANSFER-HISTORY-PT-2014-001',
       propertyId: PRIMARY_PROPERTY_ID,
-      contractNumber: 'HĐCN-MẪU-2014-0918',
+      transactionType: 'Mua bán',
+      contractNumber: 'HĐMB-MẪU-2014-0918',
       contractDate: '2014-09-18',
       recordedAt: '2014-09-26',
       transactionValue: vnd(6_800_000_000),
@@ -187,6 +188,7 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
     {
       id: 'TRANSFER-HISTORY-PT-2020-002',
       propertyId: PRIMARY_PROPERTY_ID,
+      transactionType: 'Chuyển nhượng',
       contractNumber: 'HĐCN-MẪU-2020-0625',
       contractDate: '2020-06-25',
       recordedAt: '2020-07-03',
@@ -202,23 +204,6 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
     },
   ],
   securityInterests: [
-    {
-      id: 'SECURITY-HISTORY-PT-2020-001',
-      propertyId: PRIMARY_PROPERTY_ID,
-      type: 'Thế chấp quyền sử dụng đất và tài sản gắn liền với đất',
-      registeredOn: '2020-06-29',
-      releasedOn: '2024-03-15',
-      securedParty: 'Ngân hàng An Việt (mẫu)',
-      grantor: 'Trần V••• A•••',
-      securedAmount: vnd(7_200_000_000),
-      status: 'Đã xóa đăng ký',
-      loanId: 'LOAN-HISTORY-PT-2020-001',
-      source: sampleSource(
-        'SAMPLE-SECURITY-2020-001',
-        '2026-08-18T09:20:00+07:00',
-        '2026-08-18T09:22:00+07:00',
-      ),
-    },
     {
       id: 'SECURITY-HISTORY-PT-2024-002',
       propertyId: PRIMARY_PROPERTY_ID,
@@ -239,53 +224,9 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
   ],
   loans: [
     {
-      id: 'LOAN-HISTORY-PT-2020-001',
-      propertyId: PRIMARY_PROPERTY_ID,
-      purpose: 'Mua nhà',
-      originalPrincipal: vnd(7_200_000_000),
-      outstandingBalance: {
-        ...vnd(0),
-        asOf: '2024-03-15',
-      },
-      interestRate: {
-        annualPercent: 9.2,
-        type: 'Thả nổi',
-      },
-      termMonths: 240,
-      disbursedOn: '2020-06-26',
-      closedOn: '2024-03-15',
-      status: 'Đã tất toán',
-      refinancesLoanId: null,
-      milestones: [
-        {
-          type: 'DISBURSEMENT',
-          occurredOn: '2020-06-26',
-          label: 'Giải ngân khoản vay mua nhà',
-          amount: vnd(7_200_000_000),
-        },
-        {
-          type: 'PRINCIPAL_PAYMENT',
-          occurredOn: '2023-12-31',
-          label: 'Gốc đã thanh toán lũy kế',
-          amount: vnd(2_300_000_000),
-        },
-        {
-          type: 'PAYOFF',
-          occurredOn: '2024-03-15',
-          label: 'Tất toán khi tái cấp vốn',
-          amount: vnd(4_900_000_000),
-        },
-      ],
-      source: sampleSource(
-        'SAMPLE-LOAN-2020-001',
-        '2026-08-18T09:30:00+07:00',
-        '2026-08-18T09:32:00+07:00',
-      ),
-    },
-    {
       id: 'LOAN-HISTORY-PT-2024-002',
       propertyId: PRIMARY_PROPERTY_ID,
-      purpose: 'Tái cấp vốn',
+      purpose: 'Vay thế chấp',
       originalPrincipal: vnd(5_100_000_000),
       outstandingBalance: {
         ...vnd(4_760_000_000),
@@ -299,12 +240,12 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
       disbursedOn: '2024-03-15',
       closedOn: null,
       status: 'Đang hiệu lực',
-      refinancesLoanId: 'LOAN-HISTORY-PT-2020-001',
+      refinancesLoanId: null,
       milestones: [
         {
           type: 'DISBURSEMENT',
           occurredOn: '2024-03-15',
-          label: 'Giải ngân tái cấp vốn',
+          label: 'Giải ngân khoản vay thế chấp',
           amount: vnd(5_100_000_000),
         },
         {

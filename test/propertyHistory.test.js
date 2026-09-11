@@ -63,15 +63,15 @@ function allHistoryRecords(history) {
   ]
 }
 
-test('Property History fixture keeps transfer, security-interest and loan records separate and cross-linked', () => {
+test('Property History fixture shows one sale, one transfer and one linked mortgage-loan event', () => {
   const state = createV5InitialState()
   const history = state.records.propertyHistory
 
   assert.equal(Object.isFrozen(PRIMARY_PROPERTY_HISTORY), true)
   assert.equal(history.propertyId, state.records.property.id)
   assert.equal(history.transfers.length, 2)
-  assert.equal(history.securityInterests.length, 2)
-  assert.equal(history.loans.length, 2)
+  assert.equal(history.securityInterests.length, 1)
+  assert.equal(history.loans.length, 1)
 
   const records = allHistoryRecords(history)
   assert.equal(records.every(({ propertyId }) => propertyId === history.propertyId), true)
@@ -91,24 +91,18 @@ test('Property History fixture keeps transfer, security-interest and loan record
   assert.equal(history.transfers[0].buyer, history.transfers[1].seller)
   assert.equal(history.transfers[1].buyer, 'Trần V••• A•••')
   assert.equal(history.transfers[0].contractDate < history.transfers[1].contractDate, true)
+  assert.equal(history.transfers[0].transactionType, 'Mua bán')
+  assert.equal(history.transfers[1].transactionType, 'Chuyển nhượng')
 
-  const purchaseLoan = history.loans.find(({ purpose }) => purpose === 'Mua nhà')
-  const refinanceLoan = history.loans.find(({ purpose }) => purpose === 'Tái cấp vốn')
-  assert.ok(purchaseLoan)
-  assert.ok(refinanceLoan)
-  assert.equal(purchaseLoan.status, 'Đã tất toán')
-  assert.equal(purchaseLoan.outstandingBalance.value, 0)
-  assert.equal(refinanceLoan.status, 'Đang hiệu lực')
-  assert.equal(refinanceLoan.refinancesLoanId, purchaseLoan.id)
-  assert.equal(refinanceLoan.disbursedOn, purchaseLoan.closedOn)
+  const mortgageLoan = history.loans.find(({ purpose }) => purpose === 'Vay thế chấp')
+  assert.ok(mortgageLoan)
+  assert.equal(mortgageLoan.status, 'Đang hiệu lực')
+  assert.equal(mortgageLoan.refinancesLoanId, null)
 
-  const releasedSecurity = history.securityInterests.find(({ loanId }) => loanId === purchaseLoan.id)
-  const activeSecurity = history.securityInterests.find(({ loanId }) => loanId === refinanceLoan.id)
-  assert.equal(releasedSecurity.status, 'Đã xóa đăng ký')
-  assert.equal(releasedSecurity.releasedOn, purchaseLoan.closedOn)
+  const activeSecurity = history.securityInterests.find(({ loanId }) => loanId === mortgageLoan.id)
   assert.equal(activeSecurity.status, 'Đang hiệu lực')
   assert.equal(activeSecurity.releasedOn, null)
-  assert.equal(activeSecurity.securedAmount.value, refinanceLoan.originalPrincipal.value)
+  assert.equal(activeSecurity.securedAmount.value, mortgageLoan.originalPrincipal.value)
 
   const serializedHistory = JSON.stringify(history)
   for (const forbidden of [
@@ -207,7 +201,7 @@ test('malformed Property History links, chronology and provenance fail closed be
     })(),
     (() => {
       const state = createV5InitialState()
-      state.records.propertyHistory.loans[1].refinancesLoanId = state.records.propertyHistory.loans[1].id
+      state.records.propertyHistory.loans[0].refinancesLoanId = state.records.propertyHistory.loans[0].id
       return state
     })(),
     (() => {
@@ -217,7 +211,7 @@ test('malformed Property History links, chronology and provenance fail closed be
     })(),
     (() => {
       const state = createV5InitialState()
-      state.records.propertyHistory.loans[0].milestones[2].amount.value -= 1
+      state.records.propertyHistory.loans[0].milestones[1].amount.value -= 1
       return state
     })(),
     (() => {
@@ -234,13 +228,13 @@ test('malformed Property History links, chronology and provenance fail closed be
     })(),
     (() => {
       const state = createV5InitialState()
-      state.records.propertyHistory.loans[1].milestones[1].occurredOn = '2026-08-21'
+      state.records.propertyHistory.loans[0].milestones[1].occurredOn = '2026-08-21'
       return state
     })(),
     (() => {
       const state = createV5InitialState()
-      state.records.propertyHistory.loans[1].source.sourceUpdatedAt = '2026-08-19T08:00:00+07:00'
-      state.records.propertyHistory.loans[1].source.receivedAt = '2026-08-19T08:02:00+07:00'
+      state.records.propertyHistory.loans[0].source.sourceUpdatedAt = '2026-08-19T08:00:00+07:00'
+      state.records.propertyHistory.loans[0].source.receivedAt = '2026-08-19T08:02:00+07:00'
       return state
     })(),
   ]

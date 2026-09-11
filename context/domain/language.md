@@ -99,6 +99,7 @@ _Avoid_: Listing History
 
 **Lịch sử chuyển nhượng / PropertyTransferHistoryRecord**:
 A provenance-bearing source snapshot of a historical transfer associated with one Property/NPID. In the V5 demo it is synthetic, read-only, and separate from the current `TransactionDeclaration`, Giao dịch/PTID, Listing, Audit Event, and Closing Record.
+The presentation field `transactionType` distinguishes the sample records `Mua bán` and `Chuyển nhượng`; it does not merge either record with the current transaction.
 _Avoid_: current PTID, Closing Record, Listing status, proof of current ownership
 
 **Đăng ký biện pháp bảo đảm / SecurityInterestHistoryRecord**:

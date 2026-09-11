@@ -95,7 +95,7 @@ test('public landing không hiển thị lịch sử Bất động sản', async
   await expect(page.locator('body')).not.toContainText('LOAN-HISTORY-PT-2024-002')
 })
 
-test('workspace hiển thị ba nhóm lịch sử, provenance và liên kết ARIA hợp lệ', async ({ page }) => {
+test('workspace dùng fixture gọn cho một mua bán, một chuyển nhượng và một thế chấp vay', async ({ page }) => {
   await openRole(page, 'agent')
   await page.getByTestId('workspace-property-history-tab').click()
 
@@ -103,12 +103,13 @@ test('workspace hiển thị ba nhóm lịch sử, provenance và liên kết AR
   await expectHistory(page)
   await expect(panel.getByText('NPID-HN-10421', { exact: true })).toBeVisible()
   await expect(page.getByTestId('property-history-transfers')).toContainText('2 bản ghi')
+  await expect(page.getByTestId('property-history-transfers')).toContainText('HĐMB-MẪU-2014-0918')
   await expect(page.getByTestId('property-history-transfers')).toContainText('HĐCN-MẪU-2020-0625')
-  await expect(page.getByTestId('property-history-security-interests')).toContainText('Đã xóa đăng ký')
+  await expect(page.getByTestId('property-history-security-interests')).toContainText('1 bản ghi')
   await expect(page.getByTestId('property-history-security-interests')).toContainText('Đang hiệu lực')
-  await expect(page.getByTestId('property-history-loans')).toContainText('Đã tất toán')
-  await expect(page.getByTestId('property-history-loans')).toContainText('Tái cấp vốn')
-  await expect(panel.locator('.v5-history-source')).toHaveCount(6)
+  await expect(page.getByTestId('property-history-loans')).toContainText('1 bản ghi')
+  await expect(page.getByTestId('property-history-loans')).toContainText('Vay thế chấp')
+  await expect(panel.locator('.v5-history-source')).toHaveCount(4)
   await expect(panel.locator('.v5-history-source').first()).toContainText('Bộ dữ liệu mẫu')
   await expect(panel.locator('.v5-history-source').first()).toContainText('Cập nhật nguồn')
   await expect(panel.locator('.v5-history-source').first()).toContainText('VMLS tiếp nhận')
@@ -187,5 +188,5 @@ test('reload và Reset đưa tab về Tổng quan nhưng vẫn phục hồi fixt
   await openRole(page, 'agent')
   await expectOverview(page)
   await page.getByTestId('workspace-property-history-tab').click()
-  await expect(page.getByTestId('property-history-transfers')).toContainText('HĐCN-MẪU-2014-0918')
+  await expect(page.getByTestId('property-history-transfers')).toContainText('HĐMB-MẪU-2014-0918')
 })

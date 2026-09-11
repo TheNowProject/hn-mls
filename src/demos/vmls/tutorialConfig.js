@@ -497,20 +497,20 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       {
         target: 'vmls-history-transfers',
         selector: '[data-guide-slot="property-history-transfers"] > header',
-        title: 'Lịch sử chuyển nhượng',
-        body: 'Mỗi lần chuyển nhượng là một bản ghi riêng với hợp đồng, thời điểm, các bên và tổ chức công chứng tương ứng.',
+        title: 'Mua bán và chuyển nhượng',
+        body: 'Hai bản ghi dữ liệu lần lượt đại diện cho một mua bán và một chuyển nhượng, với hợp đồng, thời điểm, các bên và tổ chức công chứng riêng.',
       },
       {
         target: 'vmls-history-security',
         selector: '[data-guide-slot="property-history-security-interests"] > header',
         title: 'Biện pháp bảo đảm',
-        body: 'Mỗi biện pháp giữ ngày đăng ký và ngày xóa đăng ký nếu có, đồng thời liên kết với khoản vay liên quan mà không nhập chung với giao dịch.',
+        body: 'Một đăng ký thế chấp đang hiệu lực liên kết tới đúng khoản vay, nhưng vẫn giữ mã nguồn riêng.',
       },
       {
         target: 'vmls-history-loans',
         selector: '[data-guide-slot="property-history-loans"] > header',
-        title: 'Lịch sử khoản vay',
-        body: 'Khoản vay mua nhà đã tất toán và khoản tái cấp vốn đang hiệu lực được trình bày như hai hồ sơ độc lập.',
+        title: 'Khoản vay thế chấp',
+        body: 'Một khoản vay thế chấp đang hiệu lực giữ dư nợ, điều khoản, mốc giải ngân và provenance độc lập.',
       },
       {
         target: 'vmls-history-provenance',
