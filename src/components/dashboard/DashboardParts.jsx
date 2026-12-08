@@ -264,8 +264,49 @@ export function DealCard({ property, broker, platform, status, statusTone = 'war
 }
 
 /**
- * The one overview layout both roles share: greeting, then requests, metrics, apps, Tin bán and
- * tracked deals in the main column, with reports, news and guides beside them.
+ * One card of “Tin bán của tôi”. Both roles render this same card; only the data differs
+ * (a saved public Tin bán for Người mua, a linked property and its Tin bán for Người bán).
+ */
+export function MyListingCard({ item }) {
+  const TypeIcon = item.type === 'Căn hộ chung cư' ? Buildings : HouseLine
+  return (
+    <article className="dash-listing" data-testid={item.testId}>
+      <div className="dash-listing__media" aria-label="Chưa có ảnh từ nguồn">
+        <TypeIcon weight="duotone" aria-hidden="true" />
+        <small>Chưa có ảnh từ nguồn</small>
+        {item.badge ? <span className="dash-listing__new">{item.badge}</span> : null}
+      </div>
+      <div className="dash-listing__body">
+        <span className="dash-eyebrow"><StatusPill tone={item.statusTone}>{item.status}</StatusPill></span>
+        <h3><button type="button" className="dash-link" onClick={item.onOpen}>{item.title}</button></h3>
+        <p><MapPin aria-hidden="true" /> {formatLocation(item.location)}</p>
+        <div className="dash-listing__price">
+          <strong>{formatBillions(item.askingPrice) ?? 'Chưa có giá chào'}</strong>
+          <span>{formatArea(item.area) ?? ''}</span>
+        </div>
+        <dl className="dash-card-facts">
+          {item.facts.map((fact) => (
+            <div key={fact.label}><dt>{fact.label}</dt><dd className={fact.mono ? 'landing-portal-mono' : undefined} data-testid={fact.testId}>{fact.value}</dd></div>
+          ))}
+        </dl>
+        <small className="dash-listing__source landing-portal-mono">{item.footer}</small>
+        {item.actions ? <div className="dash-listing__actions">{item.actions}</div> : null}
+      </div>
+    </article>
+  )
+}
+
+const METRICS = [
+  { key: 'properties', label: 'Bất động sản của tôi' },
+  { key: 'selling', label: 'Bất động sản đang bán' },
+  { key: 'pending', label: 'Yêu cầu chờ xác nhận' },
+  { key: 'completed', label: 'Giao dịch đã hoàn thành' },
+]
+
+/**
+ * The one overview screen both roles share: greeting, then requests, the four metrics, apps,
+ * “Tin bán của tôi” cards and tracked deals in the main column, with reports, news and guides
+ * beside them. Sections, labels and card layout are fixed here; each role supplies only data.
  */
 export function DashboardOverview({ eyebrow, account, context, tasks, emptyTasks, metrics, apps, icons, listings, deals, articles, onOpenArticle }) {
   return (
@@ -285,7 +326,7 @@ export function DashboardOverview({ eyebrow, account, context, tasks, emptyTasks
           </Panel>
 
           <div className="dash-metrics" data-testid="dash-metrics">
-            {metrics.map((metric) => <Metric key={metric.testId} {...metric} />)}
+            {METRICS.map(({ key, label }) => <Metric key={key} label={label} {...metrics[key]} testId={`dash-metric-${key}`} />)}
           </div>
 
           <Panel id="dash-apps" title="Ứng dụng của tôi" meta={`${apps.length} ứng dụng`} testId="dash-apps">
@@ -293,7 +334,14 @@ export function DashboardOverview({ eyebrow, account, context, tasks, emptyTasks
           </Panel>
 
           <Panel id="dash-listings" title="Tin bán của tôi" meta={listings.meta} testId="dash-my-listings">
-            {listings.content}
+            {listings.items.length ? (
+              <>
+                <div className="dash-card-row">{listings.items.slice(0, 3).map((item) => <MyListingCard key={item.testId} item={item} />)}</div>
+                <button type="button" className="dash-button" onClick={listings.more.open} data-testid="dash-my-listings-all">{listings.more.label} <ArrowRight aria-hidden="true" /></button>
+              </>
+            ) : (
+              <EmptyState icon={listings.empty.icon} title={listings.empty.title} action={listings.empty.action} testId="dash-my-listings-empty">{listings.empty.text}</EmptyState>
+            )}
           </Panel>
 
           <Panel id="dash-deals" title="Giao dịch đang theo dõi" meta={deals.meta} testId="dash-transactions">

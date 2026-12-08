@@ -42,7 +42,7 @@ import {
   ListingCard,
   StatusPill,
 } from './DashboardParts.jsx'
-import { areaArticle, districtSlug, formatArea, formatBillions, formatDateTime, formatLocation, formatMillionsPerM2, formatMoney } from './dashboardFormat.js'
+import { areaArticle, districtSlug, formatArea, formatBillions, formatDate, formatDateTime, formatLocation, formatMillionsPerM2, formatMoney } from './dashboardFormat.js'
 
 
 const ICONS = { search: MagnifyingGlass, saved: BookmarkSimple, compare: GitDiff, calendar: CalendarCheck, folder: FolderOpen, file: FileText, chart: ChartBar, bell: Bell }
@@ -512,6 +512,8 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
   ]
 
   const savedListings = savedChanges.filter(({ current }) => current).map(({ current }) => current)
+  const awaiting = upcoming.filter(({ status }) => status === APPOINTMENT_STATUSES.requested)
+  const completed = transactions.filter(({ projection }) => projection.transaction.completedAt)
   const firstDistrict = needs?.districts[0]
   const articles = [firstDistrict ? areaArticle(firstDistrict, inventory) : null, ...guidesFor('buyer')]
 
@@ -522,26 +524,24 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
       context={`Ngữ cảnh: Tìm mua · ${account.memberCode}`}
       tasks={tasks}
       emptyTasks="Bạn không có lịch xem, phản hồi hay việc giao dịch nào cần xử lý."
-      metrics={[
-        { label: 'Tin đã lưu', value: data.saved.length, hint: data.saved.length ? 'Mở danh sách tin đã lưu' : 'Chưa lưu tin nào', onOpen: () => go('da-luu'), testId: 'dash-metric-saved' },
-        { label: 'Tin mới phù hợp', value: needs ? unseen.length : null, missing: 'Chưa có nhu cầu', hint: needs ? 'Chưa xem kể từ lần mở gần nhất' : 'Thiết lập nhu cầu để tính', onOpen: () => (needs ? go('tin-ban?phu-hop=1') : go('nhu-cau')), testId: 'dash-metric-new' },
-        { label: 'Lịch xem sắp tới', value: upcoming.length, hint: `${upcoming.filter(({ status }) => status === APPOINTMENT_STATUSES.confirmed).length} đã xác nhận`, onOpen: () => go('lich-xem'), testId: 'dash-metric-viewings' },
-        { label: 'Giao dịch đang theo dõi', value: transactions.length, hint: `${transactions.filter(({ projection }) => projection.transaction.completedAt).length} đã hoàn thành sang tên`, onOpen: () => go('giao-dich'), testId: 'dash-metric-transactions' },
-      ]}
+      metrics={{
+        properties: { value: data.saved.length, hint: 'Tin bán bạn đã lưu để theo dõi', onOpen: () => go('da-luu') },
+        selling: { value: savedListings.length, hint: 'Tin đã lưu còn đang chào bán', onOpen: () => go('da-luu') },
+        pending: { value: awaiting.length, hint: 'Lịch xem chờ Người bán xác nhận', onOpen: () => go('lich-xem') },
+        completed: { value: completed.length, hint: `${transactions.length - completed.length} đang xử lý`, onOpen: () => go('giao-dich') },
+      }}
       apps={apps}
       icons={ICONS}
       listings={{
-        meta: `${data.saved.length} tin đã lưu`,
-        content: savedListings.length ? (
-          <>
-            <div className="dash-card-row">{savedListings.slice(0, 3).map((listing) => <ListingCard key={listing.id} {...listingProps(listing)} />)}</div>
-            {data.saved.length > 3 ? <button type="button" className="dash-button" onClick={() => go('da-luu')}>Xem tất cả {data.saved.length} tin đã lưu <ArrowRight aria-hidden="true" /></button> : null}
-          </>
-        ) : (
-          <EmptyState icon={BookmarkSimple} title="Chưa lưu Tin bán nào" action={<button type="button" className="dash-button" onClick={() => go('tin-ban')}>Tra cứu Tin bán</button>} testId="dash-my-listings-empty">
-            Bấm “Lưu tin” trên một Tin bán để theo dõi giá và trạng thái tại đây.
-          </EmptyState>
-        ),
+        meta: `${data.saved.length} tin đã lưu · ${savedListings.length} đang bán`,
+        items: savedListings.map((listing) => buyerListingItem(listing, data.saved.find(({ listingId }) => listingId === listing.id), listingProps(listing))),
+        more: { label: `Xem tất cả tin đã lưu (${data.saved.length})`, open: () => go('da-luu') },
+        empty: {
+          icon: BookmarkSimple,
+          title: 'Chưa lưu Tin bán nào',
+          text: 'Bấm “Lưu tin” trên một Tin bán để theo dõi giá và trạng thái tại đây.',
+          action: <button type="button" className="dash-button" onClick={() => go('tin-ban')}>Tra cứu Tin bán</button>,
+        },
       }}
       deals={{
         meta: `${transactions.length} giao dịch`,
@@ -553,6 +553,42 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
       onOpenArticle={(article) => go(`huong-dan/${article.id}`)}
     />
   )
+}
+
+/** “Tin bán của tôi” card data for one saved public Tin bán, in the layout the Người bán also uses. */
+function buyerListingItem(listing, saved, props) {
+  return {
+    testId: `dash-listing-${listing.id}`,
+    type: listing.propertyType,
+    status: listing.status,
+    statusTone: 'success',
+    badge: props.isNew ? 'Mới phù hợp' : null,
+    title: listing.title,
+    onOpen: props.onOpen,
+    location: listing.location,
+    askingPrice: listing.askingPrice?.value,
+    area: listing.area,
+    facts: [
+      { label: 'PLID', value: listing.id, mono: true },
+      { label: 'Môi giới', value: representativeOfListing(listing.id) ?? 'Liên hệ qua HNRE' },
+      { label: 'Kênh đăng', value: listing.provenance?.source ?? 'Chưa xác định' },
+      { label: 'Đã lưu', value: saved?.savedAt ? formatDate(saved.savedAt) : '—' },
+    ],
+    footer: listing.propertyId ?? listing.provenance?.sourceVersion ?? '',
+    actions: (
+      <>
+        <button type="button" className="dash-icon-toggle is-on" aria-pressed="true" onClick={props.onToggleSave} data-testid={`dash-save-${listing.id}`}><BookmarkSimple weight="fill" aria-hidden="true" /> Đã lưu</button>
+        <button type="button" className={`dash-icon-toggle${props.compared ? ' is-on' : ''}`} aria-pressed={props.compared} disabled={!props.compared && props.compareFull} onClick={props.onToggleCompare} data-testid={`dash-compare-${listing.id}`}><Scales aria-hidden="true" /> {props.compared ? 'Đang so sánh' : 'So sánh'}</button>
+        <button type="button" className="dash-button" onClick={props.onOpen}>Chi tiết <ArrowRight weight="bold" aria-hidden="true" /></button>
+      </>
+    ),
+  }
+}
+
+/** Masked broker of a case-owned Tin bán; static public Tin bán carry no broker identity. */
+function representativeOfListing(listingId) {
+  const rep = V5_CASES.find((item) => item.publicListing?.id === listingId)?.representation.parties.representative
+  return rep ? `${rep.maskedName} · ${rep.organization}` : null
 }
 
 function representativeOf(caseId) {

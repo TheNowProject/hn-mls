@@ -884,8 +884,17 @@
   gap: 0.9rem;
 }
 
+.dash-card-row .dash-listing {
+  grid-template-rows: auto 1fr;
+}
+
+.dash-card-row .dash-listing__body {
+  grid-template-rows: auto auto auto auto auto 1fr auto;
+}
+
 .dash-card-row .dash-listing__actions {
   flex-wrap: wrap;
+  align-self: end;
 }
 
 .dash-card-facts {

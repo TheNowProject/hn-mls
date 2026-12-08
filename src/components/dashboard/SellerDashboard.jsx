@@ -3,12 +3,10 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
-  Buildings,
   CalendarCheck,
   ChartBar,
   FolderOpen,
   HouseLine,
-  MapPin,
   NotePencil,
   ShareNetwork,
   ShieldCheck,
@@ -38,7 +36,7 @@ import {
   Steps,
   TaskList,
 } from './DashboardParts.jsx'
-import { areaArticle, formatArea, formatBillions, formatDate, formatDateTime, formatLocation, formatMoney } from './dashboardFormat.js'
+import { areaArticle, formatBillions, formatDate, formatDateTime, formatMoney } from './dashboardFormat.js'
 
 
 const ICONS = { house: HouseLine, signpost: Signpost, shield: ShieldCheck, share: ShareNetwork, chart: ChartBar, calendar: CalendarCheck, folder: FolderOpen, bell: Bell }
@@ -211,6 +209,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
   const activeListings = cases.filter(({ projection }) => isPublished(projection) && !projection.transaction?.completedAt)
   const processing = cases.filter(({ projection }) => projection.transaction?.id && !projection.transaction.completedAt)
   const transactions = cases.filter(({ projection }) => projection.transaction?.id)
+  const completed = transactions.filter(({ projection }) => projection.transaction.completedAt)
   const confirmations = cases.flatMap(({ projection }) => openWorkItems(projection)
     .filter(({ kind }) => kind !== 'transaction')
     .map((item) => ({ ...item, projection })))
@@ -383,24 +382,21 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
       context={`Ngữ cảnh: Quản lý bán · ${account.memberCode}`}
       tasks={tasks}
       emptyTasks="Không có đề nghị, lịch xem hay việc giao dịch nào chờ bạn."
-      metrics={[
-        { label: 'Bất động sản liên kết', value: cases.length, hint: 'Mở danh sách Bất động sản', onOpen: () => onNavigate('#/vai-tro/seller/bat-dong-san'), testId: 'dash-metric-properties' },
-        { label: 'Tin bán đang hoạt động', value: activeListings.length, hint: 'Đã phát hành, chưa hoàn tất giao dịch', onOpen: () => go('tin-ban-cua-toi?trang-thai=hoat-dong'), testId: 'dash-metric-listings' },
-        { label: 'Yêu cầu chờ xác nhận', value: confirmations.length + requestedViewings.length, hint: `${confirmations.length} hồ sơ · ${requestedViewings.length} lịch xem`, onOpen: () => go('xac-nhan'), testId: 'dash-metric-pending' },
-        { label: 'Hồ sơ giao dịch đang xử lý', value: processing.length, hint: `${transactions.length - processing.length} đã hoàn thành`, onOpen: () => go('giao-dich?trang-thai=dang-xu-ly'), testId: 'dash-metric-transactions' },
-      ]}
+      metrics={{
+        properties: { value: cases.length, hint: 'Hồ sơ liên kết với tài khoản', onOpen: () => onNavigate('#/vai-tro/seller/bat-dong-san') },
+        selling: { value: activeListings.length, hint: 'Tin bán đã phát hành lên HouseNow', onOpen: () => go('tin-ban-cua-toi?trang-thai=hoat-dong') },
+        pending: { value: confirmations.length + requestedViewings.length, hint: `${confirmations.length} hồ sơ · ${requestedViewings.length} lịch xem`, onOpen: () => go('xac-nhan') },
+        completed: { value: completed.length, hint: `${processing.length} đang xử lý`, onOpen: () => go('giao-dich') },
+      }}
       apps={apps}
       icons={ICONS}
       listings={{
-        meta: `${cases.length} hồ sơ · ${activeListings.length} đang hoạt động`,
-        content: (
-          <>
-            <div className="dash-card-row">
-              {listingCases.slice(0, 3).map(({ caseId, projection }) => <SellerListingCard key={caseId} projection={projection} pending={corrections.some(({ listingId, status }) => listingId === projection.listing?.id && status === CORRECTION_PENDING)} onOpen={() => go('tin-ban-cua-toi')} />)}
-            </div>
-            <button type="button" className="dash-button" onClick={() => go('tin-ban-cua-toi')} data-testid="dash-my-listings-all">Quản lý Tin bán của tôi ({cases.length} hồ sơ) <ArrowRight aria-hidden="true" /></button>
-          </>
-        ),
+        meta: `${cases.length} hồ sơ · ${activeListings.length} đang bán`,
+        items: listingCases.map(({ projection }) => sellerListingItem(projection, {
+          pending: corrections.some(({ listingId, status }) => listingId === projection.listing?.id && status === CORRECTION_PENDING),
+          onOpen: () => go('tin-ban-cua-toi'),
+        })),
+        more: { label: `Quản lý Tin bán của tôi (${cases.length} hồ sơ)`, open: () => go('tin-ban-cua-toi') },
       }}
       deals={{
         meta: `${transactions.length} giao dịch`,
@@ -431,38 +427,32 @@ function reportArticle(entry) {
   }
 }
 
-/** Overview card of one linked property and its Tin bán; managing it happens in “Tin bán của tôi”. */
-function SellerListingCard({ projection, pending, onOpen }) {
+/** “Tin bán của tôi” card data for one linked property; managing it happens in the full view. */
+function sellerListingItem(projection, { pending, onOpen }) {
   const listing = projection.listing
-  const TypeIcon = listing?.propertyType === 'Căn hộ chung cư' ? Buildings : HouseLine
-  const next = nextListingStep(projection)
-  return (
-    <article className="dash-listing" data-testid={`dash-listing-card-${projection.property.id}`}>
-      <div className="dash-listing__media" aria-label="Chưa có ảnh từ nguồn">
-        <TypeIcon weight="duotone" aria-hidden="true" />
-        <small>Chưa có ảnh từ nguồn</small>
-        {pending ? <span className="dash-listing__new">Chờ Sàn xử lý</span> : null}
-      </div>
-      <div className="dash-listing__body">
-        <span className="dash-eyebrow"><StatusPill tone={isPublished(projection) ? 'success' : listing ? 'warning' : 'neutral'}>{listing?.status ?? 'Chưa có Tin bán'}</StatusPill></span>
-        <h3><button type="button" className="dash-link" onClick={onOpen}>{projection.property.label}</button></h3>
-        <p><MapPin aria-hidden="true" /> {formatLocation(projection.property.location)}</p>
-        <div className="dash-listing__price">
-          <strong>{formatBillions(listing?.askingPrice?.value) ?? 'Chưa có giá chào'}</strong>
-          <span>{formatArea(listing?.area) ?? ''}</span>
-        </div>
-        <dl className="dash-card-facts">
-          <div><dt>PLID</dt><dd className="landing-portal-mono" data-testid={`dash-plid-${projection.property.id}`}>{listing?.id ?? 'Chưa cấp'}</dd></div>
-          <div><dt>Môi giới</dt><dd data-testid={`dash-broker-${projection.property.id}`}>{brokerLabel(projection.representation)}</dd></div>
-          <div><dt>Kênh đăng</dt><dd>{isPublished(projection) ? 'HouseNow' : 'Chưa phát hành'}</dd></div>
-          {projection.transaction?.id
-            ? <div><dt>Giao dịch</dt><dd>{projection.transaction.status}</dd></div>
-            : <div><dt>Tiếp theo</dt><dd>{next.label}</dd></div>}
-        </dl>
-        <small className="dash-listing__source landing-portal-mono">{projection.property.id}</small>
-      </div>
-    </article>
-  )
+  const id = projection.property.id
+  return {
+    testId: `dash-listing-card-${id}`,
+    type: listing?.propertyType,
+    status: listing?.status ?? 'Chưa có Tin bán',
+    statusTone: isPublished(projection) ? 'success' : listing ? 'warning' : 'neutral',
+    badge: pending ? 'Chờ Sàn xử lý' : null,
+    title: projection.property.label,
+    onOpen,
+    location: projection.property.location,
+    askingPrice: listing?.askingPrice?.value,
+    area: listing?.area,
+    facts: [
+      { label: 'PLID', value: listing?.id ?? 'Chưa cấp', mono: true, testId: `dash-plid-${id}` },
+      { label: 'Môi giới', value: brokerLabel(projection.representation), testId: `dash-broker-${id}` },
+      { label: 'Kênh đăng', value: isPublished(projection) ? 'HouseNow' : 'Chưa phát hành' },
+      projection.transaction?.id
+        ? { label: 'Giao dịch', value: projection.transaction.status }
+        : { label: 'Tiếp theo', value: nextListingStep(projection).label },
+    ],
+    footer: id,
+    actions: <button type="button" className="dash-button" onClick={onOpen}>Chi tiết <ArrowRight weight="bold" aria-hidden="true" /></button>,
+  }
 }
 
 function SellerDeal({ caseId, projection, onNavigate }) {
