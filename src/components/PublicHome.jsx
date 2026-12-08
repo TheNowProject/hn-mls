@@ -35,7 +35,7 @@ const RETURN_WORKSPACE = 'khong-gian-lam-viec'
 const RETURN_NOTIFICATIONS = 'thong-bao'
 const ACTIVE_LISTINGS_HASH = '#/tin-ban?trang-thai=dang-ban'
 const TUTORIAL_URL = '/demo/vmls/'
-const FEATURED_LISTING_LIMIT = 6
+const FEATURED_LISTING_LIMIT = 5
 
 const PERSONAS = Object.freeze([
   {

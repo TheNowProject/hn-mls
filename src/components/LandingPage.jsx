@@ -555,8 +555,8 @@ export function LandingPage({
         ) : (
           <>
         <div className="landing-v5-container landing-portal-intro">
-          <p className="landing-v5-eyebrow"><span /> Cổng ứng dụng HNRE</p>
-          <h1>Hạ tầng giao dịch Bất động sản Hà Nội</h1>
+          <p className="landing-v5-eyebrow"><span /> {account ? `Ứng dụng của tôi · ${role?.label ?? ''}` : 'Cổng ứng dụng HNRE'}</p>
+          <h1 data-testid="portal-greeting">{account ? `Chào ${account.displayName}` : 'Hạ tầng giao dịch Bất động sản Hà Nội'}</h1>
         </div>
 
         <div className="landing-v5-container landing-portal-layout">

@@ -1822,7 +1822,8 @@
 .v5-property-row {
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+  /* Fixed status column so the ID column starts at the same edge on every row. */
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 13rem auto;
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.3rem;
@@ -1857,6 +1858,10 @@ button.v5-property-row:focus-visible {
   font-size: 0.78rem;
 }
 
+.v5-property-row > .v5-status {
+  justify-self: end;
+}
+
 .v5-property-row > svg {
   color: var(--registry-green);
 }
@@ -1875,6 +1880,10 @@ button.v5-property-row:focus-visible {
 
   .v5-property-row__ids {
     grid-column: 1;
+  }
+
+  .v5-property-row > .v5-status {
+    justify-self: start;
   }
 }
 

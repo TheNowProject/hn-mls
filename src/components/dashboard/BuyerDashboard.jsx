@@ -439,7 +439,6 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
     <DashboardOverview
       eyebrow="Ứng dụng của tôi · Người mua"
       account={account}
-      context={`Ngữ cảnh: Tìm mua · ${account.memberCode}`}
       tasks={tasks}
       emptyTasks="Không có yêu cầu xác nhận hay việc giao dịch nào chờ bạn."
       metrics={{

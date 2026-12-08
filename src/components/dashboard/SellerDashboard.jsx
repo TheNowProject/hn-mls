@@ -328,7 +328,6 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
     <DashboardOverview
       eyebrow="Ứng dụng của tôi · Người bán"
       account={account}
-      context={`Ngữ cảnh: Quản lý bán · ${account.memberCode}`}
       tasks={tasks}
       emptyTasks="Không có yêu cầu xác nhận hay việc giao dịch nào chờ bạn."
       metrics={{

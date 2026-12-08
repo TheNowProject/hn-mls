@@ -278,6 +278,10 @@
   gap: 1rem;
 }
 
+.landing-v5-listing-grid.landing-home-listings {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
 .landing-v5-listing-card {
   position: relative;
   display: flex;
