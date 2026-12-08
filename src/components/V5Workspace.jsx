@@ -1156,6 +1156,7 @@ export function V5Workspace({
   onLogout,
   onOpenDossier,
   onOpenLanding,
+  appsHash = null,
   onReset,
   vneidControl = null,
   presentationMode = false,
@@ -1235,15 +1236,14 @@ export function V5Workspace({
   const canRequestRepresentationAgain = role.id === 'agent'
     && hasAction(projection, V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN)
   const hasDossier = Boolean(projection.property)
-  // Danh sách BĐS: the primary property for Vận hành as before; for Người bán and Môi giới, a
-  // property only once an Agent has requested its selling rights; the Người mua only with a transaction.
+  // Danh sách BĐS: for Người bán, Môi giới and Vận hành, a property only once an Agent has
+  // requested its selling rights; the Người mua only with a transaction.
   const propertyListItems = cases
-    .filter(({ isPrimary, projection: item }) => {
+    .filter(({ projection: item }) => {
       if (!item?.property) return false
       const requested = Boolean(item.representation?.status) && item.representation.status !== 'Chưa gửi'
       if (role.id === 'buyer') return true
-      if (role.id === 'agent' || role.id === 'brokerage' || role.id === 'seller') return requested
-      return isPrimary || requested
+      return requested
     })
     .map(({ projection: item }) => ({
       property: item.property,
@@ -1311,7 +1311,12 @@ export function V5Workspace({
       <a className="skip-link" href="#workspace-main">Bỏ qua điều hướng</a>
       <header className="v5-app-header" data-guide-slot="workspace-header">
         <button type="button" className="v5-brand-button" onClick={onOpenLanding} aria-label="Về trang chủ HNRE" data-guide-slot="workspace-brand" data-guide-locked={presentationMode ? 'true' : undefined} disabled={presentationMode}><BrandMark inverse /></button>
-        <div className="v5-data-label" data-guide-slot="workspace-dataset"><span>Sổ bộ dữ liệu</span><strong>{projection.dataLabel}</strong></div>
+        {appsHash ? (
+          <nav className="v5-header-nav" aria-label="Điều hướng tài khoản">
+            <a href="#/" data-testid="workspace-nav-home">Trang chủ</a>
+            <a href={appsHash} data-testid="workspace-nav-apps">Ứng dụng của tôi</a>
+          </nav>
+        ) : <span aria-hidden="true" />}
         <div className="v5-header-actions">
           {vneidControl ? <span className="v5-external-control" inert={presentationMode ? '' : undefined} {...guideLockAttributes(presentationMode)}>{vneidControl}</span> : null}
           <NotificationCenter notifications={notifications} unreadCount={unreadCount} onOpen={openNotification} onOpenScreen={section ? () => onNavigate('notifications') : null} locked={presentationMode} />

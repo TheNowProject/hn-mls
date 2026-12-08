@@ -16,7 +16,7 @@ test('mỗi tài khoản đăng nhập đúng vai trò, giữ phiên khi refresh
   for (const [roleId, account] of Object.entries(DEMO_LOGINS)) {
     await signIn(page, roleId, { identifier: roleId === 'brokerage' ? account.email.toUpperCase() : account.username })
     if (DASHBOARD_ROLE_IDS.includes(roleId)) {
-      // Người mua and Người bán land on “Tổng quan của tôi” and keep it across a refresh.
+      // Người mua and Người bán land on “Ứng dụng của tôi” and keep it across a refresh.
       await expect(page.getByTestId('personal-dashboard')).toHaveAttribute('data-role', roleId)
       await expect(page.getByTestId('dash-account')).toContainText(account.roleLabel)
       // Both roles see the same three apps.
@@ -28,10 +28,13 @@ test('mỗi tài khoản đăng nhập đúng vai trò, giữ phiên khi refresh
     } else {
       await expect(page.getByTestId('landing-page')).toBeVisible()
       await expect(page.getByTestId('header-account')).toContainText(account.roleLabel)
-      await expect(page.getByTestId('account-overview')).toContainText(account.name)
+      await expect(page.getByTestId('nav-apps')).toHaveAttribute('aria-current', 'page')
+      await expect(page.getByTestId('portal-guides')).toContainText('Báo cáo, tin tức và hướng dẫn')
+      await expect(page.getByText('Tài khoản hội viên')).toHaveCount(0)
+      await expect(page.locator('[data-testid^="external-tile-"]')).toHaveCount(0)
 
       await page.reload()
-      await expect(page).toHaveURL(/#\/$/)
+      await expect(page).toHaveURL(/#\/ung-dung$/)
       await expect(page.getByTestId('header-account')).toContainText(account.name)
 
       await page.getByTestId('header-workspace').click()
@@ -76,7 +79,7 @@ test('form đăng nhập báo lỗi sai mật khẩu, hiển thị trạng thái
 
   await page.getByTestId('login-password').fill(DEMO_LOGINS.agent.password)
   await page.getByTestId('login-password').press('Enter')
-  await expect(page).toHaveURL(/#\/$/)
+  await expect(page).toHaveURL(/#\/ung-dung$/)
   await expect(page.getByTestId('header-account')).toContainText(DEMO_LOGINS.agent.name)
 
   await page.getByTestId('logout').click()
@@ -119,11 +122,11 @@ test('URL workspace bị chặn khi chưa đăng nhập hoặc khác vai trò', 
   await expect(page.getByTestId('login-dialog')).toHaveCount(0)
 })
 
-test('Tổng quan của tôi: chặn vai trò khác, giữ đích đến sau đăng nhập và lưu nhu cầu, tin, so sánh', async ({ page }) => {
+test('Ứng dụng của tôi (Người mua/Người bán): chặn vai trò khác, giữ đích đến sau đăng nhập và lưu nhu cầu, tin, so sánh', async ({ page }) => {
   // Signed out: the dashboard asks for sign-in and continues to the requested screen afterwards.
   await page.goto('/#/tong-quan/so-sanh')
   await expect(page).toHaveURL(/#\/dang-nhap\?tiep=%23%2Ftong-quan%2Fso-sanh$/)
-  await expect(page.getByTestId('app-notice')).toContainText('Đăng nhập để mở Tổng quan của tôi.')
+  await expect(page.getByTestId('app-notice')).toContainText('Đăng nhập để mở Ứng dụng của tôi.')
   await page.getByTestId('login-identifier').fill(DEMO_LOGINS.buyer.username)
   await page.getByTestId('login-password').fill(DEMO_LOGINS.buyer.password)
   await page.getByTestId('login-password').press('Enter')
@@ -176,7 +179,7 @@ test('Tổng quan của tôi: chặn vai trò khác, giữ đích đến sau đ�
   await expect(page).toHaveURL(/#\/vai-tro\/buyer\/bat-dong-san$/)
   await signIn(page, 'agent')
   await page.goto('/#/tong-quan')
-  await expect(page).toHaveURL(/#\/$/)
+  await expect(page).toHaveURL(/#\/ung-dung$/)
   await expect(page.getByTestId('app-notice')).toContainText('dành cho tài khoản Người mua và Người bán')
 
   // The buyer's saved data is not shown to the Người bán.
@@ -338,8 +341,7 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await expect(page.locator('.landing-portal-tile__status, .landing-portal-legend')).toHaveCount(0)
   await expect(page.getByTestId('app-count')).toHaveText('33 ứng dụng')
   await expect(page.locator('[data-testid^="app-tile-"]')).toHaveCount(16)
-  await expect(page.locator('[data-testid^="external-tile-"]')).toHaveCount(8)
-  await expect(page.getByTestId('external-tile-vneid')).toContainText('Định danh điện tử')
+  await expect(page.locator('[data-testid^="external-tile-"]')).toHaveCount(0)
 
   await page.getByTestId('app-toggle').click()
   await expect(page.locator('[data-testid^="app-tile-"]')).toHaveCount(33)
@@ -354,7 +356,6 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await page.getByTestId('app-search').fill('thue')
   await expect(page.locator('[data-testid^="app-tile-"]')).not.toHaveCount(0)
   await expect(page.getByTestId('app-tile-processing')).toBeVisible()
-  await expect(page.getByTestId('external-tile-tax')).toBeVisible()
   await expect(page.getByTestId('app-toggle')).toHaveCount(0)
   await page.getByTestId('app-search').fill('khong co ung dung nay')
   await expect(page.getByTestId('app-empty')).toBeVisible()
@@ -369,21 +370,12 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await page.getByTestId('login-identifier').fill(DEMO_LOGINS.seller.username)
   await page.getByTestId('login-password').fill(DEMO_LOGINS.seller.password)
   await page.getByTestId('login-password').press('Enter')
-  // Người bán lands on “Tổng quan của tôi”; the portal stays one click away.
+  // Người bán lands on “Ứng dụng của tôi” (their dashboard); “Trang chủ” is the public landing page.
   await expect(page).toHaveURL(/#\/tong-quan$/)
   await page.getByRole('link', { name: 'Trang chủ' }).click()
   await expect(page).toHaveURL(/#\/$/)
-
-  await page.getByTestId('app-tile-npid').click()
-  await expect(page.getByTestId('intro-notice')).toContainText(INTRO_NOTICE)
-  await expect(page.getByTestId('intro-notice-login')).toHaveCount(0)
-  await page.getByTestId('external-tile-housing-market').click()
-  await expect(page.getByTestId('intro-notice')).toContainText(INTRO_NOTICE)
-  await expect(page).toHaveURL(/#\/$/)
-  await expect(page.locator('.landing-portal-tile[href]')).toHaveCount(0)
-
-  // For Người bán, the portal's workspace entry opens “Tổng quan của tôi”, whose metric reaches the property list.
-  await page.getByTestId('app-tile-living-registry').click()
+  await expect(page.getByTestId('home-listings')).toBeVisible()
+  await page.goto('/#/ung-dung')
   await expect(page).toHaveURL(/#\/tong-quan$/)
   await page.getByTestId('dash-metric-properties').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/bat-dong-san$/)
@@ -446,8 +438,24 @@ test('thẻ Môi giới mở đăng nhập rồi vào cổng ứng dụng', asyn
   await page.getByTestId('login-identifier').fill(DEMO_LOGINS.agent.username)
   await page.getByTestId('login-password').fill(DEMO_LOGINS.agent.password)
   await page.getByTestId('login-password').press('Enter')
-  await expect(page).toHaveURL(/#\/$/)
+  await expect(page).toHaveURL(/#\/ung-dung$/)
   await expect(page.getByTestId('app-count')).toHaveText('33 ứng dụng')
+
+  await page.getByTestId('app-tile-npid').click()
+  await expect(page.getByTestId('intro-notice')).toContainText(INTRO_NOTICE)
+  await expect(page.getByTestId('intro-notice-login')).toHaveCount(0)
+  await expect(page).toHaveURL(/#\/ung-dung$/)
+  await expect(page.locator('.landing-portal-tile[href]')).toHaveCount(0)
+  await page.getByTestId('nav-home').click()
+  await expect(page).toHaveURL(/#\/$/)
+  await page.getByTestId('nav-apps').click()
+  await expect(page).toHaveURL(/#\/ung-dung$/)
+  await page.getByTestId('app-tile-living-registry').click()
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/bat-dong-san$/)
+  await expect(page.getByTestId('workspace-nav-apps')).toHaveText('Ứng dụng của tôi')
+  await expect(page.getByText('Sổ bộ dữ liệu')).toHaveCount(0)
+  await page.getByTestId('workspace-nav-home').click()
+  await expect(page).toHaveURL(/#\/$/)
 })
 
 test('landing công khai trên mobile thu gọn điều hướng và mở bài kiến thức', async ({ page }) => {
@@ -542,8 +550,10 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await expect(page.getByTestId('advance-processing')).toContainText('Đã hoàn thành giao dịch và thông báo đến người bán, người mua')
   await expect(page.locator('.v5-workspace-heading')).toContainText('Đã hoàn thành sang tên')
   // The primary journey is untouched by the other property's progress.
+  // Vận hành sees Phú Thượng only once a broker requests its selling rights, and it never got here.
   await page.getByTestId('nav-property-list').click()
-  await expect(page.getByTestId('property-row-NPID-HN-10421')).not.toContainText('PTID')
+  await expect(page.getByTestId('property-row-NPID-HN-10501')).toBeVisible()
+  await expect(page.getByTestId('property-row-NPID-HN-10421')).toHaveCount(0)
 
   // Both parties are told the transfer is complete, and the notice opens this property's dossier.
   await signIn(page, 'seller')

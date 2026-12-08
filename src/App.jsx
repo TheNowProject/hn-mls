@@ -50,9 +50,10 @@ function workspaceHash(roleId) {
   return `#/vai-tro/${roleId}/bat-dong-san`
 }
 
-// Người mua and Người bán start from “Tổng quan của tôi”; other roles keep the portal and workspace.
+// “Ứng dụng của tôi”: the personal dashboard for Người mua and Người bán, the application portal for
+// every other role. `#/` is the public landing page for everyone.
 function homeHash(roleId) {
-  return DASHBOARD_ROLES.includes(roleId) ? DASHBOARD_HASH : '#/'
+  return DASHBOARD_ROLES.includes(roleId) ? DASHBOARD_HASH : PORTAL_HASH
 }
 
 // Workspace screens; `cong-viec` is the former name of the property list and still resolves to it.
@@ -161,15 +162,6 @@ function initialAccount() {
   } catch {
     return null
   }
-}
-
-function accountStatus(projection) {
-  if (!projection) return 'Chưa có hồ sơ'
-  if (projection.transaction?.completedAt) return 'Đã hoàn thành sang tên'
-  if (projection.transaction?.id) return `Giao dịch ${projection.transaction.id}`
-  if (projection.listing?.id) return `Tin bán ${projection.listing.id}`
-  if (projection.property?.id) return `Bất động sản ${projection.property.id}`
-  return 'Chưa có hồ sơ được chia sẻ'
 }
 
 function initialVneidSession() {
@@ -282,7 +274,8 @@ export default function App() {
   // Redirects never touch business state, so a journey continues across sign-ins.
   const guardRedirect = !route.valid ? null
     : (route.roleId || route.page === 'dashboard') && !account ? loginHash(hash)
-      : route.page === 'dashboard' && !DASHBOARD_ROLES.includes(account.roleId) ? '#/'
+      : route.page === 'dashboard' && !DASHBOARD_ROLES.includes(account.roleId) ? PORTAL_HASH
+        : route.page === 'portal' && account && DASHBOARD_ROLES.includes(account.roleId) ? DASHBOARD_HASH
         : route.roleId && route.roleId !== account.roleId ? workspaceHash(account.roleId)
           : route.page === 'register' && (account.roleId !== 'agent' || !routeCase) ? workspaceHash(account.roleId)
             : route.page === 'login' && account ? resolveReturn(route.returnTo, account.roleId)
@@ -292,9 +285,11 @@ export default function App() {
     if (!guardRedirect) return undefined
     const timeout = window.setTimeout(() => {
       if (guardRedirect.startsWith(LOGIN_HASH)) {
-        setNotice(route.page === 'dashboard' ? 'Đăng nhập để mở Tổng quan của tôi.' : 'Đăng nhập để mở không gian làm việc.')
+        setNotice(route.page === 'dashboard' ? 'Đăng nhập để mở Ứng dụng của tôi.' : 'Đăng nhập để mở không gian làm việc.')
       } else if (route.page === 'dashboard') {
-        setNotice('Tổng quan của tôi dành cho tài khoản Người mua và Người bán.')
+        setNotice('Trang này dành cho tài khoản Người mua và Người bán.')
+      } else if (route.page === 'portal') {
+        // Người mua and Người bán have their own “Ứng dụng của tôi”; no notice needed.
       } else if (route.roleId && route.roleId === account?.roleId) {
         setNotice('Không tìm thấy Bất động sản để đăng ký quyền bán.')
       } else if (route.roleId) {
@@ -328,11 +323,9 @@ export default function App() {
         else window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
         return
       }
-      const isDossierRoute = route.page === 'ho-so'
-      const target = document.getElementById(isDossierRoute ? 'dossier' : 'workspace-main')
-      target?.focus({ preventScroll: true })
-      if (isDossierRoute) target?.scrollIntoView({ block: 'start', behavior: 'auto' })
-      else window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+      // Every workspace screen, the dossier included, opens at the top so its heading and actions show first.
+      document.getElementById(route.page === 'ho-so' ? 'dossier' : 'workspace-main')?.focus({ preventScroll: true })
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     })
     return () => window.cancelAnimationFrame(frame)
   }, [hash, route.page, route.roleId, route.section])
@@ -496,11 +489,11 @@ export default function App() {
   }
 
   if (!route.roleId || !validDossierRoute || guardRedirect) {
-    // Signed-out visitors get the public landing at `#/`; members keep the application portal there.
+    // `#/` is the public landing page for everyone; the application portal lives at `#/ung-dung`.
     const landingView = route.page === 'listings' ? 'listings'
       : route.page === 'article' ? 'article'
         : route.page === 'articles' ? 'articles'
-          : route.page === 'portal' || account ? 'portal'
+          : route.page === 'portal' ? 'portal'
             : 'home'
     return (
       <>
@@ -508,16 +501,16 @@ export default function App() {
           listings={landingListings}
           account={account}
           role={accountRole}
-          accountSummary={{ unread: unreadCount, status: accountStatus(accountProjection) }}
+          accountSummary={{ unread: unreadCount }}
           onLogin={(returnTo) => navigate(loginHash(typeof returnTo === 'string' ? returnTo : null))}
           onLogout={logout}
           onOpenWorkspace={() => account && navigate(DASHBOARD_ROLES.includes(account.roleId) ? DASHBOARD_HASH : workspaceHash(account.roleId))}
+          appsHash={account ? homeHash(account.roleId) : PORTAL_HASH}
           view={landingView}
           listingQuery={route.page === 'listings' ? route.query : null}
           articleId={route.page === 'article' ? route.articleId : null}
           onNavigate={navigate}
           onOpenHome={() => navigate('#/')}
-          onOpenListings={() => navigate(LISTINGS_HASH)}
           registrableProperties={registrableProperties}
           onOpenMarketReports={() => navigate('#/vai-tro/agent/cma')}
           onRegisterProperty={(propertyId) => navigate(`#/vai-tro/agent/dang-ky/${propertyId}`)}
@@ -550,7 +543,8 @@ export default function App() {
         onDispatch={dispatchAction}
         onLogout={logout}
         onOpenDossier={(transactionId) => navigate(`#/vai-tro/${role.id}/ho-so/${transactionId}`)}
-        onOpenLanding={() => navigate(homeHash(role.id))}
+        onOpenLanding={() => navigate('#/')}
+        appsHash={homeHash(role.id)}
         onReset={resetDemo}
         vneidControl={vneidControl}
         section={route.page === 'register' ? 'register' : route.section}

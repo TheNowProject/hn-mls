@@ -147,7 +147,7 @@ function NeedsForm({ needs, onSave, onCancel }) {
 function ViewHeader({ title, lede, onBack, children }) {
   return (
     <header className="dash-view-header">
-      <button type="button" className="dash-back" onClick={onBack} data-testid="dash-back"><ArrowLeft aria-hidden="true" /> Tổng quan của tôi</button>
+      <button type="button" className="dash-back" onClick={onBack} data-testid="dash-back"><ArrowLeft aria-hidden="true" /> Ứng dụng của tôi</button>
       <h1>{title}</h1>
       {lede ? <p>{lede}</p> : null}
       {children}
@@ -437,7 +437,7 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
 
   return (
     <DashboardOverview
-      eyebrow="Tổng quan của tôi · Người mua"
+      eyebrow="Ứng dụng của tôi · Người mua"
       account={account}
       context={`Ngữ cảnh: Tìm mua · ${account.memberCode}`}
       tasks={tasks}

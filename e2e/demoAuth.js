@@ -17,7 +17,7 @@ export async function logoutIfSignedIn(page) {
   }
 }
 
-// Người mua and Người bán land on “Tổng quan của tôi”; the other roles land on the homepage.
+// Người mua and Người bán land on their dashboard; the other roles land on the app portal (#/ung-dung).
 export const DASHBOARD_ROLE_IDS = Object.freeze(['buyer', 'seller'])
 
 /** Signs in through the login dialog and waits for the account's home page. */
@@ -33,7 +33,7 @@ export async function signIn(page, roleId, { identifier } = {}) {
     await expect(page).toHaveURL(/#\/tong-quan$/)
     await expect(page.getByTestId('dash-account')).toContainText(account.name)
   } else {
-    await expect(page).toHaveURL(/#\/$/)
+    await expect(page).toHaveURL(/#\/ung-dung$/)
     await expect(page.getByTestId('header-account')).toContainText(account.name)
   }
 }

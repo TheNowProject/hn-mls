@@ -60,7 +60,7 @@ const PERSONAS = Object.freeze([
     title: 'Tôi là môi giới',
     points: ['Truy cập ứng dụng nghiệp vụ.', 'Quản lý quyền đại diện và Tin bán.', 'Lập báo cáo NCTT và theo dõi hồ sơ.'],
     cta: 'Đăng nhập để truy cập ứng dụng',
-    action: { login: '#/' },
+    action: { login: '#/ung-dung' },
   },
 ])
 

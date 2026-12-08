@@ -30,7 +30,7 @@ function initialStore() {
 function ArticleView({ article, onBack, onOpenListing }) {
   return (
     <article className="landing-portal-panel dash-article" data-testid="dash-article">
-      <button type="button" className="dash-back" onClick={onBack}><ArrowLeft aria-hidden="true" /> Tổng quan của tôi</button>
+      <button type="button" className="dash-back" onClick={onBack}><ArrowLeft aria-hidden="true" /> Ứng dụng của tôi</button>
       <span className="dash-eyebrow">{article.type}{article.illustrative ? ' · Nội dung minh họa' : ''}</span>
       <h1>{article.title}</h1>
       {article.thumbnail ? <img className="dash-article__hero" src={article.thumbnail} alt="" /> : null}
@@ -175,7 +175,7 @@ export default function PersonalDashboard({
           </button>
           <nav aria-label="Điều hướng tài khoản">
             <a href="#/">Trang chủ</a>
-            <a href={DASHBOARD_HASH} aria-current={!segments.length ? 'page' : undefined} data-testid="dash-nav-overview">Tổng quan của tôi</a>
+            <a href={DASHBOARD_HASH} aria-current={!segments.length ? 'page' : undefined} data-testid="dash-nav-overview">Ứng dụng của tôi</a>
           </nav>
           <div className="landing-portal-app-search dash-search">
             <form role="search" onSubmit={(event) => {
@@ -219,7 +219,7 @@ export default function PersonalDashboard({
               {unreadCount ? <span className="landing-v5-unread" aria-hidden="true">{unreadCount}</span> : null}
             </button>
             <div className="landing-portal-session" data-testid="dash-account">
-              <button type="button" className="landing-portal-session__workspace" onClick={() => go()} title={`Tổng quan của tôi · ${account.displayName} · ${role.label}`}>
+              <button type="button" className="landing-portal-session__workspace" onClick={() => go()} title={`Ứng dụng của tôi · ${account.displayName} · ${role.label}`}>
                 <span className="landing-portal-avatar" aria-hidden="true">{initials(account.displayName)}</span>
                 <span className="landing-portal-session__name">
                   <strong>{account.displayName}</strong>
@@ -238,7 +238,7 @@ export default function PersonalDashboard({
         {error ? <p className="dash-alert" role="alert" data-testid="dash-store-error"><Info aria-hidden="true" /> {error}</p> : null}
         {isArticle ? (article
           ? <ArticleView article={article} onBack={() => go()} onOpenListing={role.id === 'buyer' ? (listing) => go(`tin-ban/${listing.id}`) : null} />
-          : <EmptyState icon={LockKey} title="Không tìm thấy nội dung" action={<button type="button" className="dash-button" onClick={() => go()}>Về Tổng quan của tôi</button>}>Bài viết không tồn tại hoặc không dành cho tài khoản này.</EmptyState>)
+          : <EmptyState icon={LockKey} title="Không tìm thấy nội dung" action={<button type="button" className="dash-button" onClick={() => go()}>Về Ứng dụng của tôi</button>}>Bài viết không tồn tại hoặc không dành cho tài khoản này.</EmptyState>)
           : role.id === 'buyer' ? <BuyerDashboard {...roleProps} /> : <SellerDashboard {...roleProps} />}
       </main>
 

@@ -74,7 +74,7 @@ function dossierHash(projection) {
 function ViewHeader({ title, lede, onBack }) {
   return (
     <header className="dash-view-header">
-      <button type="button" className="dash-back" onClick={onBack} data-testid="dash-back"><ArrowLeft aria-hidden="true" /> Tổng quan của tôi</button>
+      <button type="button" className="dash-back" onClick={onBack} data-testid="dash-back"><ArrowLeft aria-hidden="true" /> Ứng dụng của tôi</button>
       <h1>{title}</h1>
       {lede ? <p>{lede}</p> : null}
     </header>
@@ -326,7 +326,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
 
   return (
     <DashboardOverview
-      eyebrow="Tổng quan của tôi · Người bán"
+      eyebrow="Ứng dụng của tôi · Người bán"
       account={account}
       context={`Ngữ cảnh: Quản lý bán · ${account.memberCode}`}
       tasks={tasks}
@@ -343,7 +343,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
         items: listingCases.map(({ projection }) => sellerListingItem(projection, {
           pending: corrections.some(({ listingId, status }) => listingId === projection.listing?.id && status === CORRECTION_PENDING),
           update: projection.notifications?.filter(({ readAt }) => !readAt).at(-1)?.title ?? null,
-          onOpen: () => go('tin-ban-cua-toi'),
+          onOpen: () => onNavigate(dossierHash(projection)),
         })),
         more: { label: `Quản lý Tin bán của tôi (${cases.length} hồ sơ)`, open: () => go('tin-ban-cua-toi') },
         empty: {

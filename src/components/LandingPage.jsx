@@ -42,7 +42,6 @@ import {
   ArrowsClockwise,
   TreeStructure,
   UploadSimple,
-  UserCircle,
   Users,
   X,
 } from '@phosphor-icons/react'
@@ -52,7 +51,23 @@ import PublicListingCard from './PublicListingCard.jsx'
 import { normalizeText, toPublicListing } from '../demo/publicListings.js'
 import { ArticleList, ArticleView, PublicFooter, PublicHome } from './PublicHome.jsx'
 import { PRICE_BANDS, isActivePublicListing, matchesMarketFilter } from '../demo/publicMarket.js'
-import { APP_GROUPS, EXTERNAL_SYSTEMS } from '../demo/appCatalog.js'
+import { APP_GROUPS } from '../demo/appCatalog.js'
+import { ARTICLE_AUTHOR, ARTICLE_CATEGORIES, ARTICLE_DATE, PUBLIC_ARTICLES } from '../demo/publicArticles.js'
+import { GuideCards, Panel } from './dashboard/DashboardParts.jsx'
+import '../styles/dashboard.css'
+
+// “Báo cáo, tin tức và hướng dẫn” beside the portal: the public knowledge articles, in the same
+// cards Người mua and Người bán see on their dashboard.
+const PORTAL_ARTICLES = PUBLIC_ARTICLES
+  .filter((article) => article.category !== 'thong-tin')
+  .map((article) => ({
+    ...article,
+    type: ARTICLE_CATEGORIES.find(({ id }) => id === article.category)?.label ?? 'Kiến thức',
+    thumbnail: article.image?.src,
+    source: ARTICLE_AUTHOR,
+    date: ARTICLE_DATE,
+    href: `#/kien-thuc/${article.id}`,
+  }))
 
 const APP_ICONS = Object.freeze({
   bank: Bank,
@@ -171,51 +186,6 @@ function AppTile({ app, onSelect }) {
   )
 }
 
-function AccountOverview({ account, role, summary, onLogin, onOpenWorkspace }) {
-  if (!account) {
-    return (
-      <section className="landing-portal-panel landing-portal-account" aria-labelledby="landing-account-title" data-testid="account-overview">
-        <header className="landing-portal-panel__header">
-          <h2 id="landing-account-title">Tài khoản hội viên</h2>
-        </header>
-        <div className="landing-portal-account__empty">
-          <UserCircle weight="duotone" aria-hidden="true" />
-          <strong>Chưa đăng nhập</strong>
-          <p>Đăng nhập để xem tổng quan hội viên và mở không gian làm việc của vai trò được gán sẵn.</p>
-          <button type="button" className="landing-portal-primary" onClick={onLogin} data-testid="account-login">
-            <SignIn weight="bold" aria-hidden="true" /> Đăng nhập
-          </button>
-        </div>
-      </section>
-    )
-  }
-
-  return (
-    <section className="landing-portal-panel landing-portal-account" aria-labelledby="landing-account-title" data-testid="account-overview">
-      <header className="landing-portal-panel__header">
-        <h2 id="landing-account-title">Tài khoản hội viên</h2>
-      </header>
-      <div className="landing-portal-account__identity">
-        <span className="landing-portal-avatar" aria-hidden="true">{initials(account.displayName)}</span>
-        <span>
-          <strong>{account.displayName}</strong>
-          <small>{role?.label}{role?.organization ? ` · ${role.organization}` : ''}</small>
-        </span>
-      </div>
-      <dl className="landing-portal-account__facts">
-        <div><dt>Mã hội viên</dt><dd className="landing-portal-mono">{account.memberCode}</dd></div>
-        <div><dt>Trạng thái</dt><dd>Đang hoạt động</dd></div>
-        <div><dt>Thông báo chưa đọc</dt><dd>{summary.unread}</dd></div>
-        <div><dt>Hồ sơ hiện tại</dt><dd>{summary.status}</dd></div>
-        <div><dt>Phí hội viên</dt><dd>Không có khoản cần thanh toán</dd></div>
-      </dl>
-      <button type="button" className="landing-portal-primary" onClick={onOpenWorkspace} data-testid="account-open-workspace">
-        <SquaresFour weight="bold" aria-hidden="true" /> Mở Không gian làm việc
-      </button>
-    </section>
-  )
-}
-
 function initials(name) {
   const parts = String(name ?? '').split(/\s+/).filter(Boolean)
   return [parts[0], parts.length > 1 ? parts.at(-1) : null].filter(Boolean).map((part) => part[0]).join('').toLocaleUpperCase('vi')
@@ -225,13 +195,13 @@ export function LandingPage({
   listings = [],
   account = null,
   role = null,
-  accountSummary = { unread: 0, status: '' },
+  accountSummary = { unread: 0 },
   onLogin = () => {},
   onLogout = () => {},
   onOpenWorkspace = () => {},
+  appsHash = '#/ung-dung',
   view = 'portal',
   onOpenHome = () => {},
-  onOpenListings = () => {},
   registrableProperties = [],
   onRegisterProperty = () => {},
   onOpenMarketReports = () => {},
@@ -304,9 +274,6 @@ export function LandingPage({
         : group.apps,
     }))
     .filter((group) => group.apps.length), [groupFilter, normalizedAppQuery])
-  const matchingExternal = useMemo(() => (normalizedAppQuery
-    ? EXTERNAL_SYSTEMS.filter((system) => normalizeText(`${system.name} ${system.description} ${system.mode}`).includes(normalizedAppQuery))
-    : EXTERNAL_SYSTEMS), [normalizedAppQuery])
   const matchCount = matchingGroups.reduce((total, group) => total + group.apps.length, 0)
   const canCollapse = !normalizedAppQuery && matchingGroups.some((group) => group.apps.length > COLLAPSED_PER_GROUP)
   const showAll = expanded || !canCollapse
@@ -314,7 +281,7 @@ export function LandingPage({
 
   const isListingsView = view === 'listings'
   const isPublicHome = view === 'home'
-  const showAppSearch = Boolean(account) || view === 'portal'
+  const showAppSearch = view === 'portal'
 
   // Signed-out visitors are asked to sign in; signed-in members see the introduction notice.
   function showIntroNotice(text = INTRO_NOTICE) {
@@ -387,7 +354,6 @@ export function LandingPage({
   function handleAppSearch(value) {
     setAppQuery(value)
     if (value.trim()) {
-      if (view !== 'portal') onNavigate(account ? '#/' : '#/ung-dung')
       window.requestAnimationFrame(() => scrollToId('landing-apps'))
     }
   }
@@ -407,15 +373,15 @@ export function LandingPage({
           <button
             className="landing-v5-brand"
             type="button"
-            onClick={() => (isPublicHome || (account && view === 'portal') ? window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }) : onOpenHome())}
+            onClick={() => (isPublicHome ? window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }) : onOpenHome())}
             aria-label="Về trang chủ HNRE"
           >
             <BrandMark inverse ariaLabel="HNRE" />
           </button>
           {account ? (
             <nav aria-label="Điều hướng trang chủ">
-              <a href="#/" aria-current={view === 'portal' ? 'page' : undefined}>Trang chủ</a>
-              <a href="#/tin-ban" aria-current={isListingsView ? 'page' : undefined} data-testid="nav-listings">Tin bán</a>
+              <a href="#/" aria-current={isPublicHome ? 'page' : undefined} data-testid="nav-home">Trang chủ</a>
+              <a href={appsHash} aria-current={view === 'portal' ? 'page' : undefined} data-testid="nav-apps">Ứng dụng của tôi</a>
             </nav>
           ) : (
             <nav id="landing-public-nav" className={menuOpen ? 'is-open' : undefined} aria-label="Điều hướng chính" data-testid="public-nav">
@@ -443,11 +409,9 @@ export function LandingPage({
           <div className="landing-portal-utilities">
             {account ? (
             <>
-            <button type="button" className="landing-portal-icon-button" onClick={onOpenListings} aria-label="Tin bán có định danh, dữ liệu có nguồn" title="Tin bán có định danh, dữ liệu có nguồn" aria-pressed={isListingsView} data-testid="header-listings">
-              <Signpost aria-hidden="true" />
-            </button>
-            <button type="button" className="landing-portal-icon-button" onClick={() => (isListingsView ? onOpenHome() : scrollToId('landing-apps'))} aria-label="Danh mục ứng dụng" title="Danh mục ứng dụng">
-              <SquaresFour aria-hidden="true" />
+            <button type="button" className="landing-portal-icon-button dash-bell" onClick={() => onNavigate(`#/vai-tro/${account.roleId}/thong-bao`)} aria-label={`Thông báo, ${accountSummary.unread} chưa đọc`} title="Thông báo" data-testid="header-notifications">
+              <Bell aria-hidden="true" />
+              {accountSummary.unread ? <span className="landing-v5-unread" aria-hidden="true">{accountSummary.unread}</span> : null}
             </button>
             </>
             ) : null}
@@ -457,10 +421,8 @@ export function LandingPage({
                   <span className="landing-portal-avatar" aria-hidden="true">{initials(account.displayName)}</span>
                   <span className="landing-portal-session__name">
                     <strong>{account.displayName}</strong>
-                    <small>{role?.label}</small>
+                    <small>{role?.label} · {account.memberCode}</small>
                   </span>
-                  <span className="landing-portal-session__cta">Không gian làm việc</span>
-                  {accountSummary.unread ? <span className="landing-v5-unread" aria-label={`${accountSummary.unread} thông báo chưa đọc`}>{accountSummary.unread}</span> : null}
                 </button>
                 <button type="button" className="landing-portal-icon-button" onClick={onLogout} aria-label="Đăng xuất" title="Đăng xuất" data-testid="logout">
                   <SignOut aria-hidden="true" />
@@ -645,30 +607,9 @@ export function LandingPage({
           </section>
 
           <div className="landing-portal-aside">
-            <AccountOverview account={account} role={role} summary={accountSummary} onLogin={onLogin} onOpenWorkspace={onOpenWorkspace} />
-
-            <section className="landing-portal-panel landing-portal-external" aria-labelledby="landing-external-title">
-              <header className="landing-portal-panel__header">
-                <h2 id="landing-external-title">Hệ thống liên thông, dịch vụ bổ sung và đối tác</h2>
-              </header>
-              <p className="landing-portal-external__note">Các hệ thống bên ngoài HNRE trao đổi bản ghi, sự kiện xử lý và phản hồi với nền tảng.</p>
-              {matchingExternal.length ? (
-                <ul className="landing-portal-grid is-external">
-                  {matchingExternal.map((system) => {
-                    const Icon = APP_ICONS[system.icon] ?? Plug
-                    return (
-                      <li key={system.id}>
-                        <button type="button" className="landing-portal-tile is-external" onClick={() => showIntroNotice()} data-testid={`external-tile-${system.id}`}>
-                          <span className="landing-portal-tile__icon" aria-hidden="true"><Icon weight="duotone" /></span>
-                          <strong>{system.name}</strong>
-                          <small>{system.description}</small>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              ) : <p className="landing-portal-external__note">Không có hệ thống liên thông khớp từ khóa.</p>}
-            </section>
+            <Panel id="dash-guides" title="Báo cáo, tin tức và hướng dẫn" testId="portal-guides">
+              <GuideCards articles={PORTAL_ARTICLES} onOpen={(article) => onNavigate(article.href)} />
+            </Panel>
           </div>
         </div>
 

@@ -130,7 +130,7 @@ test('landing công khai chỉ hiện Listing đã tồn tại và đăng nhập
   await page.getByTestId('login-identifier').fill('moigioi')
   await page.getByTestId('login-password').fill('MoiGioi@2026')
   await page.getByTestId('login-password').press('Enter')
-  await expect(page).toHaveURL(/#\/$/)
+  await expect(page).toHaveURL(/#\/ung-dung$/)
   await expect(page.getByTestId('landing-page')).toBeVisible()
   await expect(page.getByTestId('header-account')).toContainText('Phạm Quang Minh')
   await page.getByTestId('header-workspace').click()
@@ -489,6 +489,8 @@ test('runtime dùng toàn bộ asset cục bộ, không gọi API nguồn và kh
   })
 
   await page.reload()
+  // Vận hành sees the property once a broker has requested its selling rights.
+  await requestRepresentation(page)
   await openRole(page, 'vmls')
   await expect(page.getByTestId('ops-controls')).toBeVisible()
   expect(errors).toEqual([])
