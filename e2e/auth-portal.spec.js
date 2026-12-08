@@ -180,8 +180,9 @@ test('Tổng quan của tôi: chặn vai trò khác, giữ đích đến sau đ�
   // The buyer's saved data is not shown to the Người bán.
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metrics')).toHaveText(/Bất động sản của tôi.*Bất động sản đang bán.*Yêu cầu chờ xác nhận.*Giao dịch đã hoàn thành/s)
-  await expect(page.getByTestId('dash-metric-properties')).toContainText('1')
-  await expect(page.getByTestId('dash-plid-NPID-HN-10421')).toHaveText('Chưa cấp')
+  // No Môi giới has requested selling rights yet, so no property is linked, Phú Thượng included.
+  await expect(page.getByTestId('dash-metric-properties')).toContainText('0')
+  await expect(page.getByTestId('dash-my-listings-empty')).toBeVisible()
   await expect(page.getByTestId('personal-dashboard')).not.toContainText('PLID-HN-00210')
 })
 
@@ -384,7 +385,8 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await expect(page).toHaveURL(/#\/tong-quan$/)
   await page.getByTestId('dash-metric-properties').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/bat-dong-san$/)
-  await expect(page.getByTestId('property-row-NPID-HN-10421')).toBeVisible()
+  await expect(page.getByTestId('property-row-NPID-HN-10421')).toHaveCount(0)
+  await expect(page.getByTestId('property-list')).toContainText('Chưa có Bất động sản nào')
 })
 
 test('landing công khai: số liệu HouseNow lọc theo khu vực và loại hình, biểu đồ mở đúng tìm kiếm HouseNow, đăng nhập giữ đích đến', async ({ page }) => {
@@ -502,7 +504,7 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await page.reload()
   await expect(page.locator('#dossier')).toContainText('PLID-HN-00301')
   await page.getByTestId('nav-property-list').click()
-  await expect(page.getByTestId('property-row-NPID-HN-10421')).toBeVisible()
+  await expect(page.getByTestId('property-row-NPID-HN-10421')).toHaveCount(0)
   await expect(page.getByTestId('property-row-NPID-HN-10501')).toContainText('PLID-HN-00301')
 
   // Môi giới: publish, find it on Tin bán, declare the notarized transaction.

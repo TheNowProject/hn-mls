@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PUBLIC_LISTINGS } from '../src/demo/v5Data.js'
+import { PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, PUBLIC_LISTINGS } from '../src/demo/v5Data.js'
 import { V5_CASES } from '../src/demo/v5Cases.js'
-import { journeyForCase } from '../src/demo/v5Journey.js'
+import { V5_ACTIONS, journeyForCase } from '../src/demo/v5Journey.js'
 import {
   CORRECTION_PENDING,
   accountData,
@@ -58,12 +58,14 @@ test('a correction request stays pending and never changes the Tin bán', () => 
   assert.equal(requestListingCorrection(next, { ...input, proposedValue: 18_000_000_000 }), next)
 })
 
-test('seller scope matches Danh sách BĐS: the primary property plus properties with a request', () => {
-  const projections = V5_CASES.map(({ caseId }, index) => ({
-    caseId,
-    isPrimary: index === 0,
-    projection: journeyForCase(caseId).projectV5StateForRole(journeyForCase(caseId).createV5InitialState(), 'seller'),
-  }))
+test('seller scope matches Danh sách BĐS: only properties an Agent has requested', () => {
+  const project = (state, caseId) => journeyForCase(caseId).projectV5StateForRole(state, 'seller')
+  const initial = V5_CASES.map(({ caseId }, index) => ({ caseId, isPrimary: index === 0, projection: project(journeyForCase(caseId).createV5InitialState(), caseId) }))
+  assert.deepEqual(sellerCases(initial), [])
+
+  const primary = journeyForCase(V5_CASES[0].caseId)
+  const requested = primary.v5Reducer(primary.createV5InitialState(), { type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, actor: 'agent', payload: PRIMARY_REPRESENTATION_REQUEST_PAYLOAD })
+  const projections = [{ ...initial[0], projection: project(requested, V5_CASES[0].caseId) }, ...initial.slice(1)]
   assert.deepEqual(sellerCases(projections).map(({ projection }) => projection.property.id), ['NPID-HN-10421'])
 })
 

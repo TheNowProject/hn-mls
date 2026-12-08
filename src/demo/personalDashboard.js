@@ -201,13 +201,13 @@ export function transactionProgress(caseId, projection) {
 }
 
 /**
- * Properties linked to the Người bán in Danh sách BĐS: the primary property and every property
- * whose selling rights an Agent has requested. Kept identical to the workspace list so the
+ * Properties linked to the Người bán in Danh sách BĐS: only those whose selling rights an Agent
+ * has requested. Kept identical to the workspace list so the
  * dashboard count matches it.
  */
 export function sellerCases(caseProjections) {
-  return caseProjections.filter(({ isPrimary, projection }) => projection?.property && (isPrimary
-    || (Boolean(projection.representation?.status) && projection.representation.status !== 'Chưa gửi')))
+  return caseProjections.filter(({ projection }) => projection?.property
+    && Boolean(projection.representation?.status) && projection.representation.status !== 'Chưa gửi')
 }
 
 export function buyerCases(caseProjections) {

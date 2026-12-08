@@ -1235,14 +1235,14 @@ export function V5Workspace({
   const canRequestRepresentationAgain = role.id === 'agent'
     && hasAction(projection, V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN)
   const hasDossier = Boolean(projection.property)
-  // Danh sách BĐS: the primary property for its Người bán, Vận hành and Người mua as before; any
-  // property once an Agent has requested its selling rights; the Người mua only with a transaction.
+  // Danh sách BĐS: the primary property for Vận hành as before; for Người bán and Môi giới, a
+  // property only once an Agent has requested its selling rights; the Người mua only with a transaction.
   const propertyListItems = cases
     .filter(({ isPrimary, projection: item }) => {
       if (!item?.property) return false
       const requested = Boolean(item.representation?.status) && item.representation.status !== 'Chưa gửi'
       if (role.id === 'buyer') return true
-      if (role.id === 'agent' || role.id === 'brokerage') return requested
+      if (role.id === 'agent' || role.id === 'brokerage' || role.id === 'seller') return requested
       return isPrimary || requested
     })
     .map(({ projection: item }) => ({

@@ -293,14 +293,6 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
 
   // ---------- overview ----------
 
-  if (!cases.length) {
-    return (
-      <EmptyState icon={HouseLine} title="Chưa có Bất động sản liên kết" testId="dash-no-property">
-        Tài khoản chưa được liên kết với hồ sơ Bất động sản nào. Môi giới gửi đề nghị quyền đại diện để liên kết hồ sơ; nhập mã NPID không tự xác nhận quyền sở hữu. Liên hệ bộ phận hỗ trợ HNRE nếu bạn cần liên kết hồ sơ.
-      </EmptyState>
-    )
-  }
-
   const latestReport = allReports[0] ?? null
   const tasks = [
     ...cases.flatMap(({ projection }) => openWorkItems(projection).map((item) => ({
@@ -324,7 +316,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
   const listingCases = [...cases].sort((left, right) => Number(Boolean(right.projection.listing)) - Number(Boolean(left.projection.listing)))
   const stage = cases.some(({ projection }) => projection.transaction?.id) ? 'giai-doan-ho-so' : cases.some(({ projection }) => projection.listing) ? 'chuan-bi-tin-ban' : 'quyen-dai-dien'
   const guides = guidesFor('seller')
-  const district = cases[0].projection.property.location?.district
+  const district = cases[0]?.projection.property.location?.district
   const articles = [
     latestReport ? reportArticle(latestReport) : null,
     guides.find(({ id }) => id === stage),
@@ -354,6 +346,11 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
           onOpen: () => go('tin-ban-cua-toi'),
         })),
         more: { label: `Quản lý Tin bán của tôi (${cases.length} hồ sơ)`, open: () => go('tin-ban-cua-toi') },
+        empty: {
+          icon: HouseLine,
+          title: 'Chưa có Bất động sản liên kết',
+          text: 'Bất động sản xuất hiện tại đây khi Môi giới gửi đề nghị quyền đại diện cho bạn xác nhận. Nhập mã NPID không tự liên kết hay xác nhận quyền sở hữu.',
+        },
       }}
       deals={{
         meta: `${transactions.length} giao dịch`,

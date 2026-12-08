@@ -340,7 +340,7 @@ export function DashboardOverview({ eyebrow, account, context, tasks, emptyTasks
             {listings.items.length ? (
               <>
                 <div className="dash-card-row">{listings.items.slice(0, 3).map((item) => <MyListingCard key={item.id} item={item} />)}</div>
-                <button type="button" className="dash-button" onClick={listings.more.open} data-testid="dash-my-listings-all">{listings.more.label} <ArrowRight aria-hidden="true" /></button>
+                {listings.items.length > 3 ? <button type="button" className="dash-button" onClick={listings.more.open} data-testid="dash-my-listings-all">{listings.more.label} <ArrowRight aria-hidden="true" /></button> : null}
               </>
             ) : (
               <EmptyState icon={listings.empty.icon} title={listings.empty.title} action={listings.empty.action} testId="dash-my-listings-empty">{listings.empty.text}</EmptyState>
