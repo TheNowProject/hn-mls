@@ -4,6 +4,8 @@ import CmaWorkspace from './components/cma/CmaWorkspace.jsx'
 import CmaPublicView from './components/cma/CmaPublicView.jsx'
 import LandingPage from './components/LandingPage.jsx'
 import V5Workspace from './components/V5Workspace.jsx'
+import PersonalDashboard from './components/dashboard/PersonalDashboard.jsx'
+import { DASHBOARD_HASH, DASHBOARD_ROLES } from './components/dashboard/dashboardFormat.js'
 import VNeIDSessionControl from './components/VNeIDSession.jsx'
 import {
   PRIMARY_LISTING_ID,
@@ -48,6 +50,11 @@ function workspaceHash(roleId) {
   return `#/vai-tro/${roleId}/bat-dong-san`
 }
 
+// Người mua and Người bán start from “Tổng quan của tôi”; other roles keep the portal and workspace.
+function homeHash(roleId) {
+  return DASHBOARD_ROLES.includes(roleId) ? DASHBOARD_HASH : '#/'
+}
+
 // Workspace screens; `cong-viec` is the former name of the property list and still resolves to it.
 const WORKSPACE_SECTIONS = Object.freeze({
   'bat-dong-san': 'list',
@@ -73,13 +80,16 @@ function loginHash(returnTo) {
 }
 
 function resolveReturn(returnTo, roleId) {
-  if (returnTo === RETURN_WORKSPACE) return workspaceHash(roleId)
+  if (returnTo === RETURN_WORKSPACE) return DASHBOARD_ROLES.includes(roleId) ? DASHBOARD_HASH : workspaceHash(roleId)
   if (returnTo === RETURN_NOTIFICATIONS) return `#/vai-tro/${roleId}/thong-bao`
   if (typeof returnTo === 'string' && returnTo.startsWith('#/') && !returnTo.startsWith(LOGIN_HASH)) return returnTo
-  return '#/'
+  return homeHash(roleId)
 }
 
 function parseRoute(rawHash) {
+  if (rawHash === DASHBOARD_HASH || rawHash?.startsWith(`${DASHBOARD_HASH}/`) || rawHash?.startsWith(`${DASHBOARD_HASH}?`)) {
+    return { page: 'dashboard', path: rawHash.slice(DASHBOARD_HASH.length).replace(/^\//, ''), valid: true }
+  }
   const [hash, queryString = ''] = (rawHash ?? '').split('?')
   const query = Object.fromEntries(new URLSearchParams(queryString))
   if (!hash || hash === '#' || hash === '#/') return { page: 'landing', section: query.muc ?? null, valid: true }
@@ -271,17 +281,20 @@ export default function App() {
   // Session guard: workspaces need a signed-in account, and only the account's own role.
   // Redirects never touch business state, so a journey continues across sign-ins.
   const guardRedirect = !route.valid ? null
-    : route.roleId && !account ? loginHash(hash)
-      : route.roleId && route.roleId !== account.roleId ? workspaceHash(account.roleId)
-        : route.page === 'register' && (account.roleId !== 'agent' || !routeCase) ? workspaceHash(account.roleId)
-          : route.page === 'login' && account ? resolveReturn(route.returnTo, account.roleId)
-            : null
+    : (route.roleId || route.page === 'dashboard') && !account ? loginHash(hash)
+      : route.page === 'dashboard' && !DASHBOARD_ROLES.includes(account.roleId) ? '#/'
+        : route.roleId && route.roleId !== account.roleId ? workspaceHash(account.roleId)
+          : route.page === 'register' && (account.roleId !== 'agent' || !routeCase) ? workspaceHash(account.roleId)
+            : route.page === 'login' && account ? resolveReturn(route.returnTo, account.roleId)
+              : null
 
   useEffect(() => {
     if (!guardRedirect) return undefined
     const timeout = window.setTimeout(() => {
       if (guardRedirect.startsWith(LOGIN_HASH)) {
-        setNotice('Đăng nhập để mở không gian làm việc.')
+        setNotice(route.page === 'dashboard' ? 'Đăng nhập để mở Tổng quan của tôi.' : 'Đăng nhập để mở không gian làm việc.')
+      } else if (route.page === 'dashboard') {
+        setNotice('Tổng quan của tôi dành cho tài khoản Người mua và Người bán.')
       } else if (route.roleId && route.roleId === account?.roleId) {
         setNotice('Không tìm thấy Bất động sản để đăng ký quyền bán.')
       } else if (route.roleId) {
@@ -290,7 +303,7 @@ export default function App() {
       navigate(guardRedirect)
     }, 0)
     return () => window.clearTimeout(timeout)
-  }, [account?.roleId, guardRedirect, route.roleId])
+  }, [account?.roleId, guardRedirect, hash, route.page, route.roleId])
 
   useEffect(() => {
     if (!notice) return undefined
@@ -462,6 +475,26 @@ export default function App() {
     return <CmaPublicView key={hash} kind={route.kind} reportId={route.reportId} version={route.version} />
   }
 
+  if (route.page === 'dashboard' && !guardRedirect && accountRole) {
+    return (
+      <>
+        <PersonalDashboard
+          key={account.username}
+          account={account}
+          role={accountRole}
+          caseProjections={caseProjections}
+          publicListings={publicListings}
+          unreadCount={unreadCount}
+          path={route.path}
+          onNavigate={navigate}
+          onLogout={logout}
+        />
+        {noticeToast}
+        <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
+      </>
+    )
+  }
+
   if (!route.roleId || !validDossierRoute || guardRedirect) {
     // Signed-out visitors get the public landing at `#/`; members keep the application portal there.
     const landingView = route.page === 'listings' ? 'listings'
@@ -478,7 +511,7 @@ export default function App() {
           accountSummary={{ unread: unreadCount, status: accountStatus(accountProjection) }}
           onLogin={(returnTo) => navigate(loginHash(typeof returnTo === 'string' ? returnTo : null))}
           onLogout={logout}
-          onOpenWorkspace={() => account && navigate(workspaceHash(account.roleId))}
+          onOpenWorkspace={() => account && navigate(DASHBOARD_ROLES.includes(account.roleId) ? DASHBOARD_HASH : workspaceHash(account.roleId))}
           view={landingView}
           listingQuery={route.page === 'listings' ? route.query : null}
           articleId={route.page === 'article' ? route.articleId : null}
@@ -517,7 +550,7 @@ export default function App() {
         onDispatch={dispatchAction}
         onLogout={logout}
         onOpenDossier={(transactionId) => navigate(`#/vai-tro/${role.id}/ho-so/${transactionId}`)}
-        onOpenLanding={() => navigate('#/')}
+        onOpenLanding={() => navigate(homeHash(role.id))}
         onReset={resetDemo}
         vneidControl={vneidControl}
         section={route.page === 'register' ? 'register' : route.section}

@@ -17,7 +17,10 @@ export async function logoutIfSignedIn(page) {
   }
 }
 
-/** Signs in through the login dialog; a successful login returns to the homepage. */
+// Người mua and Người bán land on “Tổng quan của tôi”; the other roles land on the homepage.
+export const DASHBOARD_ROLE_IDS = Object.freeze(['buyer', 'seller'])
+
+/** Signs in through the login dialog and waits for the account's home page. */
 export async function signIn(page, roleId, { identifier } = {}) {
   const account = DEMO_LOGINS[roleId]
   if (!page.url().startsWith('http')) await page.goto('/')
@@ -26,8 +29,13 @@ export async function signIn(page, roleId, { identifier } = {}) {
   await page.getByTestId('login-identifier').fill(identifier ?? account.username)
   await page.getByTestId('login-password').fill(account.password)
   await page.getByTestId('login-password').press('Enter')
-  await expect(page).toHaveURL(/#\/$/)
-  await expect(page.getByTestId('header-account')).toContainText(account.name)
+  if (DASHBOARD_ROLE_IDS.includes(roleId)) {
+    await expect(page).toHaveURL(/#\/tong-quan$/)
+    await expect(page.getByTestId('dash-account')).toContainText(account.name)
+  } else {
+    await expect(page).toHaveURL(/#\/$/)
+    await expect(page.getByTestId('header-account')).toContainText(account.name)
+  }
 }
 
 /**
@@ -36,7 +44,8 @@ export async function signIn(page, roleId, { identifier } = {}) {
  */
 export async function loginAs(page, roleId, options = {}) {
   await signIn(page, roleId, options)
-  await page.getByTestId('header-workspace').click()
+  if (DASHBOARD_ROLE_IDS.includes(roleId)) await page.goto(`/#/vai-tro/${roleId}/bat-dong-san`)
+  else await page.getByTestId('header-workspace').click()
   await expect(page).toHaveURL(new RegExp(`#/vai-tro/${roleId}/bat-dong-san$`))
   await expect(page.getByTestId('app-shell')).toBeVisible()
   await expect(page.getByTestId('workspace-account')).toContainText(DEMO_LOGINS[roleId].name)

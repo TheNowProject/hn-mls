@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { DEMO_LOGINS, loginAs, logoutIfSignedIn, openDeclaration, openRepresentationRegistration, signIn } from './demoAuth.js'
+import { DASHBOARD_ROLE_IDS, DEMO_LOGINS, loginAs, logoutIfSignedIn, openDeclaration, openRepresentationRegistration, signIn } from './demoAuth.js'
 
 const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v8'
 const AUTH_STORAGE_KEY = 'vmls:demo-auth-session:2026-12:v1'
@@ -15,15 +15,26 @@ test.beforeEach(async ({ page }) => {
 test('mỗi tài khoản đăng nhập đúng vai trò, giữ phiên khi refresh và đăng xuất về trang chủ', async ({ page }) => {
   for (const [roleId, account] of Object.entries(DEMO_LOGINS)) {
     await signIn(page, roleId, { identifier: roleId === 'brokerage' ? account.email.toUpperCase() : account.username })
-    await expect(page.getByTestId('landing-page')).toBeVisible()
-    await expect(page.getByTestId('header-account')).toContainText(account.roleLabel)
-    await expect(page.getByTestId('account-overview')).toContainText(account.name)
+    if (DASHBOARD_ROLE_IDS.includes(roleId)) {
+      // Người mua and Người bán land on “Tổng quan của tôi” and keep it across a refresh.
+      await expect(page.getByTestId('personal-dashboard')).toHaveAttribute('data-role', roleId)
+      await expect(page.getByTestId('dash-account')).toContainText(account.roleLabel)
+      await expect(page.locator('[data-testid^="dash-app-"]')).toHaveCount(8)
+      await page.reload()
+      await expect(page).toHaveURL(/#\/tong-quan$/)
+      await expect(page.getByTestId('dash-account')).toContainText(account.name)
+      await page.goto(`/#/vai-tro/${roleId}/bat-dong-san`)
+    } else {
+      await expect(page.getByTestId('landing-page')).toBeVisible()
+      await expect(page.getByTestId('header-account')).toContainText(account.roleLabel)
+      await expect(page.getByTestId('account-overview')).toContainText(account.name)
 
-    await page.reload()
-    await expect(page).toHaveURL(/#\/$/)
-    await expect(page.getByTestId('header-account')).toContainText(account.name)
+      await page.reload()
+      await expect(page).toHaveURL(/#\/$/)
+      await expect(page.getByTestId('header-account')).toContainText(account.name)
 
-    await page.getByTestId('header-workspace').click()
+      await page.getByTestId('header-workspace').click()
+    }
     await expect(page).toHaveURL(new RegExp(`#/vai-tro/${roleId}/bat-dong-san$`))
     await expect(page.getByTestId('workspace-account')).toContainText(account.roleLabel)
     await expect(page.locator('.v5-app-header select')).toHaveCount(0)
@@ -103,8 +114,116 @@ test('URL workspace bị chặn khi chưa đăng nhập hoặc khác vai trò', 
   await expect(page.getByTestId('advance-processing')).toHaveCount(0)
 
   await page.goto('/#/dang-nhap')
-  await expect(page).toHaveURL(/#\/$/)
+  await expect(page).toHaveURL(/#\/tong-quan$/)
   await expect(page.getByTestId('login-dialog')).toHaveCount(0)
+})
+
+test('Tổng quan của tôi: chặn vai trò khác, giữ đích đến sau đăng nhập và lưu nhu cầu, tin, so sánh', async ({ page }) => {
+  // Signed out: the dashboard asks for sign-in and continues to the requested screen afterwards.
+  await page.goto('/#/tong-quan/so-sanh')
+  await expect(page).toHaveURL(/#\/dang-nhap\?tiep=%23%2Ftong-quan%2Fso-sanh$/)
+  await expect(page.getByTestId('app-notice')).toContainText('Đăng nhập để mở Tổng quan của tôi.')
+  await page.getByTestId('login-identifier').fill(DEMO_LOGINS.buyer.username)
+  await page.getByTestId('login-password').fill(DEMO_LOGINS.buyer.password)
+  await page.getByTestId('login-password').press('Enter')
+  await expect(page).toHaveURL(/#\/tong-quan\/so-sanh$/)
+  await expect(page.getByTestId('dash-compare-empty')).toBeVisible()
+
+  // A new buyer has no needs: “Tin mới phù hợp” says so instead of showing 0.
+  await page.getByTestId('dash-back').click()
+  await expect(page.getByTestId('dash-metric-new')).toContainText('Chưa có nhu cầu')
+  await page.getByTestId('dash-edit-needs').click()
+  await page.getByTestId('dash-need-district-khu-vuc-long-bien').click()
+  await page.getByTestId('dash-need-district-khu-vuc-ha-dong').click()
+  await page.getByTestId('dash-need-type-nha-rieng').click()
+  await page.getByTestId('dash-need-max').fill('16')
+  await page.getByTestId('dash-needs-save').click()
+  await expect(page.getByTestId('dash-needs')).toContainText('Long Biên, Hà Đông')
+  await expect(page.getByTestId('dash-metric-new')).toContainText('2')
+  // Registrable properties without PLID or asking price are never buyer suggestions.
+  await expect(page.getByTestId('dash-suggestions')).not.toContainText('NPID-HN-10511')
+  await expect(page.locator('[data-testid^="dash-listing-"]')).toHaveCount(2)
+
+  await page.getByTestId('dash-save-PLID-HN-00210').click()
+  await page.getByTestId('dash-compare-PLID-HN-00210').click()
+  await page.getByTestId('dash-compare-PLID-HN-00212').click()
+  await page.getByTestId('dash-metric-new').click()
+  await expect(page.getByTestId('dash-listing-count')).toContainText('2 Tin bán · Phù hợp nhu cầu')
+  await page.getByTestId('dash-back').click()
+  await expect(page.getByTestId('dash-metric-new')).toContainText('0')
+
+  await page.reload()
+  await expect(page.getByTestId('dash-metric-saved')).toContainText('1')
+  await page.goto('/#/tong-quan/so-sanh')
+  await expect(page.getByTestId('dash-compare-table')).toContainText('PLID-HN-00210')
+  await expect(page.getByTestId('dash-compare-table')).toContainText('PLID-HN-00212')
+
+  // Another role cannot open the dashboard; the buyer cannot open a seller workspace.
+  await page.goto('/#/vai-tro/seller/bat-dong-san')
+  await expect(page).toHaveURL(/#\/vai-tro\/buyer\/bat-dong-san$/)
+  await signIn(page, 'agent')
+  await page.goto('/#/tong-quan')
+  await expect(page).toHaveURL(/#\/$/)
+  await expect(page.getByTestId('app-notice')).toContainText('dành cho tài khoản Người mua và Người bán')
+
+  // The buyer's saved data is not shown to the Người bán.
+  await signIn(page, 'seller')
+  await expect(page.getByTestId('dash-metric-properties')).toContainText('1')
+  await expect(page.getByTestId('dash-property-plid')).toHaveText('Chưa cấp')
+  await expect(page.getByTestId('personal-dashboard')).not.toContainText('PLID-HN-00210')
+})
+
+test('Người bán mở việc cần xác nhận từ tổng quan, phản hồi lịch xem và gửi yêu cầu chỉnh sửa giá', async ({ page }) => {
+  await signIn(page, 'agent')
+  await openRepresentationRegistration(page)
+  await page.getByTestId('request-seller-confirmation').click()
+  await expect(page.getByTestId('representation-lifecycle')).toContainText('Chờ xác nhận')
+
+  // The task opens the dossier; nothing is confirmed from the dashboard itself.
+  await signIn(page, 'seller')
+  await expect(page.getByTestId('dash-metric-pending')).toContainText('1')
+  await expect(page.getByTestId('dash-property-broker')).toContainText('chờ bạn xác nhận')
+  await page.getByTestId('dash-tasks').getByRole('button', { name: /Xem và xác nhận/ }).click()
+  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/NPID-HN-10421$/)
+  await expect(page.getByTestId('confirm-representation')).toBeVisible()
+  await page.getByRole('checkbox', { name: /Tôi đã kiểm tra Bất động sản, người đại diện/ }).check()
+  await page.getByTestId('confirm-representation').click()
+  await page.getByRole('checkbox', { name: /Tôi đã kiểm tra và xác nhận các thông tin được chia sẻ/ }).check()
+  await page.getByTestId('confirm-listing-sharing').click()
+
+  await signIn(page, 'agent')
+  await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-10421')
+  await page.getByTestId('publish-to-housenow').click()
+
+  // Người mua requests a viewing of the published Tin bán.
+  await signIn(page, 'buyer')
+  await page.goto('/#/tong-quan/tin-ban/PLID-HN-00208')
+  await page.getByTestId('dash-viewing-time').fill('2099-01-12T09:30')
+  await page.getByTestId('dash-viewing-submit').click()
+  await expect(page.getByTestId('dash-viewing-form')).toHaveCount(0)
+
+  await signIn(page, 'seller')
+  await expect(page.getByTestId('dash-metric-listings')).toContainText('1')
+  await expect(page.getByTestId('dash-metric-pending')).toContainText('1')
+  await expect(page.getByTestId('dash-property-plid')).toHaveText('PLID-HN-00208')
+  await page.getByTestId('dash-app-lich-xem').click()
+  await page.getByRole('button', { name: 'Đồng ý lịch' }).click()
+  await expect(page.locator('.dash-appointments')).toContainText('Đã xác nhận')
+
+  // A correction request stays pending at the Sàn; the source asking price does not change.
+  await page.goto('/#/tong-quan/tin-ban-cua-toi')
+  await page.getByTestId('dash-request-correction-PLID-HN-00208').click()
+  await page.getByTestId('dash-correction-price').fill('18.2')
+  await page.getByTestId('dash-correction-reason').fill('Điều chỉnh theo thỏa thuận mới')
+  await page.getByTestId('dash-correction-submit').click()
+  await expect(page.getByTestId('dash-corrections-PLID-HN-00208')).toContainText('Chờ Sàn xử lý')
+  await expect(page.getByTestId('dash-my-listing-NPID-HN-10421')).toContainText('18.600.000.000')
+  await expect(page.getByTestId('dash-request-correction-PLID-HN-00208')).toHaveCount(0)
+
+  await signIn(page, 'buyer')
+  await expect(page.getByTestId('dash-tasks')).toContainText('Lịch xem đã được xác nhận')
+  await page.goto('/#/tin-ban')
+  await expect(page.getByTestId('public-listing-PLID-HN-00208')).toContainText('18.600.000.000')
 })
 
 test('Môi giới tìm Bất động sản trong Tin bán rồi mới thiết lập quyền đại diện', async ({ page }) => {
@@ -241,6 +360,9 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await page.getByTestId('login-identifier').fill(DEMO_LOGINS.seller.username)
   await page.getByTestId('login-password').fill(DEMO_LOGINS.seller.password)
   await page.getByTestId('login-password').press('Enter')
+  // Người bán lands on “Tổng quan của tôi”; the portal stays one click away.
+  await expect(page).toHaveURL(/#\/tong-quan$/)
+  await page.getByRole('link', { name: 'Trang chủ' }).click()
   await expect(page).toHaveURL(/#\/$/)
 
   await page.getByTestId('app-tile-npid').click()
@@ -251,8 +373,10 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await expect(page).toHaveURL(/#\/$/)
   await expect(page.locator('.landing-portal-tile[href]')).toHaveCount(0)
 
-  // Hồ sơ Bất động sản opens the signed-in member's property list.
+  // For Người bán, the portal's workspace entry opens “Tổng quan của tôi”, whose apps reach the property list.
   await page.getByTestId('app-tile-living-registry').click()
+  await expect(page).toHaveURL(/#\/tong-quan$/)
+  await page.getByTestId('dash-app-bat-dong-san').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/bat-dong-san$/)
   await expect(page.getByTestId('property-row-NPID-HN-10421')).toBeVisible()
 })
