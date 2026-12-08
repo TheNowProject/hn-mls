@@ -162,6 +162,10 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, startsOn: '2026-02-31' },
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2026-08-11' },
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2027-09-11' },
+    // Terms that miss the demo's publication (20/08) or declaration (21/08) date would stall the case.
+    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2026-08-20' },
+    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, startsOn: '2026-08-21' },
+    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, startsOn: '2026-12-08', expiresOn: '2027-03-08' },
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, extra: true },
   ]
 
@@ -192,35 +196,9 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
   assert.strictEqual(reduce(confirmed, confirm, 'seller', { accepted: true }), confirmed)
   assert.deepEqual(allowedV5ActionsFor(confirmed, 'seller'), [
     V5_ACTIONS.CONFIRM_LISTING_SHARING,
-    V5_ACTIONS.DECLINE_LISTING_SHARING,
     V5_ACTIONS.MARK_NOTIFICATION_READ,
   ])
   assert.deepEqual(allowedV5ActionsFor(confirmed, 'agent'), [])
-
-  const expiredRequest = reduce(initial, request, 'agent', {
-    ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
-    expiresOn: '2026-08-12',
-  })
-  const expiredRepresentation = reduce(expiredRequest, confirm, 'seller', { accepted: true })
-  const expiredSharing = reduce(
-    expiredRepresentation,
-    V5_ACTIONS.CONFIRM_LISTING_SHARING,
-    'seller',
-    PRIMARY_LISTING_SHARING_PAYLOAD,
-  )
-  assert.deepEqual(allowedV5ActionsFor(expiredRepresentation, 'agent'), [])
-  assert.strictEqual(reduce(
-    expiredSharing,
-    V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW,
-    'agent',
-    PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD,
-  ), expiredSharing)
-  assert.strictEqual(reduce(
-    expiredSharing,
-    V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION,
-    'agent',
-    PRIMARY_DECLARATION_PAYLOAD,
-  ), expiredSharing)
 
   const laterRequest = reduce(initial, request, 'agent', {
     ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
@@ -704,13 +682,13 @@ test('the action contract exposes commands only to the account that can use them
   assert.deepEqual(allowedV5ActionsFor(state, 'agent'), [])
   assert.deepEqual(allowedV5ActionsFor(state, 'seller'), [
     V5_ACTIONS.CONFIRM_REPRESENTATION,
+    V5_ACTIONS.DECLINE_REPRESENTATION,
     V5_ACTIONS.MARK_NOTIFICATION_READ,
   ])
   state = reduce(state, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
   assert.deepEqual(allowedV5ActionsFor(state, 'agent'), [])
   assert.deepEqual(allowedV5ActionsFor(state, 'seller'), [
     V5_ACTIONS.CONFIRM_LISTING_SHARING,
-    V5_ACTIONS.DECLINE_LISTING_SHARING,
     V5_ACTIONS.MARK_NOTIFICATION_READ,
   ])
   state = reduce(state, V5_ACTIONS.CONFIRM_LISTING_SHARING, 'seller', PRIMARY_LISTING_SHARING_PAYLOAD)
@@ -954,44 +932,51 @@ test('a malformed V5 state fails closed to the fixture instead of partially prog
   }), createV5InitialState())
 })
 
-test('the Seller can decline sharing, the Agent is notified and can ask again', () => {
+test('the Seller can decline representation, the Agent is notified and can ask again', () => {
   let state = reduce(
     createV5InitialState(),
     V5_ACTIONS.REQUEST_SELLER_CONFIRMATION,
     'agent',
     PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
   )
-  state = reduce(state, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
-  assert.strictEqual(reduce(state, V5_ACTIONS.DECLINE_LISTING_SHARING, 'agent', {}), state)
+  assert.strictEqual(reduce(state, V5_ACTIONS.DECLINE_REPRESENTATION, 'agent', {}), state)
+  assert.strictEqual(reduce(state, V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN, 'agent', {}), state)
 
   for (let round = 1; round <= 2; round += 1) {
-    state = reduce(state, V5_ACTIONS.DECLINE_LISTING_SHARING, 'seller', {})
-    assert.equal(state.records.listingSharing.status, 'Đã từ chối')
+    state = reduce(state, V5_ACTIONS.DECLINE_REPRESENTATION, 'seller', {})
+    assert.equal(state.records.representation.status, 'Đã từ chối')
+    assert.equal(state.records.listing, null)
     assert.deepEqual(allowedV5ActionsFor(state, 'seller'), [])
     assert.deepEqual(allowedV5ActionsFor(state, 'agent'), [
-      V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN,
+      V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN,
       V5_ACTIONS.MARK_NOTIFICATION_READ,
     ])
     const declinedNotices = state.notifications.filter(({ recipientRole }) => recipientRole === 'agent')
     assert.equal(declinedNotices.length, 1, `round ${round} keeps one Agent notification`)
-    assert.equal(declinedNotices[0].readAt, null)
+    assert.equal(declinedNotices[0].title, 'Người bán từ chối cấp quyền đại diện')
     assert.equal(getUnreadNotificationCount(state, 'agent'), 1)
-    assert.equal(restoreV5State(serializeV5State(state)).records.listingSharing.status, 'Đã từ chối')
+    assert.equal(getUnreadNotificationCount(state, 'seller'), 0)
+    assert.equal(restoreV5State(serializeV5State(state)).records.representation.status, 'Đã từ chối')
 
-    state = reduce(state, V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN, 'agent', {})
-    assert.equal(state.records.listingSharing, null)
+    state = reduce(state, V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN, 'agent', {})
+    assert.equal(state.records.representation.status, 'Chờ xác nhận')
     assert.equal(getUnreadNotificationCount(state, 'agent'), 0)
-    const sellerNotice = state.notifications.find(({ title }) => title === 'Môi giới yêu cầu cấp quyền chia sẻ lại')
-    assert.equal(sellerNotice.readAt, null)
+    const sellerNotices = state.notifications.filter(({ recipientRole }) => recipientRole === 'seller')
+    assert.equal(sellerNotices.length, 1)
+    assert.equal(sellerNotices[0].title, 'Môi giới gửi lại yêu cầu xác nhận quyền đại diện')
+    assert.equal(sellerNotices[0].readAt, null)
     assert.deepEqual(allowedV5ActionsFor(state, 'seller').slice(0, 2), [
-      V5_ACTIONS.CONFIRM_LISTING_SHARING,
-      V5_ACTIONS.DECLINE_LISTING_SHARING,
+      V5_ACTIONS.CONFIRM_REPRESENTATION,
+      V5_ACTIONS.DECLINE_REPRESENTATION,
     ])
   }
 
+  state = reduce(state, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
+  assert.equal(state.records.representation.status, 'Đã xác nhận')
+  assert.equal(state.records.listing.id, PRIMARY_LISTING_ID)
   state = reduce(state, V5_ACTIONS.CONFIRM_LISTING_SHARING, 'seller', PRIMARY_LISTING_SHARING_PAYLOAD)
-  assert.equal(state.records.listingSharing.status, 'Đã xác nhận')
   assert.deepEqual(allowedV5ActionsFor(state, 'agent'), [V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW])
+  assert.equal(restoreV5State(serializeV5State(state)).records.listingSharing.status, 'Đã xác nhận')
 })
 
 test('shared price, areas and address must match the groups the Seller switched on', () => {

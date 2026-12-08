@@ -14,9 +14,9 @@ import { HANOI_WARDS } from './hanoiWards.js'
 export const V5_ACTIONS = Object.freeze({
   REQUEST_SELLER_CONFIRMATION: 'REQUEST_SELLER_CONFIRMATION',
   CONFIRM_REPRESENTATION: 'CONFIRM_REPRESENTATION',
+  DECLINE_REPRESENTATION: 'DECLINE_REPRESENTATION',
+  REQUEST_REPRESENTATION_AGAIN: 'REQUEST_REPRESENTATION_AGAIN',
   CONFIRM_LISTING_SHARING: 'CONFIRM_LISTING_SHARING',
-  DECLINE_LISTING_SHARING: 'DECLINE_LISTING_SHARING',
-  REQUEST_LISTING_SHARING_AGAIN: 'REQUEST_LISTING_SHARING_AGAIN',
   PUBLISH_LISTING_TO_HOUSENOW: 'PUBLISH_LISTING_TO_HOUSENOW',
   SUBMIT_TRANSACTION_DECLARATION: 'SUBMIT_TRANSACTION_DECLARATION',
   SYNC_TRANSACTION_FROM_357: 'SYNC_TRANSACTION_FROM_357',
@@ -27,10 +27,10 @@ export const V5_ACTIONS = Object.freeze({
 // Builds the journey engine for one case. Every case runs the same rules; only its fixtures differ.
 function createJourney(fx) {
   const REPRESENTATION_REQUESTED_AT = '2026-08-11T08:38:00+07:00'
+  const REPRESENTATION_DECLINED_AT = '2026-08-11T15:20:00+07:00'
+  const REPRESENTATION_DECLINE_READ_AT = '2026-08-11T15:25:00+07:00'
+  const REPRESENTATION_REREQUESTED_AT = '2026-08-11T16:00:00+07:00'
   const REPRESENTATION_CONFIRMED_AT = '2026-08-12T10:10:00+07:00'
-  const LISTING_SHARING_DECLINED_AT = '2026-08-12T10:14:00+07:00'
-  const LISTING_SHARING_DECLINE_READ_AT = '2026-08-12T10:15:00+07:00'
-  const LISTING_SHARING_REREQUESTED_AT = '2026-08-12T10:16:00+07:00'
   const LISTING_SHARING_CONFIRMED_AT = '2026-08-12T10:20:00+07:00'
   const HOUSENOW_PUBLISHED_AT = '2026-08-20T08:30:00+07:00'
   const SUBMITTED_AT = '2026-08-21T08:45:00+07:00'
@@ -370,7 +370,10 @@ function createJourney(fx) {
     if (!isDate(payload.startsOn) || !isDate(payload.expiresOn)) return false
     const startsAt = Date.parse(`${payload.startsOn}T00:00:00Z`)
     const expiresAt = Date.parse(`${payload.expiresOn}T00:00:00Z`)
+    // The term must cover the demo's HouseNow publication and declaration dates, or the case stalls.
     return payload.startsOn >= REPRESENTATION_REQUESTED_AT.slice(0, 10)
+      && payload.startsOn <= HOUSENOW_PUBLISHED_AT.slice(0, 10)
+      && payload.expiresOn >= SUBMITTED_AT.slice(0, 10)
       && expiresAt > startsAt
       && expiresAt - startsAt <= 366 * 24 * 60 * 60 * 1000
   }
@@ -550,7 +553,7 @@ function createJourney(fx) {
       || representation.confirmation.id !== fx.representation.confirmationId
       || representation.confirmation.requestedAt !== REPRESENTATION_REQUESTED_AT) return false
 
-    if (representation.status === 'Chờ xác nhận') {
+    if (representation.status === 'Chờ xác nhận' || representation.status === 'Đã từ chối') {
       return representation.confirmedAt === null && representation.confirmation.confirmedAt === null
     }
     if (representation.status === 'Đã xác nhận') {
@@ -568,14 +571,6 @@ function createJourney(fx) {
       && sharing.confirmedAt === LISTING_SHARING_CONFIRMED_AT
       && hasValidVisibleGroups(sharing.visibleGroups)
       && hasValidSharingDetails(sharing.details, sharing.visibleGroups)
-  }
-
-  function hasDeclinedListingSharing(sharing) {
-    return hasExactKeys(sharing, ['listingId', 'status', 'declinedAt', 'declinedBy'])
-      && sharing.listingId === fx.listing.id
-      && sharing.status === 'Đã từ chối'
-      && sharing.declinedBy === 'seller'
-      && sharing.declinedAt === LISTING_SHARING_DECLINED_AT
   }
 
   function hasValidHouseNowDistribution(distribution) {
@@ -612,7 +607,7 @@ function createJourney(fx) {
       && records?.landRegistryCase === null
       && records?.transactionSource357 === null
       && records?.reconciliation === null
-      && ['Chưa gửi', 'Chờ xác nhận'].includes(representation?.status)
+      && ['Chưa gửi', 'Chờ xác nhận', 'Đã từ chối'].includes(representation?.status)
     const hasCreatedListing = records?.listing?.id === fx.listing.id
       && records?.listing?.propertyId === records?.property?.id
       && records?.listing?.representationId === fx.representation.id
@@ -620,7 +615,7 @@ function createJourney(fx) {
       && transaction?.listingId === fx.listing.id
       && representation?.status === 'Đã xác nhận'
       && (
-        ((records?.listingSharing === null || hasDeclinedListingSharing(records?.listingSharing))
+        (records?.listingSharing === null
           && records?.houseNowDistribution === null
           && records?.houseNowSnapshot === null)
         || (hasValidListingSharing(records?.listingSharing)
@@ -744,16 +739,16 @@ function createJourney(fx) {
       allowed.push(V5_ACTIONS.REQUEST_SELLER_CONFIRMATION)
     }
     if (roleId === 'seller' && state.records.representation.status === 'Chờ xác nhận') {
-      allowed.push(V5_ACTIONS.CONFIRM_REPRESENTATION)
+      allowed.push(V5_ACTIONS.CONFIRM_REPRESENTATION, V5_ACTIONS.DECLINE_REPRESENTATION)
+    }
+    if (roleId === 'agent' && state.records.representation.status === 'Đã từ chối') {
+      allowed.push(V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN)
     }
     if (roleId === 'seller'
       && state.records.representation.status === 'Đã xác nhận'
       && state.records.listing
       && !state.records.listingSharing) {
-      allowed.push(V5_ACTIONS.CONFIRM_LISTING_SHARING, V5_ACTIONS.DECLINE_LISTING_SHARING)
-    }
-    if (roleId === 'agent' && state.records.listingSharing?.status === 'Đã từ chối') {
-      allowed.push(V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN)
+      allowed.push(V5_ACTIONS.CONFIRM_LISTING_SHARING)
     }
     if (roleId === 'agent'
       && state.records.listingSharing?.status === 'Đã xác nhận'
@@ -1306,134 +1301,121 @@ function createJourney(fx) {
     }
   }
 
-  function declineListingSharing(state, action) {
+  function declineRepresentation(state, action) {
     if (action.actor !== 'seller' || !hasExactKeys(action.payload, [])) return state
-    if (state.records.representation.status !== 'Đã xác nhận'
-      || !state.records.listing
-      || state.records.listingSharing) return state
+    if (state.records.representation.status !== 'Chờ xác nhận' || state.records.listing) return state
 
-    const listingId = state.records.listing.id
-    const agentNotificationId = `NOTIF-AGENT-LISTING-SHARING-DECLINED${fx.idSuffix}`
+    const representation = { ...state.records.representation, status: 'Đã từ chối' }
+    const agentNotificationId = `NOTIF-AGENT-REPRESENTATION-DECLINED${fx.idSuffix}`
     const agentNotification = {
       id: agentNotificationId,
       recipientRole: 'agent',
-      caseId: state.caseId,
-      listingId,
-      title: 'Người bán từ chối cấp quyền chia sẻ',
-      message: 'Người bán chưa đồng ý chia sẻ thông tin Tin bán. Trao đổi lại và gửi yêu cầu cấp quyền mới.',
-      route: '#/vai-tro/agent/cong-viec',
-      createdAt: LISTING_SHARING_DECLINED_AT,
+      type: 'representation_declined',
+      title: 'Người bán từ chối cấp quyền đại diện',
+      message: `Người bán chưa đồng ý cấp quyền đại diện cho Bất động sản ${fx.shortName}. Trao đổi lại và gửi yêu cầu mới.`,
+      caseId: fx.caseId,
+      representationId: representation.id,
+      createdAt: REPRESENTATION_DECLINED_AT,
       readAt: null,
+      route: '#/vai-tro/agent/cong-viec',
     }
     const hadAgentNotification = state.notifications.some(({ id }) => id === agentNotificationId)
 
     return {
       ...state,
-      records: {
-        ...state.records,
-        listingSharing: {
-          listingId,
-          status: 'Đã từ chối',
-          declinedAt: LISTING_SHARING_DECLINED_AT,
-          declinedBy: 'seller',
-        },
-        transaction: { ...state.records.transaction, status: 'Người bán từ chối chia sẻ' },
-      },
+      records: { ...state.records, representation },
       notifications: [
         ...state.notifications.map((notification) => {
           if (notification.id === agentNotificationId) return agentNotification
-          return notification.id === `NOTIF-SELLER-LISTING-SHARING${fx.idSuffix}` && !notification.readAt
-            ? { ...notification, readAt: LISTING_SHARING_DECLINED_AT }
+          return notification.id === `NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}` && !notification.readAt
+            ? { ...notification, readAt: REPRESENTATION_DECLINED_AT }
             : notification
         }),
         ...(hadAgentNotification ? [] : [agentNotification]),
       ],
       workItems: state.workItems.map((item) => (
-        item.id === `WORK-SELLER-CONFIRM-LISTING-SHARING${fx.idSuffix}`
-          ? { ...item, status: 'resolved', resolution: 'Đã từ chối', resolvedAt: LISTING_SHARING_DECLINED_AT }
+        item.id === `WORK-SELLER-CONFIRM-REPRESENTATION${fx.idSuffix}`
+          ? { ...item, status: 'resolved', resolvedAt: REPRESENTATION_DECLINED_AT }
           : item
       )),
       auditEvents: [...state.auditEvents, {
         id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
-        type: 'listing_sharing_declined',
+        type: 'representation_declined',
         actorRole: 'seller',
         actorOrganization: roleOrganization('seller'),
         actorContext: roleAccountContext('seller'),
-        reason: 'Người bán từ chối cấp quyền chia sẻ thông tin Tin bán',
-        targetType: 'Listing',
-        targetId: listingId,
+        reason: 'Người bán từ chối cấp quyền đại diện',
+        targetType: 'Representation',
+        targetId: representation.id,
         before: { status: 'Chờ xác nhận' },
         after: { status: 'Đã từ chối' },
-        correlationId: listingId,
-        occurredAt: LISTING_SHARING_DECLINED_AT,
+        correlationId: representation.id,
+        occurredAt: REPRESENTATION_DECLINED_AT,
       }],
       integrationEvents: [...state.integrationEvents, {
         id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
-        type: 'listing_sharing_declined',
+        type: 'representation_declined',
         source: 'seller_account',
         destination: 'HNRE',
-        listingId,
-        correlationId: listingId,
-        occurredAt: LISTING_SHARING_DECLINED_AT,
+        representationId: representation.id,
+        correlationId: representation.id,
+        occurredAt: REPRESENTATION_DECLINED_AT,
       }],
       actionLog: [...state.actionLog, clone(action)],
     }
   }
 
-  function requestListingSharingAgain(state, action) {
+  // Sends the same request (property, scope, term) back to the Seller.
+  function requestRepresentationAgain(state, action) {
     if (action.actor !== 'agent' || !hasExactKeys(action.payload, [])) return state
-    if (state.records.listingSharing?.status !== 'Đã từ chối') return state
+    if (state.records.representation.status !== 'Đã từ chối') return state
 
-    const listingId = state.records.listing.id
+    const representation = { ...state.records.representation, status: 'Chờ xác nhận' }
     return {
       ...state,
-      records: {
-        ...state.records,
-        listingSharing: null,
-        transaction: { ...state.records.transaction, status: 'Chờ xác nhận thông tin chia sẻ' },
-      },
+      records: { ...state.records, representation },
       notifications: state.notifications.map((notification) => {
-        if (notification.id === `NOTIF-AGENT-LISTING-SHARING-DECLINED${fx.idSuffix}` && !notification.readAt) {
-          return { ...notification, readAt: LISTING_SHARING_REREQUESTED_AT }
+        if (notification.id === `NOTIF-AGENT-REPRESENTATION-DECLINED${fx.idSuffix}` && !notification.readAt) {
+          return { ...notification, readAt: REPRESENTATION_REREQUESTED_AT }
         }
-        if (notification.id === `NOTIF-SELLER-LISTING-SHARING${fx.idSuffix}`) {
+        if (notification.id === `NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}`) {
           return {
             ...notification,
-            title: 'Môi giới yêu cầu cấp quyền chia sẻ lại',
-            message: 'Môi giới đề nghị bạn xem xét lại phạm vi thông tin được chia sẻ của Tin bán.',
-            createdAt: LISTING_SHARING_REREQUESTED_AT,
+            title: 'Môi giới gửi lại yêu cầu xác nhận quyền đại diện',
+            message: `Môi giới đề nghị bạn xem xét lại quyền đại diện cho Bất động sản ${fx.shortName}.`,
+            createdAt: REPRESENTATION_REREQUESTED_AT,
             readAt: null,
           }
         }
         return notification
       }),
       workItems: state.workItems.map((item) => (
-        item.id === `WORK-SELLER-CONFIRM-LISTING-SHARING${fx.idSuffix}`
-          ? { ...item, status: 'open', resolution: 'Cần xác nhận trong HNRE', resolvedAt: null }
+        item.id === `WORK-SELLER-CONFIRM-REPRESENTATION${fx.idSuffix}`
+          ? { ...item, status: 'open', resolvedAt: null }
           : item
       )),
       auditEvents: [...state.auditEvents, {
         id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
-        type: 'listing_sharing_requested_again',
+        type: 'representation_requested_again',
         actorRole: 'agent',
         actorOrganization: roleOrganization('agent'),
         actorContext: roleAccountContext('agent'),
-        reason: 'Môi giới yêu cầu Người bán cấp quyền chia sẻ lại',
-        targetType: 'Listing',
-        targetId: listingId,
+        reason: 'Môi giới gửi lại yêu cầu xác nhận quyền đại diện',
+        targetType: 'Representation',
+        targetId: representation.id,
         before: { status: 'Đã từ chối' },
         after: { status: 'Chờ xác nhận' },
-        correlationId: listingId,
-        occurredAt: LISTING_SHARING_REREQUESTED_AT,
+        correlationId: representation.id,
+        occurredAt: REPRESENTATION_REREQUESTED_AT,
       }],
       integrationEvents: [...state.integrationEvents, {
         id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
-        type: 'listing_sharing_requested_again',
-        source: 'agent_account',
-        destination: 'HNRE',
-        listingId,
-        correlationId: listingId,
-        occurredAt: LISTING_SHARING_REREQUESTED_AT,
+        type: 'representation_request_sent',
+        source: 'HNRE',
+        destination: 'seller_account',
+        representationId: representation.id,
+        correlationId: representation.id,
+        occurredAt: REPRESENTATION_REREQUESTED_AT,
       }],
       actionLog: [...state.actionLog, clone(action)],
     }
@@ -1896,7 +1878,7 @@ function createJourney(fx) {
     if (action.actor === 'buyer' && !demoBuyerOwnsTransaction(state)) return state
     const readAt = {
       [`NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}`]: '2026-08-11T08:42:00+07:00',
-      [`NOTIF-AGENT-LISTING-SHARING-DECLINED${fx.idSuffix}`]: LISTING_SHARING_DECLINE_READ_AT,
+      [`NOTIF-AGENT-REPRESENTATION-DECLINED${fx.idSuffix}`]: REPRESENTATION_DECLINE_READ_AT,
       [`NOTIF-SELLER-TAX-DUE${fx.idSuffix}`]: '2026-08-22T09:14:00+07:00',
       [`NOTIF-SELLER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
       [`NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
@@ -1943,10 +1925,10 @@ function createJourney(fx) {
         return confirmRepresentation(state, action)
       case V5_ACTIONS.CONFIRM_LISTING_SHARING:
         return confirmListingSharing(state, action)
-      case V5_ACTIONS.DECLINE_LISTING_SHARING:
-        return declineListingSharing(state, action)
-      case V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN:
-        return requestListingSharingAgain(state, action)
+      case V5_ACTIONS.DECLINE_REPRESENTATION:
+        return declineRepresentation(state, action)
+      case V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN:
+        return requestRepresentationAgain(state, action)
       case V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW:
         return publishListingToHouseNow(state, action)
       case V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION:

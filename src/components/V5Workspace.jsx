@@ -251,6 +251,8 @@ function NotificationCenter({ notifications, unreadCount, onOpen, onOpenScreen =
   )
 }
 
+const REPRESENTATION_TERM = Object.freeze({ earliestStart: '2026-08-11', latestStart: '2026-08-20', earliestExpiry: '2026-08-21' })
+
 function RepresentationRequestForm({ property, representation, parties, onDispatch, presentationMode = false, lockedPropertyId = false }) {
   const [propertyId, setPropertyId] = useState(property?.id ?? '')
   const [scope, setScope] = useState('Độc quyền')
@@ -264,6 +266,12 @@ function RepresentationRequestForm({ property, representation, parties, onDispat
     setError('')
     if (!startsOn || !expiresOn || expiresOn <= startsOn) {
       setError('Ngày hết hạn phải sau ngày hiệu lực.')
+      return
+    }
+    // The demo timeline publishes on 20/08/2026 and declares on 21/08/2026; a term outside it would
+    // leave `Tạo tin đăng` and `Khai báo giao dịch` locked forever.
+    if (startsOn < REPRESENTATION_TERM.earliestStart || startsOn > REPRESENTATION_TERM.latestStart || expiresOn < REPRESENTATION_TERM.earliestExpiry) {
+      setError('Thời hạn đại diện phải bắt đầu từ 11/08/2026 đến 20/08/2026 và kết thúc từ 21/08/2026 để bao gồm ngày đăng Tin bán và ngày khai báo giao dịch.')
       return
     }
     const accepted = onDispatch({
@@ -397,10 +405,52 @@ function RepresentationConfirmationPanel({
         <span>Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn.</span>
       </label>
       {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
-      <button className="v5-primary-button" type="submit" disabled={presentationMode && !accepted} data-testid="confirm-representation" data-guide-slot="representation-confirmation-cta">
-        Xác nhận quyền đại diện <Check weight="bold" aria-hidden="true" />
-      </button>
+      <div className="v5-form-actions">
+        <button className="v5-primary-button" type="submit" disabled={presentationMode && !accepted} data-testid="confirm-representation" data-guide-slot="representation-confirmation-cta">
+          Xác nhận quyền đại diện <Check weight="bold" aria-hidden="true" />
+        </button>
+        {presentationMode ? null : (
+          <button
+            className="v5-secondary-button"
+            type="button"
+            onClick={() => onDispatch({ type: V5_ACTIONS.DECLINE_REPRESENTATION, actor: 'seller', payload: {} })}
+            data-testid="decline-representation"
+          >
+            Từ chối cấp quyền <X weight="bold" aria-hidden="true" />
+          </button>
+        )}
+      </div>
     </form>
+  )
+}
+
+// After the Seller declines: the Agent can send the same request again; others see the outcome.
+function RepresentationDeclinedPanel({ representation, canRequestAgain, onDispatch }) {
+  const request = representation.request ?? {}
+  return (
+    <section id="representation" className="v5-representation-form" data-testid="representation-declined-panel" tabIndex="-1">
+      <header>
+        <div><span className="v5-eyebrow">Quyền đại diện</span><h2>Người bán đã từ chối cấp quyền đại diện</h2></div>
+        <StatusBadge>Đã từ chối</StatusBadge>
+      </header>
+      <p>{canRequestAgain
+        ? 'Trao đổi lại với Người bán, sau đó gửi lại yêu cầu xác nhận quyền đại diện.'
+        : 'HNRE chưa khởi tạo Tin bán cho đến khi Người bán xác nhận quyền đại diện.'}</p>
+      <dl className="v5-confirmation-summary">
+        <div><dt>Phạm vi</dt><dd>{request.scope ?? 'Chưa có'}</dd></div>
+        <div><dt>Hiệu lực</dt><dd>{formatDate(request.startsOn)} — {formatDate(request.expiresOn)}</dd></div>
+      </dl>
+      {canRequestAgain ? (
+        <button
+          className="v5-primary-button"
+          type="button"
+          onClick={() => onDispatch({ type: V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN, actor: 'agent', payload: {} })}
+          data-testid="request-representation-again"
+        >
+          Gửi lại yêu cầu <ArrowRight weight="bold" aria-hidden="true" />
+        </button>
+      ) : null}
+    </section>
   )
 }
 
@@ -418,7 +468,7 @@ function RepresentationLifecycle({ representation, listing, listingSharing, hous
     },
     {
       label: 'Người bán xác nhận',
-      status: confirmed ? 'Đã xác nhận' : requested ? 'Chờ xác nhận' : 'Chưa bắt đầu',
+      status: confirmed ? 'Đã xác nhận' : representation?.status === 'Đã từ chối' ? 'Đã từ chối' : requested ? 'Chờ xác nhận' : 'Chưa bắt đầu',
       done: confirmed,
     },
     {
@@ -428,7 +478,7 @@ function RepresentationLifecycle({ representation, listing, listingSharing, hous
     },
     {
       label: 'Người bán xác nhận chia sẻ',
-      status: sharingConfirmed ? 'Đã xác nhận' : listingSharing?.status === 'Đã từ chối' ? 'Đã từ chối' : listing ? 'Chờ xác nhận' : 'Chưa bắt đầu',
+      status: sharingConfirmed ? 'Đã xác nhận' : listing ? 'Chờ xác nhận' : 'Chưa bắt đầu',
       done: sharingConfirmed,
     },
     {
@@ -490,7 +540,6 @@ function ListingSharingPanel({
   listing,
   sharing,
   canConfirm,
-  canRequestAgain,
   onDispatch,
   presentationMode = false,
   onPresentationGateChange,
@@ -503,33 +552,6 @@ function ListingSharingPanel({
   const [addressStreet, setAddressStreet] = useState('')
   const [accepted, setAccepted] = useState(false)
   if (!listing || (!canConfirm && !sharing)) return null
-
-  if (sharing?.status === 'Đã từ chối') {
-    return (
-      <section id="listing-sharing" className="v5-panel" data-testid="listing-sharing-panel" data-guide-slot="listing-sharing" tabIndex="-1">
-        <header>
-          <div>
-            <span className="v5-eyebrow">Người bán</span>
-            <h2>Người bán đã từ chối cấp quyền chia sẻ</h2>
-            <p>{canRequestAgain
-              ? 'Trao đổi lại với Người bán, sau đó gửi yêu cầu cấp quyền mới.'
-              : 'Tin bán chưa thể đăng lên HouseNow cho đến khi Người bán cấp quyền.'}</p>
-          </div>
-          <StatusBadge>Đã từ chối</StatusBadge>
-        </header>
-        {canRequestAgain ? (
-          <button
-            className="v5-primary-button"
-            type="button"
-            onClick={() => onDispatch({ type: V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN, actor: 'agent', payload: {} })}
-            data-testid="request-listing-sharing-again"
-          >
-            Yêu cầu cấp quyền lại <ArrowRight weight="bold" aria-hidden="true" />
-          </button>
-        ) : null}
-      </section>
-    )
-  }
 
   const visibleGroups = sharing?.visibleGroups ?? LISTING_SHARING_GROUPS
     .filter(({ id }) => selectedGroups.has(id))
@@ -563,10 +585,6 @@ function ListingSharingPanel({
       actor: 'seller',
       payload: { accepted: true, visibleGroups, details },
     })
-  }
-
-  function decline() {
-    onDispatch({ type: V5_ACTIONS.DECLINE_LISTING_SHARING, actor: 'seller', payload: {} })
   }
 
   function detailField(group, on) {
@@ -621,16 +639,9 @@ function ListingSharingPanel({
         />
         <span>Tôi đã kiểm tra và xác nhận các thông tin được chia sẻ khi đăng Tin bán lên HouseNow.</span>
       </label>
-      <div className="v5-sharing-actions">
-        <button className="v5-primary-button" type="submit" disabled={!accepted} data-testid="confirm-listing-sharing" data-guide-slot="listing-sharing-cta">
-          Xác nhận thông tin chia sẻ <Check weight="bold" aria-hidden="true" />
-        </button>
-        {presentationMode ? null : (
-          <button className="v5-secondary-button" type="button" onClick={decline} data-testid="decline-listing-sharing">
-            Từ chối cấp quyền <X weight="bold" aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      <button className="v5-primary-button" type="submit" disabled={!accepted} data-testid="confirm-listing-sharing" data-guide-slot="listing-sharing-cta">
+        Xác nhận thông tin chia sẻ <Check weight="bold" aria-hidden="true" />
+      </button>
     </> : null}
   </>
 
@@ -1094,33 +1105,34 @@ function dossierStatus(projection, roleId) {
   if (roleId === 'buyer') return 'Chưa có giao dịch được chia sẻ'
   if (projection.houseNowDistribution?.status === 'Đã phát hành') return 'Tin bán đã phát hành lên HouseNow'
   if (projection.listingSharing?.status === 'Đã xác nhận') return 'Chờ Môi giới đăng Tin bán lên HouseNow'
-  if (projection.listingSharing?.status === 'Đã từ chối') return 'Người bán từ chối cấp quyền chia sẻ'
   if (projection.listing) return 'Chờ Người bán xác nhận thông tin chia sẻ'
   if (!projection.representation) return 'Chưa có giao dịch được chia sẻ'
   if (projection.representation?.status === 'Chờ xác nhận') return 'Chờ Người bán xác nhận'
+  if (projection.representation?.status === 'Đã từ chối') return 'Người bán từ chối cấp quyền đại diện'
   return 'Chờ gửi thông tin đến Người bán'
 }
 
 function roleIntro(roleId, projection) {
   const representationPending = projection.representation?.status === 'Chờ xác nhận'
+  const representationDeclined = projection.representation?.status === 'Đã từ chối'
   const listingReady = Boolean(projection.listing)
   const copy = {
     agent: listingReady
       ? projection.houseNowDistribution
         ? ['Khai báo giao dịch', 'Tin bán đã phát hành lên HouseNow; tiếp tục khai báo giao dịch đã công chứng và bàn giao hồ sơ sang Thuế.']
-        : projection.listingSharing?.status === 'Đã từ chối'
-          ? ['Yêu cầu cấp quyền lại', 'Người bán đã từ chối cấp quyền chia sẻ; trao đổi lại và gửi yêu cầu cấp quyền mới.']
-          : projection.listingSharing
+        : projection.listingSharing
           ? ['Đăng Tin bán', 'Người bán đã xác nhận thông tin chia sẻ; phát hành Tin bán lên HouseNow.']
           : ['Chờ xác nhận thông tin chia sẻ', 'Tin bán đã khởi tạo; Người bán cần xác nhận phạm vi dữ liệu trước khi phát hành.']
-      : ['Thiết lập quyền đại diện', 'Gửi phạm vi và thời hạn đại diện để Người bán kiểm tra trước khi HNRE khởi tạo Tin bán.'],
+      : representationDeclined
+        ? ['Gửi lại yêu cầu quyền đại diện', 'Người bán đã từ chối cấp quyền đại diện; trao đổi lại và gửi lại yêu cầu.']
+        : ['Thiết lập quyền đại diện', 'Gửi phạm vi và thời hạn đại diện để Người bán kiểm tra trước khi HNRE khởi tạo Tin bán.'],
     brokerage: listingReady
       ? ['Giám sát giao dịch', 'Theo dõi Tin bán, khai báo của Môi giới và tiến độ liên cơ quan, không có gate duyệt.']
       : ['Giám sát quyền đại diện', 'Theo dõi đề nghị của Môi giới và xác nhận của Người bán; Sàn không xác nhận thay hai bên.'],
     seller: representationPending
       ? ['Xác nhận quyền đại diện', 'Kiểm tra Bất động sản, Môi giới, phạm vi và thời hạn trước khi xác nhận.']
-      : ['Hồ sơ của Người bán', projection.listingSharing?.status === 'Đã từ chối'
-        ? 'Bạn đã từ chối cấp quyền chia sẻ; Môi giới có thể gửi yêu cầu cấp quyền lại.'
+      : ['Hồ sơ của Người bán', representationDeclined
+        ? 'Bạn đã từ chối cấp quyền đại diện; Môi giới có thể gửi lại yêu cầu.'
         : projection.listingSharing
         ? 'Thông tin chia sẻ đã được xác nhận; theo dõi Tin bán và các thông báo liên quan.'
         : listingReady
@@ -1216,12 +1228,12 @@ export function V5Workspace({
     && hasAction(projection, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION)
   const canConfirmListingSharing = role.id === 'seller'
     && hasAction(projection, V5_ACTIONS.CONFIRM_LISTING_SHARING)
-  const canRequestListingSharingAgain = role.id === 'agent'
-    && hasAction(projection, V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN)
   const canPublishToHouseNow = role.id === 'agent'
     && hasAction(projection, V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW)
   const showPendingRepresentation = projection.representation?.status === 'Chờ xác nhận'
     && !canConfirmRepresentation
+  const canRequestRepresentationAgain = role.id === 'agent'
+    && hasAction(projection, V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN)
   const hasDossier = Boolean(projection.property)
   // Danh sách BĐS: the primary property for its Người bán, Vận hành and Người mua as before; any
   // property once an Agent has requested its selling rights; the Người mua only with a transaction.
@@ -1464,13 +1476,13 @@ export function V5Workspace({
               {canRequestRepresentation && !section ? <RepresentationRequestForm property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} /> : null}
               {canConfirmRepresentation ? <RepresentationConfirmationPanel property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} onPresentationGateChange={onPresentationGateChange} /> : null}
               {showPendingRepresentation ? <RepresentationPendingSummary representation={projection.representation} parties={parties} /> : null}
+              {projection.representation?.status === 'Đã từ chối' ? <RepresentationDeclinedPanel representation={projection.representation} canRequestAgain={canRequestRepresentationAgain} onDispatch={onDispatch} /> : null}
               <ListingCreatedPanel listing={projection.listing} representation={projection.representation} />
               <ListingSharingPanel
                 key={projection.listing?.id ?? 'no-listing'}
                 listing={projection.listing}
                 sharing={projection.listingSharing}
                 canConfirm={canConfirmListingSharing}
-                canRequestAgain={canRequestListingSharingAgain}
                 onDispatch={onDispatch}
                 presentationMode={presentationMode}
                 onPresentationGateChange={onPresentationGateChange}

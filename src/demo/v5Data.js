@@ -1,7 +1,7 @@
 // @ts-check
 
-export const V5_SCHEMA_VERSION = 9
-export const V5_SCHEMA = 'vmls-phu-thuong-listing-publication-transaction-v9'
+export const V5_SCHEMA_VERSION = 10
+export const V5_SCHEMA = 'vmls-phu-thuong-listing-publication-transaction-v10'
 export const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v8'
 // Selling-right requests for REGISTRABLE_PROPERTIES; kept beside the journey state, cleared with it.
 export const EXTRA_REGISTRATIONS_STORAGE_KEY = 'hnre:extra-registrations:2026-12:v1'

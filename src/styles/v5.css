@@ -892,14 +892,14 @@
   font-weight: 700;
 }
 
-.v5-sharing-actions {
+.v5-form-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   margin: 0 1.3rem 1.3rem;
 }
 
-.v5-sharing-actions .v5-primary-button {
+.v5-form-actions .v5-primary-button {
   margin: 0;
 }
 
