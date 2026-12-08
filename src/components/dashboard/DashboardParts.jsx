@@ -210,7 +210,7 @@ export function DealCard({ property, broker, platform, status, statusTone = 'war
           <StatusPill tone={statusTone}>{status}</StatusPill>
         </header>
         <dl className="dash-facts is-grid">
-          <div><dt>Môi giới</dt><dd data-testid={testId ? `${testId}-broker` : undefined}>{broker.name}{broker.organization ? <small>{broker.organization}</small> : null}</dd></div>
+          <div><dt>Môi giới</dt><dd data-testid={testId ? `${testId}-broker` : undefined}>{broker.name}</dd></div>
           <div><dt>Nền tảng đang đăng bán</dt><dd data-testid={testId ? `${testId}-platform` : undefined}>{platform.name}{platform.detail ? <small>{platform.detail}</small> : null}</dd></div>
           {next ? <div className="is-wide"><dt>Việc tiếp theo</dt><dd>{next}</dd></div> : null}
         </dl>
@@ -281,7 +281,7 @@ export function TrackedDeal({ caseId, roleId, projection, onNavigate }) {
     <DealCard
       testId={`dash-transaction-${projection.transaction.id}`}
       property={{ label: projection.property.label, type: listing?.propertyType, listingStatus: listing?.status, location: projection.property.location ?? listing?.location, askingPrice: listing?.askingPrice?.value, area: listing?.area, ids: [projection.property.id, listing?.id, projection.transaction.id] }}
-      broker={{ name: rep?.maskedName ?? 'Chưa xác lập', organization: rep?.organization }}
+      broker={{ name: rep?.maskedName ?? 'Chưa xác lập' }}
       platform={platform}
       status={projection.transaction.status}
       statusTone={projection.transaction.completedAt ? 'success' : 'warning'}
@@ -372,7 +372,7 @@ export function SampleDeal({ viewer }) {
       illustrative
       testId="dash-transaction-sample"
       property={{ label: listing.title, type: listing.propertyType, listingStatus: listing.status, location: listing.location, askingPrice: listing.askingPrice.value, area: listing.area, ids: [listing.propertyId, listing.id] }}
-      broker={{ name: rep.maskedName, organization: rep.organization }}
+      broker={{ name: rep.maskedName }}
       platform={{ name: listing.provenance.source, detail: listing.provenance.sourceKey }}
       status="Ví dụ minh họa"
       statusTone="neutral"

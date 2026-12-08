@@ -194,7 +194,7 @@ test('Người bán mở việc cần xác nhận từ tổng quan, thấy Tin b
   // The task opens the dossier; nothing is confirmed from the dashboard itself.
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metric-pending')).toContainText('1')
-  await expect(page.getByTestId('dash-broker-NPID-HN-10421')).not.toContainText('chờ')
+  await expect(page.getByTestId('dash-broker-NPID-HN-10421')).toHaveText('Phạm Q••• M•••')
   await expect(page.getByTestId('dash-listing-card-NPID-HN-10421')).toHaveClass(/is-updated/)
   await expect(page.getByTestId('dash-listing-update-NPID-HN-10421')).toContainText('Có yêu cầu xác nhận quyền đại diện')
   await page.getByTestId('dash-tasks').getByRole('button', { name: /Xem và xác nhận/ }).click()

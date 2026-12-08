@@ -40,7 +40,7 @@ function nowIso() {
 function brokerLabel(representation) {
   const rep = representation?.parties?.representative
   if (!rep) return 'Chưa xác lập'
-  if (representation.status === 'Đã xác nhận' || representation.status === 'Chờ xác nhận') return `${rep.maskedName} · ${rep.organization}`
+  if (representation.status === 'Đã xác nhận' || representation.status === 'Chờ xác nhận') return rep.maskedName
   return 'Chưa xác lập'
 }
 

@@ -509,6 +509,6 @@ function buyerNextStep(listing, transactions) {
 /** Masked broker of a case-owned Tin bán; static public Tin bán carry no broker identity. */
 function representativeOfListing(listingId) {
   const rep = V5_CASES.find((item) => item.publicListing?.id === listingId)?.representation.parties.representative
-  return rep ? `${rep.maskedName} · ${rep.organization}` : null
+  return rep?.maskedName ?? null
 }
 
