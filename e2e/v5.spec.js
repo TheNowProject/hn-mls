@@ -75,13 +75,12 @@ test.beforeEach(async ({ page }) => {
 
 test('landing công khai chỉ hiện Listing đã tồn tại và đăng nhập mở đúng không gian làm việc', async ({ page }) => {
   await expect(page.getByTestId('landing-page')).toBeVisible()
-  await expect(page.getByRole('heading', {
-    name: 'Hạ tầng giao dịch Bất động sản Hà Nội',
-  })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /Hiểu rõ bất động sản/ })).toBeVisible()
   await expect(page.getByTestId('header-login')).toBeVisible()
-  await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(0)
+  await expect(page.getByTestId('home-listings').locator('[data-testid^="public-listing-"]')).toHaveCount(4)
+  await expect(page.getByTestId('public-listing-PLID-HN-00208')).toHaveCount(0)
 
-  await page.getByTestId('header-listings').click()
+  await page.getByTestId('nav-listings').click()
   await expect(page).toHaveURL(/#\/tin-ban$/)
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(4)
   await expect(page.getByTestId('registrable-NPID-HN-10421')).toHaveCount(0)
@@ -405,9 +404,7 @@ test('landing không tràn ở bốn viewport và reduced motion tắt chuyển 
   for (const viewport of viewports) {
     await page.setViewportSize(viewport)
     await page.reload()
-    await expect(page.getByRole('heading', {
-      name: 'Hạ tầng giao dịch Bất động sản Hà Nội',
-    })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /Hiểu rõ bất động sản/ })).toBeVisible()
     const hasHorizontalOverflow = await page.evaluate(() => (
       document.documentElement.scrollWidth > document.documentElement.clientWidth
     ))
@@ -440,7 +437,7 @@ test('landing không tràn ở bốn viewport và reduced motion tắt chuyển 
     await page.reload()
   }
 
-  const transitionDuration = await page.getByTestId('app-tile-npid').evaluate((node) => getComputedStyle(node).transitionDuration)
+  const transitionDuration = await page.getByTestId('service-living-registry').evaluate((node) => getComputedStyle(node).transitionDuration)
   expect(Number.parseFloat(transitionDuration)).toBeLessThan(0.001)
 })
 

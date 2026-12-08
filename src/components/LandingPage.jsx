@@ -20,6 +20,7 @@ import {
   Handshake,
   IdentificationCard,
   Info,
+  List,
   ListChecks,
   MagnifyingGlass,
   MapPin,
@@ -39,7 +40,6 @@ import {
   Stamp,
   Storefront,
   ArrowsClockwise,
-  Sparkle,
   TreeStructure,
   UploadSimple,
   UserCircle,
@@ -47,8 +47,12 @@ import {
   X,
 } from '@phosphor-icons/react'
 import BrandMark from './BrandMark.jsx'
-import { APP_GROUPS, EXTERNAL_SYSTEMS } from '../demo/appCatalog.js'
 import '../styles/landing.css'
+import PublicListingCard from './PublicListingCard.jsx'
+import { normalizeText, toPublicListing } from '../demo/publicListings.js'
+import { ArticleView, PublicFooter, PublicHome } from './PublicHome.jsx'
+import { PRICE_BANDS, isActivePublicListing, matchesMarketFilter } from '../demo/publicMarket.js'
+import { APP_GROUPS, EXTERNAL_SYSTEMS } from '../demo/appCatalog.js'
 
 const APP_ICONS = Object.freeze({
   bank: Bank,
@@ -95,92 +99,25 @@ const NCTT_AGENT_ONLY_NOTICE = 'Báo cáo NCTT dành cho tài khoản Môi giớ
 const COLLAPSED_PER_GROUP = 4
 const LISTING_STATUS_FILTERS = Object.freeze([
   { id: 'all', label: 'Tất cả' },
+  { id: 'active', label: 'Đang bán' },
   { id: 'registrable', label: 'Có thể đăng ký' },
 ])
+const APP_COUNT = APP_GROUPS.reduce((total, group) => total + group.apps.length, 0)
+// Filters a landing-page link can set on Tin bán; each shows as a removable chip.
+const LISTING_URL_FILTERS = Object.freeze([
+  { key: 'khu-vuc', label: 'Quận/Huyện', format: (value) => value },
+  { key: 'loai', label: 'Loại hình', format: (value) => value },
+  { key: 'gia', label: 'Giá chào', format: (value) => PRICE_BANDS.find(({ id }) => id === value)?.label ?? value },
+])
 
-function normalizeText(value) {
-  return String(value ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLocaleLowerCase('vi')
+function statusFromQuery(listingQuery) {
+  if (listingQuery?.['trang-thai'] === 'dang-ban') return 'active'
+  if (listingQuery?.['trang-thai'] === 'co-the-dang-ky') return 'registrable'
+  return 'all'
 }
 
 function preferredScrollBehavior() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-}
-
-function toPublicListing(listing, index) {
-  const listingId = listing?.listingId ?? listing?.id ?? null
-  const propertyId = listing?.propertyId ?? null
-  const title = listing?.title ?? 'Tin bán HNRE'
-  const location = listing?.location ?? 'Hà Nội'
-  const isPhuThuong = normalizeText(`${title} ${location}`).includes('phu thuong')
-  const source = listing?.source ?? {}
-
-  // Explicit Public projection: never spread transaction, party, contract or processing fields.
-  return {
-    key: listingId ?? propertyId ?? `public-listing-${index}`,
-    listingId,
-    propertyId,
-    title,
-    propertyType: listing?.propertyType ?? 'Bất động sản',
-    status: listing?.status ?? null,
-    location,
-    askingPriceDisplay: listing?.askingPriceDisplay ?? 'Liên hệ',
-    areaLabel: listing?.areaLabel ?? null,
-    source: {
-      name: source.name ?? 'Nguồn chưa xác định',
-      recordId: source.recordId ?? '—',
-      version: source.version ?? '—',
-      updatedAt: source.updatedAt ?? 'Dữ liệu HNRE Hà Nội',
-    },
-    ward: listing?.ward ?? null,
-    isPrimary: Boolean(listing?.isPrimary || isPhuThuong),
-    searchText: normalizeText([propertyId, listingId, title, location].filter(Boolean).join(' ')),
-  }
-}
-
-function PublicListingCard({ listing }) {
-  return (
-    <article className={`landing-v5-listing-card${listing.isPrimary ? ' is-primary' : ''}`} data-testid={`public-listing-${listing.listingId ?? listing.key}`}>
-      <header>
-        <div>
-          {listing.isPrimary ? <span className="landing-v5-primary-label"><Sparkle weight="fill" aria-hidden="true" /> Phú Thượng · hồ sơ chính</span> : <span className="landing-v5-listing-kind">Tin bán công khai</span>}
-          <span className="landing-v5-property-type">{listing.propertyType}{listing.status ? ` · ${listing.status}` : ''}</span>
-        </div>
-        <ShieldCheck weight="duotone" aria-label="Dữ liệu công khai có nguồn" />
-      </header>
-
-      <div className="landing-v5-listing-content">
-        <h3>{listing.title}</h3>
-        <p><MapPin aria-hidden="true" /> <span>{listing.location}{listing.areaLabel ? ` · ${listing.areaLabel}` : ''}</span></p>
-        <strong className="landing-v5-price">{listing.askingPriceDisplay}</strong>
-      </div>
-
-      <dl className="landing-v5-identifiers" aria-label="Định danh công khai">
-        <div><dt>NPID</dt><dd>{listing.propertyId ?? 'Chưa cấp'}</dd></div>
-        <div><dt>PLID</dt><dd>{listing.listingId ?? 'Chưa cấp'}</dd></div>
-      </dl>
-
-      <div className="landing-v5-provenance">
-        <span><Database aria-hidden="true" /> Nguồn dữ liệu</span>
-        <dl>
-          <div><dt>Nguồn</dt><dd>{listing.source.name}</dd></div>
-          <div><dt>Mã nguồn</dt><dd>{listing.source.recordId}</dd></div>
-          <div><dt>Phiên bản</dt><dd>{listing.source.version}</dd></div>
-          <div><dt>Cập nhật</dt><dd>{listing.source.updatedAt}</dd></div>
-        </dl>
-      </div>
-
-      <p className="landing-v5-listing-scope">
-        {listing.isPrimary
-          ? 'Hành trình giao dịch mở qua tài khoản hội viên.'
-          : 'Tin bán công khai · chưa có hành trình giao dịch.'}
-      </p>
-    </article>
-  )
 }
 
 function RegistrableCard({ property, onRegister }) {
@@ -299,10 +236,27 @@ export function LandingPage({
   registrableProperties = [],
   onRegisterProperty = () => {},
   onOpenMarketReports = () => {},
+  listingQuery = null,
+  articleId = null,
+  onNavigate = () => {},
 }) {
-  const [query, setQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [wardFilter, setWardFilter] = useState('all')
+  const [query, setQuery] = useState(listingQuery?.q ?? '')
+  const [statusFilter, setStatusFilter] = useState(statusFromQuery(listingQuery))
+  const [wardFilter, setWardFilter] = useState(listingQuery?.phuong ?? 'all')
+  const [syncedQuery, setSyncedQuery] = useState(listingQuery)
+  const [menuOpen, setMenuOpen] = useState(false)
+  // Links from the landing page carry their filters in the URL; a new URL resets the lookup filters.
+  if (listingQuery !== syncedQuery && JSON.stringify(listingQuery) !== JSON.stringify(syncedQuery)) {
+    setSyncedQuery(listingQuery)
+    if (listingQuery) {
+      setQuery(listingQuery.q ?? '')
+      setStatusFilter(statusFromQuery(listingQuery))
+      setWardFilter(listingQuery.phuong ?? 'all')
+    }
+  }
+  const urlFilters = LISTING_URL_FILTERS
+    .filter(({ key }) => listingQuery?.[key])
+    .map((filter) => ({ ...filter, value: listingQuery[filter.key] }))
   const [appQuery, setAppQuery] = useState('')
   const [groupFilter, setGroupFilter] = useState('all')
   const [expanded, setExpanded] = useState(false)
@@ -329,9 +283,16 @@ export function LandingPage({
   ], [publicListings, registrableProperties])
   const wardOptions = useMemo(() => [...new Set(allItems.map(({ ward }) => ward).filter(Boolean))]
     .sort((left, right) => left.localeCompare(right, 'vi')), [allItems])
-  const visibleItems = useMemo(() => allItems.filter((item) => (statusFilter === 'all' || item.kind === 'registrable')
+  const visibleItems = useMemo(() => allItems.filter((item) => (statusFilter === 'all'
+      || (statusFilter === 'registrable' && item.kind === 'registrable')
+      || (statusFilter === 'active' && item.kind === 'listing' && isActivePublicListing(item)))
     && (wardFilter === 'all' || item.ward === wardFilter)
-    && (!normalizedQuery || item.searchText.includes(normalizedQuery))), [allItems, normalizedQuery, statusFilter, wardFilter])
+    && matchesMarketFilter({ ...item, propertyType: item.propertyType ?? item.type }, {
+      district: listingQuery?.['khu-vuc'],
+      propertyType: listingQuery?.loai,
+      band: listingQuery?.gia,
+    })
+    && (!normalizedQuery || item.searchText.includes(normalizedQuery))), [allItems, listingQuery, normalizedQuery, statusFilter, wardFilter])
   const visibleRegistrable = visibleItems.filter(({ kind }) => kind === 'registrable')
 
   const normalizedAppQuery = normalizeText(appQuery).trim()
@@ -353,10 +314,12 @@ export function LandingPage({
   const hiddenCount = showAll ? 0 : matchingGroups.reduce((total, group) => total + Math.max(0, group.apps.length - COLLAPSED_PER_GROUP), 0)
 
   const isListingsView = view === 'listings'
+  const isPublicHome = view === 'home'
+  const showAppSearch = Boolean(account) || view === 'portal'
 
   // Signed-out visitors are asked to sign in; signed-in members see the introduction notice.
-  function showIntroNotice(text = INTRO_NOTICE) {
-    const next = account
+  function showIntroNotice(text = INTRO_NOTICE, { introOnly = false } = {}) {
+    const next = account || introOnly
       ? { text, needsLogin: false }
       : { text: LOGIN_REQUIRED_NOTICE, needsLogin: true }
     setIntroNotice(null)
@@ -383,6 +346,22 @@ export function LandingPage({
     setQuery('')
     setStatusFilter('all')
     setWardFilter('all')
+    if (urlFilters.length) onNavigate('#/tin-ban')
+  }
+
+  function removeUrlFilter(key) {
+    const next = new URLSearchParams(Object.entries(listingQuery ?? {}).filter(([name]) => name !== key))
+    onNavigate(next.size ? `#/tin-ban?${next}` : '#/tin-ban')
+  }
+
+  // Section links scroll in place on the landing page and open it at that section elsewhere.
+  function openSection(event, sectionId) {
+    setMenuOpen(false)
+    if (!isPublicHome) return
+    const target = document.getElementById(`muc-${sectionId}`)
+    if (!target) return
+    event.preventDefault()
+    target.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' })
   }
 
   // Only an Agent registers selling rights; each card opens its registration form.
@@ -409,7 +388,7 @@ export function LandingPage({
   function handleAppSearch(value) {
     setAppQuery(value)
     if (value.trim()) {
-      if (isListingsView) onOpenHome()
+      if (view !== 'portal') onNavigate(account ? '#/' : '#/ung-dung')
       window.requestAnimationFrame(() => scrollToId('landing-apps'))
     }
   }
@@ -425,19 +404,31 @@ export function LandingPage({
       <button className="landing-v5-skip" type="button" onClick={focusMain}>Bỏ qua điều hướng</button>
 
       <header className="landing-v5-header">
-        <div className="landing-v5-container landing-portal-header">
+        <div className={`landing-v5-container landing-portal-header${account ? '' : ' is-public'}${showAppSearch ? '' : ' no-search'}`}>
           <button
             className="landing-v5-brand"
             type="button"
-            onClick={() => (isListingsView ? onOpenHome() : window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }))}
+            onClick={() => (isPublicHome || (account && view === 'portal') ? window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }) : onOpenHome())}
             aria-label="Về trang chủ HNRE"
           >
             <BrandMark inverse ariaLabel="HNRE" />
           </button>
-          <nav aria-label="Điều hướng trang chủ">
-            <a href="#/" aria-current={isListingsView ? undefined : 'page'}>Trang chủ</a>
-            <a href="#/tin-ban" aria-current={isListingsView ? 'page' : undefined} data-testid="nav-listings">Tin bán</a>
-          </nav>
+          {account ? (
+            <nav aria-label="Điều hướng trang chủ">
+              <a href="#/" aria-current={view === 'portal' ? 'page' : undefined}>Trang chủ</a>
+              <a href="#/tin-ban" aria-current={isListingsView ? 'page' : undefined} data-testid="nav-listings">Tin bán</a>
+            </nav>
+          ) : (
+            <nav id="landing-public-nav" className={menuOpen ? 'is-open' : undefined} aria-label="Điều hướng chính" data-testid="public-nav">
+              <a href="#/tin-ban" aria-current={isListingsView ? 'page' : undefined} onClick={() => setMenuOpen(false)} data-testid="nav-listings">
+                <MagnifyingGlass weight="bold" aria-hidden="true" /> Tra cứu bất động sản
+              </a>
+              <a href="#/?muc=thi-truong" onClick={(event) => openSection(event, 'thi-truong')} data-testid="nav-market">Thị trường Hà Nội</a>
+              <a href="#/?muc=hanh-trinh" onClick={(event) => openSection(event, 'hanh-trinh')} data-testid="nav-guide">Hướng dẫn</a>
+              <a href="#/ung-dung" aria-current={view === 'portal' ? 'page' : undefined} onClick={() => setMenuOpen(false)} data-testid="nav-agents">Dành cho môi giới</a>
+            </nav>
+          )}
+          {showAppSearch ? (
           <form className="landing-portal-app-search" role="search" onSubmit={(event) => event.preventDefault()}>
             <label className="sr-only" htmlFor="landing-app-search">Tìm ứng dụng</label>
             <input
@@ -451,13 +442,18 @@ export function LandingPage({
             />
             <MagnifyingGlass aria-hidden="true" />
           </form>
+          ) : null}
           <div className="landing-portal-utilities">
+            {account ? (
+            <>
             <button type="button" className="landing-portal-icon-button" onClick={onOpenListings} aria-label="Tin bán có định danh, dữ liệu có nguồn" title="Tin bán có định danh, dữ liệu có nguồn" aria-pressed={isListingsView} data-testid="header-listings">
               <Signpost aria-hidden="true" />
             </button>
             <button type="button" className="landing-portal-icon-button" onClick={() => (isListingsView ? onOpenHome() : scrollToId('landing-apps'))} aria-label="Danh mục ứng dụng" title="Danh mục ứng dụng">
               <SquaresFour aria-hidden="true" />
             </button>
+            </>
+            ) : null}
             {account ? (
               <div className="landing-portal-session" data-testid="header-account">
                 <button type="button" className="landing-portal-session__workspace" onClick={onOpenWorkspace} title={`Không gian làm việc · ${account.displayName} · ${role?.label ?? ''}`} data-testid="header-workspace">
@@ -474,9 +470,22 @@ export function LandingPage({
                 </button>
               </div>
             ) : (
-              <button type="button" className="landing-v5-demo-trigger landing-portal-login" onClick={onLogin} data-testid="header-login">
-                <SignIn weight="bold" aria-hidden="true" /> <span>Đăng nhập</span>
-              </button>
+              <>
+                <button type="button" className="landing-v5-demo-trigger landing-portal-login" onClick={() => onLogin()} aria-label="Đăng nhập" data-testid="header-login">
+                  <SignIn weight="bold" aria-hidden="true" /> <span>Đăng nhập</span>
+                </button>
+                <button
+                  type="button"
+                  className="landing-portal-icon-button landing-public-menu-toggle"
+                  onClick={() => setMenuOpen((open) => !open)}
+                  aria-expanded={menuOpen}
+                  aria-controls="landing-public-nav"
+                  aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
+                  data-testid="menu-toggle"
+                >
+                  {menuOpen ? <X aria-hidden="true" /> : <List aria-hidden="true" />}
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -531,6 +540,19 @@ export function LandingPage({
                 </label>
               </div>
 
+              {urlFilters.length ? (
+                <ul className="landing-v5-active-filters" aria-label="Bộ lọc từ trang chủ" data-testid="listing-url-filters">
+                  {urlFilters.map((filter) => (
+                    <li key={filter.key}>
+                      <span>{filter.label}: {filter.format(filter.value)}</span>
+                      <button type="button" onClick={() => removeUrlFilter(filter.key)} aria-label={`Bỏ lọc ${filter.label} ${filter.format(filter.value)}`} data-testid={`remove-filter-${filter.key}`}>
+                        <X aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
               <div className="landing-v5-result-meta" role="status" aria-live="polite">
                 <strong data-testid="listing-count">{visibleItems.length} Bất động sản · {visibleRegistrable.length} có thể đăng ký</strong>
                 <span className="landing-v5-listing-legend">
@@ -561,6 +583,16 @@ export function LandingPage({
             </aside>
           </div>
         </section>
+        ) : isPublicHome ? (
+          <PublicHome
+            listings={publicListings}
+            appCount={APP_COUNT}
+            onNavigate={onNavigate}
+            onLogin={onLogin}
+            onIntro={() => showIntroNotice(INTRO_NOTICE, { introOnly: true })}
+          />
+        ) : view === 'article' ? (
+          <ArticleView articleId={articleId} />
         ) : (
           <>
         <div className="landing-v5-container landing-portal-intro">
@@ -658,13 +690,15 @@ export function LandingPage({
         </div>
       ) : null}
 
-      <footer className="landing-v5-footer">
-        <div className="landing-v5-container">
-          <BrandMark compact ariaLabel="HNRE" />
-          <p>Hồ sơ Bất động sản cho một thị trường có thể truy vết.</p>
-          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: preferredScrollBehavior() })}>Về đầu trang</button>
-        </div>
-      </footer>
+      {account ? (
+        <footer className="landing-v5-footer">
+          <div className="landing-v5-container">
+            <BrandMark compact ariaLabel="HNRE" />
+            <p>Hồ sơ Bất động sản cho một thị trường có thể truy vết.</p>
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: preferredScrollBehavior() })}>Về đầu trang</button>
+          </div>
+        </footer>
+      ) : <PublicFooter onLogin={onLogin} />}
     </div>
   )
 }

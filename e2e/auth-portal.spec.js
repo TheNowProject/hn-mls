@@ -76,14 +76,16 @@ test('form đăng nhập báo lỗi sai mật khẩu, hiển thị trạng thái
 })
 
 test('URL workspace bị chặn khi chưa đăng nhập hoặc khác vai trò', async ({ page }) => {
-  await page.goto('/#/vai-tro/vmls/bat-dong-san')
-  await expect(page).toHaveURL(/#\/dang-nhap$/)
+  // A blocked workspace URL survives sign-in and opens once the account may see it.
+  await page.goto('/#/vai-tro/vmls/thong-bao')
+  await expect(page).toHaveURL(/#\/dang-nhap\?tiep=/)
   await expect(page.getByTestId('app-shell')).toHaveCount(0)
   await expect(page.getByTestId('app-notice')).toContainText('Đăng nhập để mở không gian làm việc.')
+  await page.reload()
   await page.getByTestId('login-identifier').fill(DEMO_LOGINS.vmls.username)
   await page.getByTestId('login-password').fill(DEMO_LOGINS.vmls.password)
   await page.getByTestId('login-password').press('Enter')
-  await expect(page).toHaveURL(/#\/$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/vmls\/thong-bao$/)
 
   await signIn(page, 'seller')
   for (const target of [
@@ -201,6 +203,8 @@ test('đăng xuất rồi đăng nhập vai trò khác tiếp tục cùng hành 
 })
 
 test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đăng nhập', async ({ page }) => {
+  await page.getByTestId('nav-agents').click()
+  await expect(page).toHaveURL(/#\/ung-dung$/)
   await expect(page.getByText('Mở tài khoản demo')).toHaveCount(0)
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(0)
   await expect(page.locator('.landing-portal-tile__status, .landing-portal-legend')).toHaveCount(0)
@@ -251,6 +255,58 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await page.getByTestId('app-tile-living-registry').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/bat-dong-san$/)
   await expect(page.getByTestId('property-row-NPID-HN-10421')).toBeVisible()
+})
+
+test('landing công khai: số liệu chỉ đếm Tin bán đang bán, biểu đồ mở đúng danh sách và đăng nhập giữ đích đến', async ({ page }) => {
+  // Four active public Tin bán; the 13 registrable properties are not supply.
+  await expect(page.getByTestId('metric-active')).toHaveText('4')
+  await expect(page.getByTestId('metric-areas')).toHaveText('4')
+  await expect(page.getByTestId('metric-updated')).toHaveText('20/08/2026')
+  await page.getByTestId('market-type-Căn hộ chung cư').click()
+  await expect(page.getByTestId('metric-active')).toHaveText('2')
+  await expect(page.getByTestId('chart-price-7-10-ty')).toContainText('1')
+  await expect(page.getByTestId('chart-price-10-15-ty')).toBeDisabled()
+
+  await page.getByTestId('chart-price-7-10-ty').click()
+  await expect(page).toHaveURL(/#\/tin-ban\?/)
+  await expect(page.getByTestId('listing-url-filters')).toContainText('Loại hình: Căn hộ chung cư')
+  await expect(page.getByTestId('listing-url-filters')).toContainText('Giá chào: 7–10 tỷ')
+  await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(1)
+  await expect(page.getByTestId('public-listing-PLID-HN-00209')).toBeVisible()
+  await expect(page.locator('[data-testid^="registrable-NPID-"]')).toHaveCount(0)
+  await page.getByTestId('remove-filter-gia').click()
+  await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(2)
+
+  await page.goto('/#/?muc=thi-truong')
+  await page.getByTestId('chart-area-Long Biên').click()
+  await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(1)
+  await expect(page.getByTestId('public-listing-PLID-HN-00210')).toBeVisible()
+
+  // A gated service sends the visitor to sign in and then opens that service for their role.
+  await page.goto('/')
+  await page.getByTestId('service-notifications').click()
+  await expect(page).toHaveURL(/#\/dang-nhap\?tiep=thong-bao$/)
+  await page.getByTestId('login-identifier').fill(DEMO_LOGINS.seller.username)
+  await page.getByTestId('login-password').fill(DEMO_LOGINS.seller.password)
+  await page.getByTestId('login-password').press('Enter')
+  await expect(page).toHaveURL(/#\/vai-tro\/seller\/thong-bao$/)
+})
+
+test('landing công khai trên mobile thu gọn điều hướng và mở bài kiến thức', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByTestId('public-nav')).toBeHidden()
+  await page.getByTestId('menu-toggle').click()
+  await expect(page.getByTestId('menu-toggle')).toHaveAttribute('aria-expanded', 'true')
+  await page.getByTestId('nav-market').click()
+  await expect(page.getByTestId('public-nav')).toBeHidden()
+  await expect(page.getByTestId('market-metrics')).toBeInViewport()
+
+  await expect(page.getByTestId('article-npid-plid-ptid')).toHaveCount(0)
+  await page.getByTestId('news-filter-huong-dan').click()
+  await page.getByTestId('article-npid-plid-ptid').click()
+  await expect(page).toHaveURL(/#\/kien-thuc\/npid-plid-ptid$/)
+  await expect(page.getByTestId('article-view')).toContainText('Nội dung minh họa')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
 })
 
 test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng; Báo cáo NCTT chỉ lấy tin đã được cấp quyền', async ({ page }) => {

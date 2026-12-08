@@ -27,6 +27,7 @@ import {
   serializeVneidSession,
   vneidSessionReducer,
 } from './demo/vneidSession.js'
+import { findArticle } from './demo/publicArticles.js'
 
 const LEGACY_DEMO_KEYS = Object.freeze([
   'vmls:operations:2026-08:v4',
@@ -40,6 +41,7 @@ const LEGACY_DEMO_KEYS = Object.freeze([
 const ROLE_IDS = new Set(V5_ROLES.map(({ id }) => id))
 const LOGIN_HASH = '#/dang-nhap'
 const LISTINGS_HASH = '#/tin-ban'
+const PORTAL_HASH = '#/ung-dung'
 const LOGIN_DELAY_MS = 450
 
 function workspaceHash(roleId) {
@@ -62,10 +64,31 @@ function getHash() {
   return window.location.hash || '#/'
 }
 
-function parseRoute(hash) {
-  if (!hash || hash === '#' || hash === '#/') return { page: 'landing', valid: true }
-  if (hash === LOGIN_HASH) return { page: 'login', valid: true }
-  if (hash === LISTINGS_HASH) return { page: 'listings', valid: true }
+// Where a sign-in continues: a role-neutral workspace token, or an in-app hash.
+const RETURN_WORKSPACE = 'khong-gian-lam-viec'
+const RETURN_NOTIFICATIONS = 'thong-bao'
+
+function loginHash(returnTo) {
+  return returnTo ? `${LOGIN_HASH}?tiep=${encodeURIComponent(returnTo)}` : LOGIN_HASH
+}
+
+function resolveReturn(returnTo, roleId) {
+  if (returnTo === RETURN_WORKSPACE) return workspaceHash(roleId)
+  if (returnTo === RETURN_NOTIFICATIONS) return `#/vai-tro/${roleId}/thong-bao`
+  if (typeof returnTo === 'string' && returnTo.startsWith('#/') && !returnTo.startsWith(LOGIN_HASH)) return returnTo
+  return '#/'
+}
+
+function parseRoute(rawHash) {
+  const [hash, queryString = ''] = (rawHash ?? '').split('?')
+  const query = Object.fromEntries(new URLSearchParams(queryString))
+  if (!hash || hash === '#' || hash === '#/') return { page: 'landing', section: query.muc ?? null, valid: true }
+  if (hash === LOGIN_HASH) return { page: 'login', returnTo: query.tiep ?? null, valid: true }
+  if (hash === LISTINGS_HASH) return { page: 'listings', query, valid: true }
+  if (hash === PORTAL_HASH) return { page: 'portal', valid: true }
+  const articleMatch = hash.match(/^#\/kien-thuc\/([a-z0-9-]+)$/)
+  if (articleMatch) return findArticle(articleMatch[1]) ? { page: 'article', articleId: articleMatch[1], valid: true } : { page: 'landing', valid: false }
+  if (queryString) return { page: 'landing', valid: false }
   const cmaPublicMatch = hash.match(/^#\/cma\/(live|pdf)\/([A-Z0-9-]+)\/v(\d+)$/)
   if (cmaPublicMatch) return { page: 'cma-public', kind: cmaPublicMatch[1], reportId: cmaPublicMatch[2], version: Number(cmaPublicMatch[3]), valid: true }
   const cmaMatch = hash.match(/^#\/vai-tro\/(agent)\/cma(?:\/([A-Za-z0-9-]+))?(?:\/([a-z-]+))?$/)
@@ -170,6 +193,8 @@ function displayTimestamp(value) {
 function normalizeLandingListing(record) {
   const provenance = record.provenance ?? {}
   const area = record.area ?? record.areas?.[0]
+  const price = typeof record.askingPrice === 'number' ? record.askingPrice : record.askingPrice?.value
+  const updatedAtIso = provenance.sourceUpdatedAt ?? provenance.retrievedAt ?? provenance.updatedAt ?? null
   return {
     id: record.id,
     listingId: record.id,
@@ -178,6 +203,10 @@ function normalizeLandingListing(record) {
     propertyType: record.propertyType,
     status: record.status,
     ward: typeof record.location === 'string' ? null : record.location?.ward ?? null,
+    district: typeof record.location === 'string' ? null : record.location?.district ?? null,
+    askingPriceValue: Number.isFinite(price) ? price : null,
+    bedrooms: Number.isFinite(record.bedrooms) ? record.bedrooms : null,
+    updatedAtIso,
     location: typeof record.location === 'string'
       ? record.location
       : [record.location?.ward, record.location?.district, record.location?.city].filter(Boolean).join(', '),
@@ -187,7 +216,7 @@ function normalizeLandingListing(record) {
       name: provenance.sourceName ?? provenance.source ?? 'HouseNow',
       recordId: provenance.sourceRecordId ?? provenance.sourceKey ?? provenance.recordId ?? record.id,
       version: provenance.version ?? provenance.sourceVersion ?? 'snapshot-v1',
-      updatedAt: displayTimestamp(provenance.sourceUpdatedAt ?? provenance.retrievedAt ?? provenance.updatedAt),
+      updatedAt: displayTimestamp(updatedAtIso),
     },
     isPrimary: record.id === PRIMARY_LISTING_ID,
   }
@@ -241,16 +270,16 @@ export default function App() {
   // Session guard: workspaces need a signed-in account, and only the account's own role.
   // Redirects never touch business state, so a journey continues across sign-ins.
   const guardRedirect = !route.valid ? null
-    : route.roleId && !account ? LOGIN_HASH
+    : route.roleId && !account ? loginHash(hash)
       : route.roleId && route.roleId !== account.roleId ? workspaceHash(account.roleId)
         : route.page === 'register' && (account.roleId !== 'agent' || !routeCase) ? workspaceHash(account.roleId)
-          : route.page === 'login' && account ? '#/'
+          : route.page === 'login' && account ? resolveReturn(route.returnTo, account.roleId)
             : null
 
   useEffect(() => {
     if (!guardRedirect) return undefined
     const timeout = window.setTimeout(() => {
-      if (guardRedirect === LOGIN_HASH) {
+      if (guardRedirect.startsWith(LOGIN_HASH)) {
         setNotice('Đăng nhập để mở không gian làm việc.')
       } else if (route.roleId && route.roleId === account?.roleId) {
         setNotice('Không tìm thấy Bất động sản để đăng ký quyền bán.')
@@ -279,8 +308,10 @@ export default function App() {
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      if (route.page === 'landing' || route.page === 'login' || route.page === 'listings' || route.page === 'cma-public') {
-        window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+      if (!route.roleId) {
+        const section = route.section ? document.getElementById(`muc-${route.section}`) : null
+        if (section) section.scrollIntoView({ block: 'start', behavior: 'auto' })
+        else window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
         return
       }
       const isDossierRoute = route.page === 'ho-so'
@@ -290,7 +321,7 @@ export default function App() {
       else window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [hash, route.page])
+  }, [hash, route.page, route.roleId, route.section])
 
   useEffect(() => {
     try {
@@ -340,6 +371,7 @@ export default function App() {
       type: property.type,
       certificateStatus: property.certificateStatus,
       ward: property.location?.ward ?? null,
+      district: property.location?.district ?? null,
       location: [property.location?.ward, property.location?.district, property.location?.city].filter(Boolean).join(', '),
       areaLabel: property.area?.value ? `${property.area.value} ${property.area.unit ?? 'm²'}` : null,
       inJourney: true,
@@ -368,7 +400,7 @@ export default function App() {
     setAccount(next)
     setNotice('')
     setAnnouncement(`Đã đăng nhập: ${next.displayName}.`)
-    navigate('#/')
+    navigate(resolveReturn(route.returnTo, next.roleId))
     return true
   }
 
@@ -429,7 +461,12 @@ export default function App() {
     return <CmaPublicView key={hash} kind={route.kind} reportId={route.reportId} version={route.version} />
   }
 
-  if (route.page === 'landing' || route.page === 'login' || route.page === 'listings' || !route.roleId || !validDossierRoute || guardRedirect) {
+  if (!route.roleId || !validDossierRoute || guardRedirect) {
+    // Signed-out visitors get the public landing at `#/`; members keep the application portal there.
+    const landingView = route.page === 'listings' ? 'listings'
+      : route.page === 'article' ? 'article'
+        : route.page === 'portal' || account ? 'portal'
+          : 'home'
     return (
       <>
         <LandingPage
@@ -437,10 +474,13 @@ export default function App() {
           account={account}
           role={accountRole}
           accountSummary={{ unread: unreadCount, status: accountStatus(accountProjection) }}
-          onLogin={() => navigate(LOGIN_HASH)}
+          onLogin={(returnTo) => navigate(loginHash(typeof returnTo === 'string' ? returnTo : null))}
           onLogout={logout}
           onOpenWorkspace={() => account && navigate(workspaceHash(account.roleId))}
-          view={route.page === 'listings' ? 'listings' : 'portal'}
+          view={landingView}
+          listingQuery={route.page === 'listings' ? route.query : null}
+          articleId={route.page === 'article' ? route.articleId : null}
+          onNavigate={navigate}
           onOpenHome={() => navigate('#/')}
           onOpenListings={() => navigate(LISTINGS_HASH)}
           registrableProperties={registrableProperties}
