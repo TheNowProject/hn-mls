@@ -18,7 +18,7 @@ export function createVmlsTutorialState(step) {
   return actions.reduce((state, action) => {
     const next = v5Reducer(state, action)
     if (next === state) {
-      throw new Error(`Invalid VMLS tutorial action prefix at ${action.type}`)
+      throw new Error(`Invalid HNRE tutorial action prefix at ${action.type}`)
     }
     return next
   }, createV5InitialState())

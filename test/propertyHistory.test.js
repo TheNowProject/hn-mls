@@ -84,7 +84,7 @@ test('Property History fixture shows one sale, one transfer and one linked mortg
       'sourceKey',
       'sourceUpdatedAt',
     ])
-    assert.equal(record.source.name, 'Bộ dữ liệu mẫu')
+    assert.equal(record.source.name, 'Dữ liệu HNRE Hà Nội')
     assert.equal(Date.parse(record.source.receivedAt) >= Date.parse(record.source.sourceUpdatedAt), true)
   }
 
@@ -128,7 +128,7 @@ test('role projections expose one identical read-only history only after dossier
 
   const buyerBeforeAssignment = projectV5StateForRole(initial, 'buyer')
   assert.equal(buyerBeforeAssignment.propertyHistory, null)
-  assert.equal(JSON.stringify(buyerBeforeAssignment).includes('SAMPLE-TRANSFER-2014-0918'), false)
+  assert.equal(JSON.stringify(buyerBeforeAssignment).includes('HN-TRANSFER-2014-0918'), false)
 
   const submitted = createSubmittedState()
   const buyerAfterAssignment = projectV5StateForRole(submitted, 'buyer')
@@ -137,7 +137,7 @@ test('role projections expose one identical read-only history only after dossier
 
   const publicProjection = projectV5Public(submitted)
   assert.equal(Object.hasOwn(publicProjection, 'propertyHistory'), false)
-  assert.equal(JSON.stringify(publicProjection).includes('SAMPLE-TRANSFER-2014-0918'), false)
+  assert.equal(JSON.stringify(publicProjection).includes('HN-TRANSFER-2014-0918'), false)
   assert.equal(JSON.stringify(publicProjection).includes('LOAN-HISTORY-PT-2024-002'), false)
 })
 

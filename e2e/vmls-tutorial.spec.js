@@ -5,7 +5,8 @@ import {
 } from '../src/demos/vmls/tutorialConfig.js'
 
 const ACTORS = ['agent', 'seller', 'seller', 'agent', 'agent', 'vmls', 'seller', 'buyer', 'buyer']
-const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v7'
+const ACTOR_LABELS = { agent: 'Môi giới', seller: 'Người bán', vmls: 'Vận hành HNRE', buyer: 'Người mua' }
+const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v8'
 
 function root(page) {
   return page.locator('[data-tutorial-root]')
@@ -52,8 +53,8 @@ async function expectPosition(page, step) {
   await expect(root(page)).toHaveAttribute('data-actor', ACTORS[step - 1])
   await expect.poll(() => new URL(page.url()).search).toBe(`?step=${step}`)
 
-  await expect(page.getByTestId('role-switcher')).toHaveValue(ACTORS[step - 1])
-  await expect(page.getByTestId('role-switcher')).toBeDisabled()
+  await expect(page.getByTestId('workspace-account')).toContainText(ACTOR_LABELS[ACTORS[step - 1]])
+  await expect(page.getByTestId('logout')).toHaveCount(0)
   await expect(stepTarget(page, step)).toHaveCount(1)
   await expect(page.locator('[data-tutorial-highlight="cta"]')).toHaveCount(1)
   const gate = stepConfig(step).gate
@@ -149,7 +150,7 @@ test('the full nine-step journey preserves consent gates, events, history and lo
     (controls) => controls.every((control) => control.disabled || control.readOnly),
   )).toBe(true)
 
-  const pdfLink = page.getByRole('link', { name: 'Mở PDF mẫu' })
+  const pdfLink = page.getByRole('link', { name: 'Mở PDF hợp đồng' })
   await expect(pdfLink).toHaveAttribute('href', VMLS_TUTORIAL_DOCUMENT.href)
   await pdfLink.click({ trial: true })
   await expect(page.getByText(VMLS_TUTORIAL_DOCUMENT.fileName, { exact: true })).toBeVisible()
@@ -191,7 +192,7 @@ test('the full nine-step journey preserves consent gates, events, history and lo
   await openCtaGuide(page, 7)
   await expect(page.locator('[data-chapter-select]')).toHaveCount(0)
   await expect(page.locator('[data-tutorial-coachmark-action]')).toHaveText(
-    'Tiếp tục mô phỏng xử lý liên cơ quan',
+    'Tiếp tục xử lý liên cơ quan',
   )
   await page.locator('[data-tutorial-coachmark-action]').click()
   await expectPosition(page, 8)
@@ -226,7 +227,7 @@ test('the full nine-step journey preserves consent gates, events, history and lo
   await page.locator('[data-tutorial-coachmark-action]').click()
   const completeDialog = page.locator('[data-tutorial-complete]')
   await expect(completeDialog).toBeVisible()
-  await expect(completeDialog).toContainText('Hoàn tất tutorial VMLS')
+  await expect(completeDialog).toContainText('Hoàn tất tutorial HNRE')
   await expect(page.locator('.vmls-tutorial-complete-backdrop')).toBeVisible()
   await expect(completeDialog.getByRole('button').first()).toBeFocused()
   await page.keyboard.press('Escape')
@@ -509,7 +510,7 @@ for (const viewport of [
   })
 }
 
-test('VMLS uses directional scroll cues and hands keyboard focus to the revealed CTA', async ({ page }) => {
+test('HNRE uses directional scroll cues and hands keyboard focus to the revealed CTA', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.goto('/demo/vmls/?step=6')
   await expectPosition(page, 6)
@@ -544,7 +545,7 @@ test('VMLS uses directional scroll cues and hands keyboard focus to the revealed
   await expectCtaRingAround(page, stepConfig(6).cta.selector)
 })
 
-test('highlight paint is clipped below the sticky VMLS header', async ({ page }) => {
+test('highlight paint is clipped below the sticky HNRE header', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/demo/vmls/?step=3')
   await expectPosition(page, 3)

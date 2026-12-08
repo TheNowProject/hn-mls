@@ -3,7 +3,7 @@
 const CORE_CAPABILITIES = Object.freeze([
   {
     id: 'work-queue',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Công việc theo vai trò',
     description: 'Hồ sơ, việc cần làm, phụ trách và hạn xử lý trong phạm vi của vai trò.',
     roles: ['agent', 'brokerage', 'seller', 'buyer', 'bank', 'developer', 'vmls'],
@@ -13,7 +13,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'property-registry',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Bất động sản & định danh',
     description: 'Tra cứu NPID, dữ liệu Bất động sản và quan hệ với Tin bán, Giao dịch.',
     roles: ['agent', 'brokerage', 'seller', 'vmls'],
@@ -23,7 +23,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'represented-inventory',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Nguồn hàng được đại diện',
     description: 'Tra cứu Tin bán còn hiệu lực, đã xác nhận đại diện và mở hợp tác bán.',
     roles: ['agent', 'brokerage'],
@@ -33,7 +33,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'listing-registry',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Danh sách Tin bán',
     description: 'Theo dõi PLID, trạng thái và quan hệ với Bất động sản trong phạm vi vai trò.',
     roles: ['agent', 'brokerage', 'seller', 'vmls'],
@@ -43,7 +43,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'seller-listing-governance',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Tin bán của tôi',
     description: 'Chọn dữ liệu được công khai và gửi yêu cầu chỉnh sửa Tin bán đến Sàn.',
     roles: ['seller'],
@@ -53,7 +53,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'buyer-declaration',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Khai báo Người mua & bàn giao VPCC',
     description: 'Khai báo Người mua, kiểm tra mức sẵn sàng và chuyển hồ sơ đến hệ thống công chứng.',
     roles: ['brokerage'],
@@ -63,7 +63,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'co-broker-registration',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Đăng ký cùng bán',
     description: 'Ghi nhận Môi giới hợp tác trên một PLID mà không thay thế quyền đại diện gốc.',
     roles: ['agent'],
@@ -73,7 +73,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'listing-distribution',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Phân phối Tin bán',
     description: 'Kiểm tra quyền, dữ liệu công khai và trạng thái gửi theo từng kênh.',
     roles: ['agent', 'brokerage'],
@@ -84,7 +84,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'transactions',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Giao dịch & chuyển quyền',
     description: 'Theo dõi PTID, kết quả công chứng và tuyến xử lý chuyển quyền.',
     roles: ['agent', 'buyer', 'vmls'],
@@ -98,7 +98,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'notary-dossiers',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Theo dõi hồ sơ công chứng',
     description: 'Xem trạng thái hồ sơ được đồng bộ từ hệ thống nghiệp vụ công chứng.',
     roles: ['notary'],
@@ -108,7 +108,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'seller-representation',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Quyền đại diện bán',
     description: 'Xem yêu cầu, Người đại diện, phạm vi, thời hạn và ghi nhận xác nhận.',
     roles: ['seller'],
@@ -118,7 +118,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'buyer-readiness',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Sẵn sàng công chứng',
     description: 'Kiểm tra thông tin hợp đồng, định danh và danh mục xác nhận trước công chứng.',
     roles: ['buyer'],
@@ -128,7 +128,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'finance-projection',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Hồ sơ tài chính được chia sẻ',
     description: 'Xem đúng phần dữ liệu tài chính mà Người mua đã đồng ý chia sẻ.',
     roles: ['bank'],
@@ -138,7 +138,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'developer-transfers',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Chuyển nhượng HĐMB',
     description: 'Tiếp nhận hồ sơ, xác nhận chuyển nhượng và bàn giao HĐMB mới.',
     roles: ['developer'],
@@ -148,7 +148,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'land-registration',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Theo dõi đăng ký biến động',
     description: 'Xem trạng thái hồ sơ được đồng bộ từ hệ thống đăng ký đất đai.',
     roles: ['landRegistry'],
@@ -158,7 +158,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'tax-dossiers',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Theo dõi nghĩa vụ tài chính',
     description: 'Xem trạng thái hồ sơ được đồng bộ từ hệ thống của Cơ quan thuế.',
     roles: ['tax'],
@@ -168,7 +168,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'integration-registry',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Kết nối & nguồn dữ liệu',
     description: 'Kiểm tra nguồn, chiều dữ liệu, phạm vi trao đổi và ảnh chụp tham chiếu.',
     roles: ['vmls'],
@@ -178,7 +178,7 @@ const CORE_CAPABILITIES = Object.freeze([
   },
   {
     id: 'processing-audit',
-    group: 'Công việc VMLS',
+    group: 'Công việc HNRE',
     name: 'Nhật ký xử lý',
     description: 'Đối chiếu các mốc trạng thái và lịch sử thao tác trên hồ sơ.',
     roles: ['vmls'],

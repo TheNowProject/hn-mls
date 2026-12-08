@@ -49,7 +49,7 @@ const EXPECTED_ACTION_TYPES = [
   VMLS_TUTORIAL_ACTIONS.COMPLETE,
 ]
 
-test('VMLS tutorial defines the approved nine-step actor journey', () => {
+test('HNRE tutorial defines the approved nine-step actor journey', () => {
   assert.equal(VMLS_TUTORIAL_STEP_COUNT, 9)
   assert.equal(VMLS_TUTORIAL_STEPS.length, 9)
   assert.deepEqual(VMLS_TUTORIAL_STEPS.map(({ step }) => step), [1, 2, 3, 4, 5, 6, 7, 8, 9])

@@ -56,7 +56,7 @@ Storyboard V2/V3 vẫn `SUPERSEDED`. V5 khôi phục seam trước giao dịch t
 
 - Dùng đúng release candidate, zoom 100%; kiểm tra trước ở `1920 × 1080`, `1440 × 900`, `1024 × 768`, và `390 × 844`.
 - Chọn `Đặt lại dữ liệu`, xác nhận quay về landing, rồi reload.
-- Kiểm tra landing có headline `Hạ tầng giao dịch Bất động sản Quốc gia`, public search, data-network hero, và `Mở tài khoản demo`.
+- Kiểm tra landing có headline `Hạ tầng giao dịch Bất động sản Hà Nội`, public search, data-network hero, và `Mở tài khoản demo`.
 - Kiểm tra account switcher chỉ có Môi giới, Sàn môi giới, Người bán, Người mua, và Vận hành VMLS.
 - Kiểm tra public catalogue ban đầu có bốn Listing khác; Phú Thượng chưa có PLID nên chưa xuất hiện như một Listing. Sau Seller confirmation, catalogue có năm Listing và Phú Thượng được ưu tiên.
 - Kiểm tra không có PTID, khai báo, contract, party, processing, notification, hoặc internal event trong public result/DOM.

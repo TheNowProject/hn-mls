@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import V5Workspace from '../../components/V5Workspace.jsx'
 import { V5_ROLES } from '../../demo/v5Data.js'
 import {
-  projectV5StateForRole,
   V5_ACTIONS,
   v5Reducer,
 } from '../../demo/v5Journey.js'
@@ -27,13 +26,6 @@ function canonicalUrl(step) {
   return `${window.location.pathname}${buildVmlsTutorialSearch(step)}`
 }
 
-function unreadCountsByRole(state) {
-  return Object.fromEntries(V5_ROLES.map(({ id }) => [
-    id,
-    projectV5StateForRole(state, id)?.unreadCount ?? 0,
-  ]))
-}
-
 export function VmlsTutorialDemo() {
   const [position, setPosition] = useState(() => parseVmlsTutorialLocation(window.location.search))
   const [completed, setCompleted] = useState(false)
@@ -41,7 +33,6 @@ export function VmlsTutorialDemo() {
   const completeDialogRef = useRef(null)
   const view = useMemo(() => createVmlsTutorialView(position.step), [position.step])
   const role = ROLE_BY_ID.get(view.stepConfig.actor)
-  const unreadByRole = useMemo(() => unreadCountsByRole(view.state), [view.state])
   const workspaceView = view.stepConfig.workspaceView ?? 'overview'
   const activeStepConfig = useMemo(() => {
     const gate = view.stepConfig.gate
@@ -203,13 +194,10 @@ export function VmlsTutorialDemo() {
         <V5Workspace
           key={view.stepConfig.id}
           role={role}
-          roles={V5_ROLES}
           projection={view.projection}
           unreadCount={view.projection.unreadCount ?? 0}
-          unreadByRole={unreadByRole}
           nextMilestone={view.nextMilestone}
           onDispatch={dispatchTutorialAction}
-          onSwitchRole={() => {}}
           onOpenDossier={() => {}}
           onOpenLanding={() => {}}
           onReset={() => {}}
@@ -248,13 +236,13 @@ export function VmlsTutorialDemo() {
             onKeyDown={trapCompletionFocus}
           >
             <span className="vmls-tutorial-complete__check" aria-hidden="true">✓</span>
-            <p className="vmls-tutorial-complete__eyebrow">Hoàn tất tutorial VMLS</p>
+            <p className="vmls-tutorial-complete__eyebrow">Hoàn tất tutorial HNRE</p>
             <h1 id="vmls-tutorial-complete-title">Hành trình giao dịch đã được kết nối</h1>
             <p>Bạn đã đi qua đủ 9 bước từ quyền đại diện, kết quả sang tên tại VPĐKĐĐ đến lịch sử Bất động sản.</p>
             <div className="vmls-tutorial-complete__actions">
               <button type="button" onClick={closeCompletion}>Xem lại bước cuối</button>
               <button type="button" onClick={() => navigateToStep(1)}>Chạy lại từ đầu</button>
-              <a className="is-primary" href="/">Về VMLS</a>
+              <a className="is-primary" href="/">Về HNRE</a>
             </div>
           </section>
         </div>

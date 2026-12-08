@@ -122,12 +122,12 @@ export function Property357Panel({ record, compact = false }) {
             <div><dt>Mã bản ghi nguồn</dt><dd className="gov-mono">{sourceKey ?? 'Chưa có'}</dd></div>
             <div><dt>Phiên bản nguồn</dt><dd className="gov-mono">{version ?? 'Chưa có'}</dd></div>
             <div><dt>Cập nhật tại nguồn</dt><dd className="gov-mono">{formatTimestamp(sourceUpdatedAt)}</dd></div>
-            <div><dt>VMLS nhận lúc</dt><dd className="gov-mono">{formatTimestamp(receivedAt)}</dd></div>
+            <div><dt>HNRE nhận lúc</dt><dd className="gov-mono">{formatTimestamp(receivedAt)}</dd></div>
           </dl>
         </div>
       ) : (
         <p className="gov-357-compact-source">
-          Nguồn <span className="gov-mono">{sourceKey}</span> · cập nhật {formatTimestamp(sourceUpdatedAt)} · VMLS nhận {formatTimestamp(receivedAt)}
+          Nguồn <span className="gov-mono">{sourceKey}</span> · cập nhật {formatTimestamp(sourceUpdatedAt)} · HNRE nhận {formatTimestamp(receivedAt)}
         </p>
       )}
     </section>

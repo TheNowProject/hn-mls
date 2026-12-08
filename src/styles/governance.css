@@ -1,4 +1,4 @@
-/* VMLS governance and integration surfaces. All colors and typography resolve to brand tokens. */
+/* HNRE governance and integration surfaces. All colors and typography resolve to brand tokens. */
 .gov-seller-workspace,
 .gov-external-workspace,
 .gov-sync-panel,
@@ -474,6 +474,62 @@
   padding: var(--space-4) var(--space-5);
   border-top: 1px solid var(--color-border);
   background: #f7f7f2;
+}
+
+/* Demo account sign-in */
+.gov-login-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.gov-login-form > p {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.gov-login-form label {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.gov-login-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--paper-white);
+  color: var(--ledger-ink);
+  font-weight: 500;
+}
+
+.gov-login-form input:focus-visible {
+  border-color: var(--registry-green);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.gov-login-form input[aria-invalid='true'] {
+  border-color: var(--color-ordinal);
+}
+
+.gov-login-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-ordinal);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.gov-login-error svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
 }
 
 /* Seller Listing publication and correction */
@@ -1056,7 +1112,7 @@
   font-size: var(--text-xs);
 }
 
-/* VMLS source-event receiver */
+/* HNRE source-event receiver */
 .gov-sync-panel,
 .gov-357-panel,
 .gov-processing-summary {
@@ -1679,6 +1735,18 @@
   .gov-dialog-backdrop {
     align-items: end;
     padding: 0;
+  }
+
+  /* The declaration form stays a centered popup on small screens, not a bottom sheet. */
+  .gov-dialog-backdrop:has(> .v5-declaration-dialog) {
+    align-items: center;
+    padding: 0.75rem;
+  }
+
+  .gov-dialog.v5-declaration-dialog {
+    max-height: calc(100vh - 1.5rem);
+    border: 1px solid var(--mint-trace);
+    border-radius: var(--radius-lg);
   }
 
   .gov-dialog {

@@ -80,7 +80,7 @@ function CapabilityItem({ capability, onNavigate, onPreviewConnection }) {
     <>
       <span className="ecosystem-item__icon" aria-hidden="true"><IconGlyph item={capability} /></span>
       <span className="ecosystem-item__copy">
-        <span className="ecosystem-item__category">{capability.category ?? 'Ứng dụng VMLS'}</span>
+        <span className="ecosystem-item__category">{capability.category ?? 'Ứng dụng HNRE'}</span>
         <strong>{capabilityName}</strong>
         {capability.description ?? capability.purpose ? (
           <span>{capability.description ?? capability.purpose}</span>

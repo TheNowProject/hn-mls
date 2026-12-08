@@ -101,7 +101,7 @@ test('the Public projection withholds the unborn primary PLID and pending Repres
   const projected = projectV5Public(completed)
 
   assert.deepEqual(Object.keys(projected), ['dataLabel', 'listings'])
-  assert.equal(projected.dataLabel, 'Bộ dữ liệu mẫu')
+  assert.equal(projected.dataLabel, 'Dữ liệu HNRE Hà Nội')
   assert.equal(projected.listings.length, 5)
   assert.deepEqual(Object.keys(projected.listings[0]), [
     'id',

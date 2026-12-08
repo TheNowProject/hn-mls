@@ -2,7 +2,10 @@
 
 export const V5_SCHEMA_VERSION = 7
 export const V5_SCHEMA = 'vmls-phu-thuong-listing-publication-transaction-v7'
-export const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v7'
+export const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v8'
+// Selling-right requests for REGISTRABLE_PROPERTIES; kept beside the journey state, cleared with it.
+export const EXTRA_REGISTRATIONS_STORAGE_KEY = 'hnre:extra-registrations:2026-12:v1'
+export const EXTRA_CASES_STORAGE_KEY = 'hnre:property-cases:2026-12:v1'
 export const V5_PRIMARY_CASE_ID = 'phu-thuong-title-transfer'
 export const PRIMARY_PROPERTY_ID = 'NPID-HN-10421'
 export const PRIMARY_LISTING_ID = 'PLID-HN-00208'
@@ -49,10 +52,10 @@ export const V5_ROLES = deepFreeze([
   },
   {
     id: 'vmls',
-    label: 'Vận hành VMLS',
-    shortLabel: 'VMLS',
-    organization: 'VMLS Hà Nội',
-    purpose: `Đồng bộ nguồn ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME} và trạng thái xử lý ngoài VMLS.`,
+    label: 'Vận hành HNRE',
+    shortLabel: 'HNRE',
+    organization: 'HNRE Hà Nội',
+    purpose: `Đồng bộ nguồn ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME} và trạng thái xử lý ngoài HNRE.`,
   },
 ])
 
@@ -144,6 +147,32 @@ export const PUBLIC_LISTINGS = deepFreeze([
   },
 ])
 
+// Properties in the registry that no Agent represents yet. They appear on Tin bán with
+// `Đăng ký quyền bán`. An Agent can request selling rights for each; only the primary
+// Phú Thượng property continues past the request into the full journey.
+export const REGISTRABLE_PROPERTIES = deepFreeze([
+  ['NPID-HN-10501', 'Nhà phố Quảng An · Tây Hồ', 'Nhà ở riêng lẻ', 'Quảng An', 'Tây Hồ', 65],
+  ['NPID-HN-10502', 'Căn hộ Xuân La · Tây Hồ', 'Căn hộ chung cư', 'Xuân La', 'Tây Hồ', 88],
+  ['NPID-HN-10503', 'Nhà phố Nhật Tân · Tây Hồ', 'Nhà ở riêng lẻ', 'Nhật Tân', 'Tây Hồ', 54],
+  ['NPID-HN-10504', 'Căn hộ Dịch Vọng · Cầu Giấy', 'Căn hộ chung cư', 'Dịch Vọng', 'Cầu Giấy', 102],
+  ['NPID-HN-10505', 'Nhà phố Nghĩa Đô · Cầu Giấy', 'Nhà ở riêng lẻ', 'Nghĩa Đô', 'Cầu Giấy', 47],
+  ['NPID-HN-10506', 'Căn hộ Trung Hòa · Cầu Giấy', 'Căn hộ chung cư', 'Trung Hòa', 'Cầu Giấy', 76],
+  ['NPID-HN-10507', 'Nhà phố Kim Mã · Ba Đình', 'Nhà ở riêng lẻ', 'Kim Mã', 'Ba Đình', 41],
+  ['NPID-HN-10508', 'Căn hộ Mỹ Đình 2 · Nam Từ Liêm', 'Căn hộ chung cư', 'Mỹ Đình 2', 'Nam Từ Liêm', 92],
+  ['NPID-HN-10509', 'Nhà vườn Phú Thượng · Tây Hồ', 'Nhà ở riêng lẻ', 'Phú Thượng', 'Tây Hồ', 60],
+  ['NPID-HN-10510', 'Căn hộ Việt Hưng · Long Biên', 'Căn hộ chung cư', 'Việt Hưng', 'Long Biên', 71],
+  ['NPID-HN-10511', 'Nhà phố Bồ Đề · Long Biên', 'Nhà ở riêng lẻ', 'Bồ Đề', 'Long Biên', 58],
+  ['NPID-HN-10512', 'Căn hộ Văn Quán · Hà Đông', 'Căn hộ chung cư', 'Văn Quán', 'Hà Đông', 84],
+  ['NPID-HN-10513', 'Nhà phố Mộ Lao · Hà Đông', 'Nhà ở riêng lẻ', 'Mộ Lao', 'Hà Đông', 63],
+].map(([id, label, type, ward, district, area]) => ({
+  id,
+  label,
+  type,
+  certificateStatus: 'Đã có Giấy chứng nhận',
+  location: { ward, district, city: 'Hà Nội' },
+  area: { value: area, unit: 'm²' },
+})))
+
 export const PRIMARY_PROPERTY = deepFreeze({
   id: PRIMARY_PROPERTY_ID,
   label: 'Nhà phố Phú Thượng · Tây Hồ',
@@ -157,7 +186,7 @@ export const PRIMARY_PROPERTY = deepFreeze({
 })
 
 const sampleSource = (sourceKey, sourceUpdatedAt, receivedAt) => ({
-  name: 'Bộ dữ liệu mẫu',
+  name: 'Dữ liệu HNRE Hà Nội',
   sourceKey,
   sourceUpdatedAt,
   receivedAt,
@@ -172,15 +201,15 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
       id: 'TRANSFER-HISTORY-PT-2014-001',
       propertyId: PRIMARY_PROPERTY_ID,
       transactionType: 'Mua bán',
-      contractNumber: 'HĐMB-MẪU-2014-0918',
+      contractNumber: 'HĐMB-HN-2014-0918',
       contractDate: '2014-09-18',
       recordedAt: '2014-09-26',
       transactionValue: vnd(6_800_000_000),
       seller: 'Nguyễn V••• H•••',
       buyer: 'Lê T••• H•••',
-      notaryOffice: 'Văn phòng công chứng Hồ Tây (mẫu)',
+      notaryOffice: 'Văn phòng công chứng Hồ Tây',
       source: sampleSource(
-        'SAMPLE-TRANSFER-2014-0918',
+        'HN-TRANSFER-2014-0918',
         '2026-08-18T09:10:00+07:00',
         '2026-08-18T09:12:00+07:00',
       ),
@@ -189,15 +218,15 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
       id: 'TRANSFER-HISTORY-PT-2020-002',
       propertyId: PRIMARY_PROPERTY_ID,
       transactionType: 'Chuyển nhượng',
-      contractNumber: 'HĐCN-MẪU-2020-0625',
+      contractNumber: 'HĐCN-HN-2020-0625',
       contractDate: '2020-06-25',
       recordedAt: '2020-07-03',
       transactionValue: vnd(12_600_000_000),
       seller: 'Lê T••• H•••',
       buyer: 'Trần V••• A•••',
-      notaryOffice: 'Văn phòng công chứng Tây Hồ (mẫu)',
+      notaryOffice: 'Văn phòng công chứng Tây Hồ',
       source: sampleSource(
-        'SAMPLE-TRANSFER-2020-0625',
+        'HN-TRANSFER-2020-0625',
         '2026-08-18T09:14:00+07:00',
         '2026-08-18T09:16:00+07:00',
       ),
@@ -210,13 +239,13 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
       type: 'Thế chấp quyền sử dụng đất và tài sản gắn liền với đất',
       registeredOn: '2024-03-15',
       releasedOn: null,
-      securedParty: 'Ngân hàng Minh Việt (mẫu)',
+      securedParty: 'Ngân hàng Minh Việt',
       grantor: 'Trần V••• A•••',
       securedAmount: vnd(5_100_000_000),
       status: 'Đang hiệu lực',
       loanId: 'LOAN-HISTORY-PT-2024-002',
       source: sampleSource(
-        'SAMPLE-SECURITY-2024-002',
+        'HN-SECURITY-2024-002',
         '2026-08-18T09:24:00+07:00',
         '2026-08-18T09:26:00+07:00',
       ),
@@ -256,7 +285,7 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
         },
       ],
       source: sampleSource(
-        'SAMPLE-LOAN-2024-002',
+        'HN-LOAN-2024-002',
         '2026-08-20T08:00:00+07:00',
         '2026-08-20T08:02:00+07:00',
       ),
@@ -268,7 +297,7 @@ export const PRIMARY_REPRESENTATION = deepFreeze({
   id: 'REP-HN-00044',
   propertyId: PRIMARY_PROPERTY_ID,
   confirmationId: 'XND-HN-00044',
-  confirmationChannel: 'Tài khoản VMLS',
+  confirmationChannel: 'Tài khoản HNRE',
   allowedScopes: ['Độc quyền', 'Không độc quyền'],
   parties: {
     seller: {

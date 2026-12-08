@@ -178,14 +178,14 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-confirm-lifecycle',
         selector: '[data-guide-slot="listing-lifecycle"]',
         title: 'PLID chưa được cấp',
-        body: 'Trong trạng thái chờ, VMLS chưa khởi tạo Tin bán; PLID chỉ xuất hiện sau xác nhận này.',
+        body: 'Trong trạng thái chờ, HNRE chưa khởi tạo Tin bán; PLID chỉ xuất hiện sau xác nhận này.',
       },
     ],
     cta: {
       mode: 'target',
       selector: '[data-guide-slot="representation-confirmation-cta"]',
       title: 'Xác nhận quyền đại diện',
-      body: 'Chấp thuận đề nghị và cho phép VMLS khởi tạo Tin bán ở trạng thái Đã khởi tạo.',
+      body: 'Chấp thuận đề nghị và cho phép HNRE khởi tạo Tin bán ở trạng thái Đã khởi tạo.',
       next: 'Người bán chọn chính xác những nhóm thông tin được phép chia sẻ.',
     },
   },
@@ -265,7 +265,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-publish-listing',
         selector: '[data-guide-slot="listing-created"]',
         title: 'Tin bán đang chờ phát hành',
-        body: 'Tin bán vẫn là record VMLS độc lập và chưa có acknowledgement từ kênh HouseNow.',
+        body: 'Tin bán vẫn là record HNRE độc lập và chưa có acknowledgement từ kênh HouseNow.',
       },
       {
         target: 'vmls-publish-sharing',
@@ -277,7 +277,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-publish-channel',
         selector: '[data-guide-slot="listing-publication-details"] > div:nth-child(2)',
         title: 'Kênh nhận là HouseNow',
-        body: 'VMLS sẽ ghi acknowledgement và snapshot nguồn riêng, không nhập HouseNow Listing ID với PLID.',
+        body: 'HNRE sẽ ghi acknowledgement và snapshot nguồn riêng, không nhập HouseNow Listing ID với PLID.',
       },
     ],
     cta: {
@@ -304,7 +304,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-declare-source',
         selector: '[data-guide-slot="listing-housenow-snapshot"]',
         title: 'Tin bán đã khớp HouseNow',
-        body: 'Snapshot giữ external Listing ID, phiên bản nguồn và thời điểm VMLS tiếp nhận tách biệt với PLID.',
+        body: 'Snapshot giữ external Listing ID, phiên bản nguồn và thời điểm HNRE tiếp nhận tách biệt với PLID.',
       },
       {
         target: 'vmls-declare-identities',
@@ -322,7 +322,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-declare-documents',
         selector: '[data-guide-slot="transaction-declaration-documents"] .v5-document-preset > span',
         title: 'Tài liệu giao dịch',
-        body: 'Hợp đồng chuyển nhượng đã công chứng là bắt buộc; demo chỉ giữ metadata của PDF, không lưu nội dung file.',
+        body: 'Hợp đồng chuyển nhượng đã công chứng là bắt buộc; HNRE chỉ giữ metadata của PDF, không lưu nội dung file.',
       },
     ],
     cta: {
@@ -330,7 +330,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       selector: '[data-guide-slot="transaction-declaration-cta"]',
       title: 'Khai báo và chuyển hồ sơ sang Thuế',
       body: 'Submit tạo PTID cùng hồ sơ bàn giao Thuế trong một chuyển trạng thái.',
-      next: 'Vận hành VMLS nhận cập nhật trạng thái từ hệ thống Thuế.',
+      next: 'Vận hành HNRE nhận cập nhật trạng thái từ hệ thống Thuế.',
     },
   },
   {
@@ -338,7 +338,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
     step: 6,
     actor: 'vmls',
     prerequisiteActions: prerequisiteActions(5),
-    screen: 'Vận hành VMLS · Đồng bộ Thuế',
+    screen: 'Vận hành HNRE · Đồng bộ Thuế',
     target: 'advance-processing',
     expectedAction: {
       type: V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING,
@@ -375,7 +375,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       selector: '[data-guide-slot="external-sync-cta"]',
       title: 'Đồng bộ trạng thái từ Thuế',
       body: 'Nhận các mốc Thuế đã tiếp nhận và cần thực hiện nghĩa vụ tài chính.',
-      next: 'Tài khoản Người bán nhận thông báo và việc cần thực hiện ngoài VMLS.',
+      next: 'Tài khoản Người bán nhận thông báo và việc cần thực hiện ngoài HNRE.',
     },
   },
   {
@@ -411,7 +411,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       {
         target: 'vmls-seller-work',
         selector: '[data-testid="role-inbox"] .v5-work-item:last-child',
-        title: 'Việc cần làm ngoài VMLS',
+        title: 'Việc cần làm ngoài HNRE',
         body: 'Người bán làm theo hướng dẫn của cơ quan Thuế; mở notification chỉ đánh dấu đã đọc, không tự hoàn tất nghĩa vụ.',
       },
     ],
@@ -421,7 +421,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       title: 'Tiếp tục đến kết quả sang tên',
       body: 'Chuỗi nguồn tiếp tục qua hoàn thành nghĩa vụ tài chính và xử lý tại VPĐKĐĐ.',
       next: 'Tài khoản Người mua hiển thị kết quả đã sẵn sàng để nhận tại VPĐKĐĐ.',
-      actionLabel: 'Tiếp tục mô phỏng xử lý liên cơ quan',
+      actionLabel: 'Tiếp tục xử lý liên cơ quan',
     },
   },
   {
@@ -440,7 +440,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-buyer-transaction',
         selector: '[data-testid="object-ptid"]',
         title: 'Giao dịch đã hoàn thành sang tên',
-        body: 'PTID đã đi hết chuỗi xử lý demo và liên kết kết quả với đúng tài khoản Người mua được khai báo.',
+        body: 'PTID đã đi hết chuỗi xử lý và liên kết kết quả với đúng tài khoản Người mua được khai báo.',
       },
       {
         target: 'vmls-buyer-land-status',
@@ -464,7 +464,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-buyer-work',
         selector: '[data-testid="role-inbox"] .v5-work-item',
         title: 'Nhận Giấy chứng nhận tại VPĐKĐĐ',
-        body: 'Work item nhắc việc nhận kết quả; demo không có hành động xác nhận đã nhận Giấy chứng nhận.',
+        body: 'Work item nhắc việc nhận kết quả; chưa có hành động xác nhận đã nhận Giấy chứng nhận.',
       },
     ],
     cta: {
@@ -516,15 +516,15 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-history-provenance',
         selector: '[data-guide-slot="property-history-provenance"]',
         title: 'Nguồn gốc từng bản ghi',
-        body: 'Mỗi record giữ khóa nguồn cùng thời điểm nguồn cập nhật và VMLS tiếp nhận để hành trình dữ liệu có thể truy vết.',
+        body: 'Mỗi record giữ khóa nguồn cùng thời điểm nguồn cập nhật và HNRE tiếp nhận để hành trình dữ liệu có thể truy vết.',
       },
     ],
     cta: {
       mode: 'coachmark',
       selector: '[data-guide-slot="property-history-tab"]',
-      title: 'Hoàn tất hành trình VMLS',
+      title: 'Hoàn tất hành trình HNRE',
       body: 'Người mua đã xem kết quả sang tên và lịch sử Bất động sản trong projection được phép.',
-      next: 'Màn hoàn tất tutorial VMLS.',
+      next: 'Màn hoàn tất tutorial HNRE.',
       actionLabel: 'Hoàn tất hướng dẫn',
     },
   },
@@ -532,8 +532,8 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
 
 export const VMLS_TUTORIAL_CHAPTER = deepFreeze({
   id: 'vmls',
-  label: 'VMLS',
-  fullLabel: 'Hành trình giao dịch VMLS',
+  label: 'HNRE',
+  fullLabel: 'Hành trình giao dịch HNRE',
   steps: VMLS_TUTORIAL_STEPS,
 })
 

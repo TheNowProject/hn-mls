@@ -1,23 +1,14 @@
 // @ts-check
 
 import {
-  HOUSE_NOW_SNAPSHOT,
   HOUSING_MARKET_INFORMATION_SYSTEM_NAME,
   LISTING_SHARING_GROUPS,
-  PRIMARY_DECLARATION_PAYLOAD,
-  PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD,
-  PRIMARY_LISTING,
-  PRIMARY_LISTING_ID,
-  PRIMARY_PROPERTY,
-  PRIMARY_PROPERTY_HISTORY,
-  PRIMARY_REPRESENTATION,
   PUBLIC_LISTINGS,
-  V5_EXTERNAL_MILESTONES,
-  V5_PRIMARY_CASE_ID,
   V5_ROLES,
   V5_SCHEMA,
   V5_SCHEMA_VERSION,
 } from './v5Data.js'
+import { PRIMARY_CASE, V5_CASES } from './v5Cases.js'
 
 export const V5_ACTIONS = Object.freeze({
   REQUEST_SELLER_CONFIRMATION: 'REQUEST_SELLER_CONFIRMATION',
@@ -30,1801 +21,1833 @@ export const V5_ACTIONS = Object.freeze({
   MARK_NOTIFICATION_READ: 'MARK_NOTIFICATION_READ',
 })
 
-const REPRESENTATION_REQUESTED_AT = '2026-08-11T08:38:00+07:00'
-const REPRESENTATION_CONFIRMED_AT = '2026-08-12T10:10:00+07:00'
-const LISTING_SHARING_CONFIRMED_AT = '2026-08-12T10:20:00+07:00'
-const HOUSENOW_PUBLISHED_AT = '2026-08-20T08:30:00+07:00'
-const SUBMITTED_AT = '2026-08-21T08:45:00+07:00'
-const SOURCE_357_RECEIVED_AT = '2026-08-21T09:06:00+07:00'
-const TRANSACTION_ID = 'PTID-HN-00062'
+// Builds the journey engine for one case. Every case runs the same rules; only its fixtures differ.
+function createJourney(fx) {
+  const REPRESENTATION_REQUESTED_AT = '2026-08-11T08:38:00+07:00'
+  const REPRESENTATION_CONFIRMED_AT = '2026-08-12T10:10:00+07:00'
+  const LISTING_SHARING_CONFIRMED_AT = '2026-08-12T10:20:00+07:00'
+  const HOUSENOW_PUBLISHED_AT = '2026-08-20T08:30:00+07:00'
+  const SUBMITTED_AT = '2026-08-21T08:45:00+07:00'
+  const SOURCE_357_RECEIVED_AT = '2026-08-21T09:06:00+07:00'
+  const TRANSACTION_ID = fx.transactionId
 
-function roleOrganization(roleId) {
-  return V5_ROLES.find(({ id }) => id === roleId)?.organization ?? null
-}
-
-function roleAccountContext(roleId) {
-  return V5_ROLES.find(({ id }) => id === roleId)?.accountContext ?? null
-}
-
-function processingAuditSnapshot(records) {
-  return {
-    transactionStatus: records.transaction.status,
-    taxStatus: records.taxCase?.status ?? null,
-    landRegistryStatus: records.landRegistryCase?.status ?? null,
+  function roleOrganization(roleId) {
+    return V5_ROLES.find(({ id }) => id === roleId)?.organization ?? null
   }
-}
 
-function clone(value) {
-  return structuredClone(value)
-}
+  function roleAccountContext(roleId) {
+    return V5_ROLES.find(({ id }) => id === roleId)?.accountContext ?? null
+  }
 
-function isPlainObject(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const prototype = Object.getPrototypeOf(value)
-  return prototype === Object.prototype || prototype === null
-}
+  function processingAuditSnapshot(records) {
+    return {
+      transactionStatus: records.transaction.status,
+      taxStatus: records.taxCase?.status ?? null,
+      landRegistryStatus: records.landRegistryCase?.status ?? null,
+    }
+  }
 
-function hasExactKeys(value, keys) {
-  if (!isPlainObject(value)) return false
-  const actual = Object.keys(value).sort()
-  const expected = [...keys].sort()
-  return actual.length === expected.length && actual.every((key, index) => key === expected[index])
-}
+  function clone(value) {
+    return structuredClone(value)
+  }
 
-function isNonEmptyString(value) {
-  return typeof value === 'string' && value.trim() === value && value.length > 0
-}
+  function isPlainObject(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+    const prototype = Object.getPrototypeOf(value)
+    return prototype === Object.prototype || prototype === null
+  }
 
-function isDate(value) {
-  if (typeof value !== 'string') return false
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-  if (!match) return false
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const day = Number(match[3])
-  const parsed = new Date(Date.UTC(year, month - 1, day))
-  return parsed.getUTCFullYear() === year
-    && parsed.getUTCMonth() === month - 1
-    && parsed.getUTCDate() === day
-}
+  function hasExactKeys(value, keys) {
+    if (!isPlainObject(value)) return false
+    const actual = Object.keys(value).sort()
+    const expected = [...keys].sort()
+    return actual.length === expected.length && actual.every((key, index) => key === expected[index])
+  }
 
-function isTimestamp(value) {
-  if (typeof value !== 'string') return false
-  const match = value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:Z|[+-]\d{2}:\d{2})$/)
-  if (!match) return false
-  const [, date, hour, minute, second] = match
-  return isDate(date)
-    && Number(hour) <= 23
-    && Number(minute) <= 59
-    && Number(second) <= 59
-    && Number.isFinite(Date.parse(value))
-}
+  function isNonEmptyString(value) {
+    return typeof value === 'string' && value.trim() === value && value.length > 0
+  }
 
-function hasValidMoney(value, { allowZero = false } = {}) {
-  return hasExactKeys(value, ['value', 'currency'])
-    && Number.isSafeInteger(value.value)
-    && (allowZero ? value.value >= 0 : value.value > 0)
-    && value.currency === 'VND'
-}
+  function isDate(value) {
+    if (typeof value !== 'string') return false
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+    if (!match) return false
+    const year = Number(match[1])
+    const month = Number(match[2])
+    const day = Number(match[3])
+    const parsed = new Date(Date.UTC(year, month - 1, day))
+    return parsed.getUTCFullYear() === year
+      && parsed.getUTCMonth() === month - 1
+      && parsed.getUTCDate() === day
+  }
 
-function hasValidHistorySource(source) {
-  return hasExactKeys(source, ['name', 'sourceKey', 'sourceUpdatedAt', 'receivedAt'])
-    && source.name === 'Bộ dữ liệu mẫu'
-    && isNonEmptyString(source.sourceKey)
-    && isTimestamp(source.sourceUpdatedAt)
-    && isTimestamp(source.receivedAt)
-    && Date.parse(source.receivedAt) >= Date.parse(source.sourceUpdatedAt)
-}
+  function isTimestamp(value) {
+    if (typeof value !== 'string') return false
+    const match = value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:Z|[+-]\d{2}:\d{2})$/)
+    if (!match) return false
+    const [, date, hour, minute, second] = match
+    return isDate(date)
+      && Number(hour) <= 23
+      && Number(minute) <= 59
+      && Number(second) <= 59
+      && Number.isFinite(Date.parse(value))
+  }
 
-function historySourceCoversDate(source, effectiveOn) {
-  return hasValidHistorySource(source)
-    && source.sourceUpdatedAt.slice(0, 10) >= effectiveOn
-}
+  function hasValidMoney(value, { allowZero = false } = {}) {
+    return hasExactKeys(value, ['value', 'currency'])
+      && Number.isSafeInteger(value.value)
+      && (allowZero ? value.value >= 0 : value.value > 0)
+      && value.currency === 'VND'
+  }
 
-function hasValidTransferHistoryRecord(record) {
-  return hasExactKeys(record, [
-    'id',
-    'propertyId',
-    'transactionType',
-    'contractNumber',
-    'contractDate',
-    'recordedAt',
-    'transactionValue',
-    'seller',
-    'buyer',
-    'notaryOffice',
-    'source',
-  ])
-    && isNonEmptyString(record.id)
-    && record.propertyId === PRIMARY_PROPERTY.id
-    && ['Mua bán', 'Chuyển nhượng'].includes(record.transactionType)
-    && isNonEmptyString(record.contractNumber)
-    && isDate(record.contractDate)
-    && isDate(record.recordedAt)
-    && record.recordedAt >= record.contractDate
-    && hasValidMoney(record.transactionValue)
-    && isNonEmptyString(record.seller)
-    && isNonEmptyString(record.buyer)
-    && record.seller !== record.buyer
-    && isNonEmptyString(record.notaryOffice)
-    && historySourceCoversDate(record.source, record.recordedAt)
-}
+  function hasValidHistorySource(source) {
+    return hasExactKeys(source, ['name', 'sourceKey', 'sourceUpdatedAt', 'receivedAt'])
+      && source.name === 'Dữ liệu HNRE Hà Nội'
+      && isNonEmptyString(source.sourceKey)
+      && isTimestamp(source.sourceUpdatedAt)
+      && isTimestamp(source.receivedAt)
+      && Date.parse(source.receivedAt) >= Date.parse(source.sourceUpdatedAt)
+  }
 
-function hasValidSecurityInterestHistoryRecord(record) {
-  const hasRelease = record?.releasedOn !== null
-  return hasExactKeys(record, [
-    'id',
-    'propertyId',
-    'type',
-    'registeredOn',
-    'releasedOn',
-    'securedParty',
-    'grantor',
-    'securedAmount',
-    'status',
-    'loanId',
-    'source',
-  ])
-    && isNonEmptyString(record.id)
-    && record.propertyId === PRIMARY_PROPERTY.id
-    && isNonEmptyString(record.type)
-    && isDate(record.registeredOn)
-    && (!hasRelease || (isDate(record.releasedOn) && record.releasedOn >= record.registeredOn))
-    && isNonEmptyString(record.securedParty)
-    && isNonEmptyString(record.grantor)
-    && hasValidMoney(record.securedAmount)
-    && record.status === (hasRelease ? 'Đã xóa đăng ký' : 'Đang hiệu lực')
-    && isNonEmptyString(record.loanId)
-    && historySourceCoversDate(
-      record.source,
-      hasRelease ? record.releasedOn : record.registeredOn,
+  function historySourceCoversDate(source, effectiveOn) {
+    return hasValidHistorySource(source)
+      && source.sourceUpdatedAt.slice(0, 10) >= effectiveOn
+  }
+
+  function hasValidTransferHistoryRecord(record) {
+    return hasExactKeys(record, [
+      'id',
+      'propertyId',
+      'transactionType',
+      'contractNumber',
+      'contractDate',
+      'recordedAt',
+      'transactionValue',
+      'seller',
+      'buyer',
+      'notaryOffice',
+      'source',
+    ])
+      && isNonEmptyString(record.id)
+      && record.propertyId === fx.property.id
+      && ['Mua bán', 'Chuyển nhượng'].includes(record.transactionType)
+      && isNonEmptyString(record.contractNumber)
+      && isDate(record.contractDate)
+      && isDate(record.recordedAt)
+      && record.recordedAt >= record.contractDate
+      && hasValidMoney(record.transactionValue)
+      && isNonEmptyString(record.seller)
+      && isNonEmptyString(record.buyer)
+      && record.seller !== record.buyer
+      && isNonEmptyString(record.notaryOffice)
+      && historySourceCoversDate(record.source, record.recordedAt)
+  }
+
+  function hasValidSecurityInterestHistoryRecord(record) {
+    const hasRelease = record?.releasedOn !== null
+    return hasExactKeys(record, [
+      'id',
+      'propertyId',
+      'type',
+      'registeredOn',
+      'releasedOn',
+      'securedParty',
+      'grantor',
+      'securedAmount',
+      'status',
+      'loanId',
+      'source',
+    ])
+      && isNonEmptyString(record.id)
+      && record.propertyId === fx.property.id
+      && isNonEmptyString(record.type)
+      && isDate(record.registeredOn)
+      && (!hasRelease || (isDate(record.releasedOn) && record.releasedOn >= record.registeredOn))
+      && isNonEmptyString(record.securedParty)
+      && isNonEmptyString(record.grantor)
+      && hasValidMoney(record.securedAmount)
+      && record.status === (hasRelease ? 'Đã xóa đăng ký' : 'Đang hiệu lực')
+      && isNonEmptyString(record.loanId)
+      && historySourceCoversDate(
+        record.source,
+        hasRelease ? record.releasedOn : record.registeredOn,
+      )
+  }
+
+  const LOAN_MILESTONE_TYPES = new Set(['DISBURSEMENT', 'PRINCIPAL_PAYMENT', 'PAYOFF'])
+
+  function hasValidLoanMilestone(milestone) {
+    return hasExactKeys(milestone, ['type', 'occurredOn', 'label', 'amount'])
+      && LOAN_MILESTONE_TYPES.has(milestone.type)
+      && isDate(milestone.occurredOn)
+      && isNonEmptyString(milestone.label)
+      && hasValidMoney(milestone.amount)
+  }
+
+  function hasValidLoanHistoryRecord(record) {
+    if (!hasExactKeys(record, [
+      'id',
+      'propertyId',
+      'purpose',
+      'originalPrincipal',
+      'outstandingBalance',
+      'interestRate',
+      'termMonths',
+      'disbursedOn',
+      'closedOn',
+      'status',
+      'refinancesLoanId',
+      'milestones',
+      'source',
+    ])) return false
+
+    const isClosed = record.closedOn !== null
+    if (!isNonEmptyString(record.id)
+      || record.propertyId !== fx.property.id
+      || !['Mua nhà', 'Tái cấp vốn', 'Vay thế chấp'].includes(record.purpose)
+      || !hasValidMoney(record.originalPrincipal)
+      || !hasExactKeys(record.outstandingBalance, ['value', 'currency', 'asOf'])
+      || !hasValidMoney({
+        value: record.outstandingBalance.value,
+        currency: record.outstandingBalance.currency,
+      }, { allowZero: true })
+      || !isDate(record.outstandingBalance.asOf)
+      || record.outstandingBalance.value > record.originalPrincipal.value
+      || !hasExactKeys(record.interestRate, ['annualPercent', 'type'])
+      || typeof record.interestRate.annualPercent !== 'number'
+      || !Number.isFinite(record.interestRate.annualPercent)
+      || record.interestRate.annualPercent <= 0
+      || record.interestRate.annualPercent > 100
+      || !['Cố định', 'Thả nổi'].includes(record.interestRate.type)
+      || !Number.isSafeInteger(record.termMonths)
+      || record.termMonths <= 0
+      || !isDate(record.disbursedOn)
+      || (isClosed && !isDate(record.closedOn))
+      || (isClosed && record.closedOn < record.disbursedOn)
+      || record.outstandingBalance.asOf < record.disbursedOn
+      || record.status !== (isClosed ? 'Đã tất toán' : 'Đang hiệu lực')
+      || (isClosed && record.outstandingBalance.value !== 0)
+      || (!isClosed && record.outstandingBalance.value === 0)
+      || !(record.refinancesLoanId === null || isNonEmptyString(record.refinancesLoanId))
+      || (record.purpose === 'Tái cấp vốn') !== (record.refinancesLoanId !== null)
+      || !Array.isArray(record.milestones)
+      || record.milestones.length < 2
+      || !record.milestones.every(hasValidLoanMilestone)
+      || !historySourceCoversDate(record.source, record.outstandingBalance.asOf)) return false
+
+    const disbursement = record.milestones[0]
+    if (disbursement.type !== 'DISBURSEMENT'
+      || disbursement.occurredOn !== record.disbursedOn
+      || disbursement.amount.value !== record.originalPrincipal.value
+      || disbursement.amount.currency !== record.originalPrincipal.currency) return false
+
+    if (record.milestones.some((milestone, index) => (
+      milestone.occurredOn < record.disbursedOn
+      || milestone.occurredOn > record.outstandingBalance.asOf
+      || (index > 0 && milestone.occurredOn < record.milestones[index - 1].occurredOn)
+    ))) return false
+
+    const principalPaid = record.milestones
+      .filter(({ type }) => type === 'PRINCIPAL_PAYMENT' || type === 'PAYOFF')
+      .reduce((total, { amount }) => total + amount.value, 0)
+    if (record.originalPrincipal.value - principalPaid !== record.outstandingBalance.value) return false
+
+    const payoff = record.milestones.filter(({ type }) => type === 'PAYOFF')
+    return isClosed
+      ? payoff.length === 1
+        && payoff[0].occurredOn === record.closedOn
+        && record.outstandingBalance.asOf === record.closedOn
+      : payoff.length === 0 && record.closedOn === null
+  }
+
+  function hasUniqueValues(values) {
+    return new Set(values).size === values.length
+  }
+
+  function hasValidPropertyHistory(history) {
+    if (!hasExactKeys(history, ['propertyId', 'transfers', 'securityInterests', 'loans'])
+      || history.propertyId !== fx.property.id
+      || !Array.isArray(history.transfers)
+      || history.transfers.length !== fx.history.transfers.length
+      || !history.transfers.every(hasValidTransferHistoryRecord)
+      || !Array.isArray(history.securityInterests)
+      || history.securityInterests.length !== fx.history.securityInterests.length
+      || !history.securityInterests.every(hasValidSecurityInterestHistoryRecord)
+      || !Array.isArray(history.loans)
+      || history.loans.length !== fx.history.loans.length
+      || !history.loans.every(hasValidLoanHistoryRecord)) return false
+
+    const records = [
+      ...history.transfers,
+      ...history.securityInterests,
+      ...history.loans,
+    ]
+    const loanById = new Map(history.loans.map((loan) => [loan.id, loan]))
+    if (!hasUniqueValues(records.map(({ id }) => id))
+      || !hasUniqueValues(records.map(({ source }) => source.sourceKey))
+      || history.transfers.some((record, index) => (
+        index > 0 && record.contractDate < history.transfers[index - 1].contractDate
+      ))
+      || history.transfers[0].buyer !== history.transfers[1].seller
+      || history.transfers.at(-1).buyer !== fx.representation.parties.seller.maskedName
+      || history.securityInterests.some(({ loanId }) => !loanById.has(loanId))) return false
+
+    for (const loan of history.loans) {
+      const securityInterest = history.securityInterests.filter(({ loanId }) => loanId === loan.id)
+      if (securityInterest.length !== 1
+        || securityInterest[0].securedAmount.value !== loan.originalPrincipal.value
+        || securityInterest[0].securedAmount.currency !== loan.originalPrincipal.currency
+        || (loan.status === 'Đang hiệu lực') !== (securityInterest[0].status === 'Đang hiệu lực')
+        || securityInterest[0].registeredOn < loan.disbursedOn
+        || (loan.closedOn !== null && securityInterest[0].releasedOn !== loan.closedOn)) {
+        return false
+      }
+      if (loan.refinancesLoanId !== null) {
+        const refinancedLoan = loanById.get(loan.refinancesLoanId)
+        if (!refinancedLoan
+          || refinancedLoan.id === loan.id
+          || refinancedLoan.status !== 'Đã tất toán'
+          || refinancedLoan.closedOn !== loan.disbursedOn) return false
+      }
+    }
+
+    const mortgageLoan = history.loans.find(({ purpose }) => purpose === 'Vay thế chấp')
+    const latestTransfer = history.transfers.at(-1)
+    return history.transfers[0].transactionType === 'Mua bán'
+      && history.transfers[1].transactionType === 'Chuyển nhượng'
+      && mortgageLoan
+      && mortgageLoan.status === 'Đang hiệu lực'
+      && mortgageLoan.disbursedOn >= latestTransfer.recordedAt
+      && history.loans.filter(({ purpose }) => purpose === 'Vay thế chấp').length === 1
+  }
+
+  function isPdfMetadata(value) {
+    return hasExactKeys(value, ['fileName', 'mimeType', 'sizeBytes'])
+      && isNonEmptyString(value.fileName)
+      && !/[\\/]/.test(value.fileName)
+      && !/^[a-z][a-z0-9+.-]*:/i.test(value.fileName)
+      && value.fileName.toLowerCase().endsWith('.pdf')
+      && value.mimeType === 'application/pdf'
+      && Number.isSafeInteger(value.sizeBytes)
+      && value.sizeBytes > 0
+  }
+
+  function isDeclarationPayload(payload) {
+    if (!hasExactKeys(payload, [
+      'listingId',
+      'buyerRef',
+      'transactionValue',
+      'contractNumber',
+      'contractDate',
+      'notaryOffice',
+      'notarizedAt',
+      'documents',
+    ])) return false
+    if (payload.listingId !== fx.listing.id) return false
+    if (!isNonEmptyString(payload.buyerRef) || !isNonEmptyString(payload.contractNumber)) return false
+    if (!Number.isSafeInteger(payload.transactionValue) || payload.transactionValue <= 0) return false
+    if (!isDate(payload.contractDate) || !isTimestamp(payload.notarizedAt)) return false
+    const notarizedDate = payload.notarizedAt.slice(0, 10)
+    if (payload.contractDate > notarizedDate
+      || Date.parse(payload.notarizedAt) > Date.parse(SUBMITTED_AT)) return false
+    if (!isNonEmptyString(payload.notaryOffice)) return false
+    if (!isPlainObject(payload.documents)) return false
+    const documentKeys = Object.keys(payload.documents)
+    if (!documentKeys.includes('transferContract')) return false
+    if (documentKeys.some((key) => !['transferContract', 'depositContract'].includes(key))) return false
+    if (!isPdfMetadata(payload.documents.transferContract)) return false
+    return !('depositContract' in payload.documents) || isPdfMetadata(payload.documents.depositContract)
+  }
+
+  function isRepresentationRequestPayload(payload) {
+    if (!hasExactKeys(payload, ['propertyId', 'scope', 'startsOn', 'expiresOn'])) return false
+    if (!isNonEmptyString(payload.propertyId)
+      || payload.propertyId.trim().toUpperCase() !== fx.property.id) return false
+    if (!fx.representation.allowedScopes.includes(payload.scope)) return false
+    if (!isDate(payload.startsOn) || !isDate(payload.expiresOn)) return false
+    const startsAt = Date.parse(`${payload.startsOn}T00:00:00Z`)
+    const expiresAt = Date.parse(`${payload.expiresOn}T00:00:00Z`)
+    return payload.startsOn >= REPRESENTATION_REQUESTED_AT.slice(0, 10)
+      && expiresAt > startsAt
+      && expiresAt - startsAt <= 366 * 24 * 60 * 60 * 1000
+  }
+
+  function isRepresentationConfirmationPayload(payload) {
+    return hasExactKeys(payload, ['accepted']) && payload.accepted === true
+  }
+
+  function isListingSharingPayload(payload) {
+    if (!hasExactKeys(payload, ['accepted', 'visibleGroups']) || payload.accepted !== true) return false
+    return hasValidVisibleGroups(payload.visibleGroups)
+  }
+
+  function hasValidVisibleGroups(groups) {
+    if (!Array.isArray(groups) || new Set(groups).size !== groups.length) return false
+    const allowed = LISTING_SHARING_GROUPS.map(({ id }) => id)
+    const required = LISTING_SHARING_GROUPS.filter(({ required }) => required).map(({ id }) => id)
+    return groups.every((group) => allowed.includes(group))
+      && required.every((group) => groups.includes(group))
+      && groups.every((group, index) => group === allowed.filter((id) => groups.includes(id))[index])
+  }
+
+  function isHouseNowPublicationPayload(payload) {
+    return hasExactKeys(payload, ['listingId'])
+      && payload.listingId === fx.publicationPayload.listingId
+  }
+
+  function representationCoversDate(representation, date) {
+    return isDate(representation?.startsOn)
+      && isDate(representation?.expiresOn)
+      && isDate(date)
+      && date >= representation.startsOn
+      && date <= representation.expiresOn
+  }
+
+  function representationSupportsDeclaration(representation, payload) {
+    return representationCoversDate(representation, SUBMITTED_AT.slice(0, 10))
+      && representationCoversDate(representation, payload.contractDate)
+      && representationCoversDate(representation, payload.notarizedAt.slice(0, 10))
+  }
+
+  function demoBuyerOwnsTransaction(state) {
+    return Boolean(
+      state.records.declaration?.buyerRef === fx.declarationPayload.buyerRef
+      && state.records.transaction.id,
     )
-}
-
-const LOAN_MILESTONE_TYPES = new Set(['DISBURSEMENT', 'PRINCIPAL_PAYMENT', 'PAYOFF'])
-
-function hasValidLoanMilestone(milestone) {
-  return hasExactKeys(milestone, ['type', 'occurredOn', 'label', 'amount'])
-    && LOAN_MILESTONE_TYPES.has(milestone.type)
-    && isDate(milestone.occurredOn)
-    && isNonEmptyString(milestone.label)
-    && hasValidMoney(milestone.amount)
-}
-
-function hasValidLoanHistoryRecord(record) {
-  if (!hasExactKeys(record, [
-    'id',
-    'propertyId',
-    'purpose',
-    'originalPrincipal',
-    'outstandingBalance',
-    'interestRate',
-    'termMonths',
-    'disbursedOn',
-    'closedOn',
-    'status',
-    'refinancesLoanId',
-    'milestones',
-    'source',
-  ])) return false
-
-  const isClosed = record.closedOn !== null
-  if (!isNonEmptyString(record.id)
-    || record.propertyId !== PRIMARY_PROPERTY.id
-    || !['Mua nhà', 'Tái cấp vốn', 'Vay thế chấp'].includes(record.purpose)
-    || !hasValidMoney(record.originalPrincipal)
-    || !hasExactKeys(record.outstandingBalance, ['value', 'currency', 'asOf'])
-    || !hasValidMoney({
-      value: record.outstandingBalance.value,
-      currency: record.outstandingBalance.currency,
-    }, { allowZero: true })
-    || !isDate(record.outstandingBalance.asOf)
-    || record.outstandingBalance.value > record.originalPrincipal.value
-    || !hasExactKeys(record.interestRate, ['annualPercent', 'type'])
-    || typeof record.interestRate.annualPercent !== 'number'
-    || !Number.isFinite(record.interestRate.annualPercent)
-    || record.interestRate.annualPercent <= 0
-    || record.interestRate.annualPercent > 100
-    || !['Cố định', 'Thả nổi'].includes(record.interestRate.type)
-    || !Number.isSafeInteger(record.termMonths)
-    || record.termMonths <= 0
-    || !isDate(record.disbursedOn)
-    || (isClosed && !isDate(record.closedOn))
-    || (isClosed && record.closedOn < record.disbursedOn)
-    || record.outstandingBalance.asOf < record.disbursedOn
-    || record.status !== (isClosed ? 'Đã tất toán' : 'Đang hiệu lực')
-    || (isClosed && record.outstandingBalance.value !== 0)
-    || (!isClosed && record.outstandingBalance.value === 0)
-    || !(record.refinancesLoanId === null || isNonEmptyString(record.refinancesLoanId))
-    || (record.purpose === 'Tái cấp vốn') !== (record.refinancesLoanId !== null)
-    || !Array.isArray(record.milestones)
-    || record.milestones.length < 2
-    || !record.milestones.every(hasValidLoanMilestone)
-    || !historySourceCoversDate(record.source, record.outstandingBalance.asOf)) return false
-
-  const disbursement = record.milestones[0]
-  if (disbursement.type !== 'DISBURSEMENT'
-    || disbursement.occurredOn !== record.disbursedOn
-    || disbursement.amount.value !== record.originalPrincipal.value
-    || disbursement.amount.currency !== record.originalPrincipal.currency) return false
-
-  if (record.milestones.some((milestone, index) => (
-    milestone.occurredOn < record.disbursedOn
-    || milestone.occurredOn > record.outstandingBalance.asOf
-    || (index > 0 && milestone.occurredOn < record.milestones[index - 1].occurredOn)
-  ))) return false
-
-  const principalPaid = record.milestones
-    .filter(({ type }) => type === 'PRINCIPAL_PAYMENT' || type === 'PAYOFF')
-    .reduce((total, { amount }) => total + amount.value, 0)
-  if (record.originalPrincipal.value - principalPaid !== record.outstandingBalance.value) return false
-
-  const payoff = record.milestones.filter(({ type }) => type === 'PAYOFF')
-  return isClosed
-    ? payoff.length === 1
-      && payoff[0].occurredOn === record.closedOn
-      && record.outstandingBalance.asOf === record.closedOn
-    : payoff.length === 0 && record.closedOn === null
-}
-
-function hasUniqueValues(values) {
-  return new Set(values).size === values.length
-}
-
-function hasValidPropertyHistory(history) {
-  if (!hasExactKeys(history, ['propertyId', 'transfers', 'securityInterests', 'loans'])
-    || history.propertyId !== PRIMARY_PROPERTY.id
-    || !Array.isArray(history.transfers)
-    || history.transfers.length !== PRIMARY_PROPERTY_HISTORY.transfers.length
-    || !history.transfers.every(hasValidTransferHistoryRecord)
-    || !Array.isArray(history.securityInterests)
-    || history.securityInterests.length !== PRIMARY_PROPERTY_HISTORY.securityInterests.length
-    || !history.securityInterests.every(hasValidSecurityInterestHistoryRecord)
-    || !Array.isArray(history.loans)
-    || history.loans.length !== PRIMARY_PROPERTY_HISTORY.loans.length
-    || !history.loans.every(hasValidLoanHistoryRecord)) return false
-
-  const records = [
-    ...history.transfers,
-    ...history.securityInterests,
-    ...history.loans,
-  ]
-  const loanById = new Map(history.loans.map((loan) => [loan.id, loan]))
-  if (!hasUniqueValues(records.map(({ id }) => id))
-    || !hasUniqueValues(records.map(({ source }) => source.sourceKey))
-    || history.transfers.some((record, index) => (
-      index > 0 && record.contractDate < history.transfers[index - 1].contractDate
-    ))
-    || history.transfers[0].buyer !== history.transfers[1].seller
-    || history.transfers.at(-1).buyer !== PRIMARY_REPRESENTATION.parties.seller.maskedName
-    || history.securityInterests.some(({ loanId }) => !loanById.has(loanId))) return false
-
-  for (const loan of history.loans) {
-    const securityInterest = history.securityInterests.filter(({ loanId }) => loanId === loan.id)
-    if (securityInterest.length !== 1
-      || securityInterest[0].securedAmount.value !== loan.originalPrincipal.value
-      || securityInterest[0].securedAmount.currency !== loan.originalPrincipal.currency
-      || (loan.status === 'Đang hiệu lực') !== (securityInterest[0].status === 'Đang hiệu lực')
-      || securityInterest[0].registeredOn < loan.disbursedOn
-      || (loan.closedOn !== null && securityInterest[0].releasedOn !== loan.closedOn)) {
-      return false
-    }
-    if (loan.refinancesLoanId !== null) {
-      const refinancedLoan = loanById.get(loan.refinancesLoanId)
-      if (!refinancedLoan
-        || refinancedLoan.id === loan.id
-        || refinancedLoan.status !== 'Đã tất toán'
-        || refinancedLoan.closedOn !== loan.disbursedOn) return false
-    }
   }
 
-  const mortgageLoan = history.loans.find(({ purpose }) => purpose === 'Vay thế chấp')
-  const latestTransfer = history.transfers.at(-1)
-  return history.transfers[0].transactionType === 'Mua bán'
-    && history.transfers[1].transactionType === 'Chuyển nhượng'
-    && mortgageLoan
-    && mortgageLoan.status === 'Đang hiệu lực'
-    && mortgageLoan.disbursedOn >= latestTransfer.recordedAt
-    && history.loans.filter(({ purpose }) => purpose === 'Vay thế chấp').length === 1
-}
-
-function isPdfMetadata(value) {
-  return hasExactKeys(value, ['fileName', 'mimeType', 'sizeBytes'])
-    && isNonEmptyString(value.fileName)
-    && !/[\\/]/.test(value.fileName)
-    && !/^[a-z][a-z0-9+.-]*:/i.test(value.fileName)
-    && value.fileName.toLowerCase().endsWith('.pdf')
-    && value.mimeType === 'application/pdf'
-    && Number.isSafeInteger(value.sizeBytes)
-    && value.sizeBytes > 0
-}
-
-function isDeclarationPayload(payload) {
-  if (!hasExactKeys(payload, [
-    'listingId',
-    'buyerRef',
-    'transactionValue',
-    'contractNumber',
-    'contractDate',
-    'notaryOffice',
-    'notarizedAt',
-    'documents',
-  ])) return false
-  if (payload.listingId !== PRIMARY_LISTING_ID) return false
-  if (!isNonEmptyString(payload.buyerRef) || !isNonEmptyString(payload.contractNumber)) return false
-  if (!Number.isSafeInteger(payload.transactionValue) || payload.transactionValue <= 0) return false
-  if (!isDate(payload.contractDate) || !isTimestamp(payload.notarizedAt)) return false
-  const notarizedDate = payload.notarizedAt.slice(0, 10)
-  if (payload.contractDate > notarizedDate
-    || Date.parse(payload.notarizedAt) > Date.parse(SUBMITTED_AT)) return false
-  if (!isNonEmptyString(payload.notaryOffice)) return false
-  if (!isPlainObject(payload.documents)) return false
-  const documentKeys = Object.keys(payload.documents)
-  if (!documentKeys.includes('transferContract')) return false
-  if (documentKeys.some((key) => !['transferContract', 'depositContract'].includes(key))) return false
-  if (!isPdfMetadata(payload.documents.transferContract)) return false
-  return !('depositContract' in payload.documents) || isPdfMetadata(payload.documents.depositContract)
-}
-
-function isRepresentationRequestPayload(payload) {
-  if (!hasExactKeys(payload, ['propertyId', 'scope', 'startsOn', 'expiresOn'])) return false
-  if (!isNonEmptyString(payload.propertyId)
-    || payload.propertyId.trim().toUpperCase() !== PRIMARY_PROPERTY.id) return false
-  if (!PRIMARY_REPRESENTATION.allowedScopes.includes(payload.scope)) return false
-  if (!isDate(payload.startsOn) || !isDate(payload.expiresOn)) return false
-  const startsAt = Date.parse(`${payload.startsOn}T00:00:00Z`)
-  const expiresAt = Date.parse(`${payload.expiresOn}T00:00:00Z`)
-  return payload.startsOn >= REPRESENTATION_REQUESTED_AT.slice(0, 10)
-    && expiresAt > startsAt
-    && expiresAt - startsAt <= 366 * 24 * 60 * 60 * 1000
-}
-
-function isRepresentationConfirmationPayload(payload) {
-  return hasExactKeys(payload, ['accepted']) && payload.accepted === true
-}
-
-function isListingSharingPayload(payload) {
-  if (!hasExactKeys(payload, ['accepted', 'visibleGroups']) || payload.accepted !== true) return false
-  return hasValidVisibleGroups(payload.visibleGroups)
-}
-
-function hasValidVisibleGroups(groups) {
-  if (!Array.isArray(groups) || new Set(groups).size !== groups.length) return false
-  const allowed = LISTING_SHARING_GROUPS.map(({ id }) => id)
-  const required = LISTING_SHARING_GROUPS.filter(({ required }) => required).map(({ id }) => id)
-  return groups.every((group) => allowed.includes(group))
-    && required.every((group) => groups.includes(group))
-    && groups.every((group, index) => group === allowed.filter((id) => groups.includes(id))[index])
-}
-
-function isHouseNowPublicationPayload(payload) {
-  return hasExactKeys(payload, ['listingId'])
-    && payload.listingId === PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD.listingId
-}
-
-function representationCoversDate(representation, date) {
-  return isDate(representation?.startsOn)
-    && isDate(representation?.expiresOn)
-    && isDate(date)
-    && date >= representation.startsOn
-    && date <= representation.expiresOn
-}
-
-function representationSupportsDeclaration(representation, payload) {
-  return representationCoversDate(representation, SUBMITTED_AT.slice(0, 10))
-    && representationCoversDate(representation, payload.contractDate)
-    && representationCoversDate(representation, payload.notarizedAt.slice(0, 10))
-}
-
-function demoBuyerOwnsTransaction(state) {
-  return Boolean(
-    state.records.declaration?.buyerRef === PRIMARY_DECLARATION_PAYLOAD.buyerRef
-    && state.records.transaction.id,
-  )
-}
-
-const SOURCE_357_KEYS = [
-  'transactionCode',
-  'npid',
-  'contractNumber',
-  'transactionValue',
-  'buyerMasked',
-  'sellerMasked',
-  'notaryOffice',
-  'sourceUpdatedAt',
-]
-
-function hasOnlyKeys(value, keys) {
-  return isPlainObject(value) && Object.keys(value).every((key) => keys.includes(key))
-}
-
-function isOptionalString(value) {
-  return value === null || value === undefined || isNonEmptyString(value)
-}
-
-function is357Payload(payload) {
-  if (!hasOnlyKeys(payload, SOURCE_357_KEYS)) return false
-  const optionalKeys = [
+  const SOURCE_357_KEYS = [
+    'transactionCode',
+    'npid',
     'contractNumber',
     'transactionValue',
     'buyerMasked',
     'sellerMasked',
     'notaryOffice',
+    'sourceUpdatedAt',
   ]
-  if (optionalKeys.some((key) => Object.hasOwn(payload, key) && payload[key] === undefined)) return false
-  if (!isNonEmptyString(payload.transactionCode) || !isTimestamp(payload.sourceUpdatedAt)) return false
-  if (!isNonEmptyString(payload.npid)) return false
-  if (!isOptionalString(payload.contractNumber)) return false
-  if (!isOptionalString(payload.buyerMasked)) return false
-  if (!isOptionalString(payload.sellerMasked)) return false
-  if (!isOptionalString(payload.notaryOffice)) return false
-  return payload.transactionValue === null
-    || payload.transactionValue === undefined
-    || (Number.isSafeInteger(payload.transactionValue) && payload.transactionValue > 0)
-}
 
-function hasValidRepresentationParties(parties) {
-  return hasExactKeys(parties, ['seller', 'representative'])
-    && hasExactKeys(parties.seller, ['reference', 'maskedName'])
-    && hasExactKeys(parties.representative, ['reference', 'maskedName', 'organization'])
-    && parties.seller.reference === PRIMARY_REPRESENTATION.parties.seller.reference
-    && parties.seller.maskedName === PRIMARY_REPRESENTATION.parties.seller.maskedName
-    && parties.representative.reference === PRIMARY_REPRESENTATION.parties.representative.reference
-    && parties.representative.maskedName === PRIMARY_REPRESENTATION.parties.representative.maskedName
-    && parties.representative.organization === PRIMARY_REPRESENTATION.parties.representative.organization
-}
+  function hasOnlyKeys(value, keys) {
+    return isPlainObject(value) && Object.keys(value).every((key) => keys.includes(key))
+  }
 
-function hasValidRepresentationRequest(representation) {
-  const request = representation.request
-  if (!hasExactKeys(request, ['propertyId', 'scope', 'startsOn', 'expiresOn', 'requestedAt'])) {
+  function isOptionalString(value) {
+    return value === null || value === undefined || isNonEmptyString(value)
+  }
+
+  function is357Payload(payload) {
+    if (!hasOnlyKeys(payload, SOURCE_357_KEYS)) return false
+    const optionalKeys = [
+      'contractNumber',
+      'transactionValue',
+      'buyerMasked',
+      'sellerMasked',
+      'notaryOffice',
+    ]
+    if (optionalKeys.some((key) => Object.hasOwn(payload, key) && payload[key] === undefined)) return false
+    if (!isNonEmptyString(payload.transactionCode) || !isTimestamp(payload.sourceUpdatedAt)) return false
+    if (!isNonEmptyString(payload.npid)) return false
+    if (!isOptionalString(payload.contractNumber)) return false
+    if (!isOptionalString(payload.buyerMasked)) return false
+    if (!isOptionalString(payload.sellerMasked)) return false
+    if (!isOptionalString(payload.notaryOffice)) return false
+    return payload.transactionValue === null
+      || payload.transactionValue === undefined
+      || (Number.isSafeInteger(payload.transactionValue) && payload.transactionValue > 0)
+  }
+
+  function hasValidRepresentationParties(parties) {
+    return hasExactKeys(parties, ['seller', 'representative'])
+      && hasExactKeys(parties.seller, ['reference', 'maskedName'])
+      && hasExactKeys(parties.representative, ['reference', 'maskedName', 'organization'])
+      && parties.seller.reference === fx.representation.parties.seller.reference
+      && parties.seller.maskedName === fx.representation.parties.seller.maskedName
+      && parties.representative.reference === fx.representation.parties.representative.reference
+      && parties.representative.maskedName === fx.representation.parties.representative.maskedName
+      && parties.representative.organization === fx.representation.parties.representative.organization
+  }
+
+  function hasValidRepresentationRequest(representation) {
+    const request = representation.request
+    if (!hasExactKeys(request, ['propertyId', 'scope', 'startsOn', 'expiresOn', 'requestedAt'])) {
+      return false
+    }
+    if (!isRepresentationRequestPayload({
+      propertyId: request.propertyId,
+      scope: request.scope,
+      startsOn: request.startsOn,
+      expiresOn: request.expiresOn,
+    })) return false
+    return request.requestedAt === REPRESENTATION_REQUESTED_AT
+      && representation.scope === request.scope
+      && representation.startsOn === request.startsOn
+      && representation.expiresOn === request.expiresOn
+      && representation.requestedAt === request.requestedAt
+  }
+
+  function hasValidRepresentationState(representation) {
+    if (!hasExactKeys(representation, [
+      'id',
+      'propertyId',
+      'status',
+      'confirmationChannel',
+      'allowedScopes',
+      'scope',
+      'startsOn',
+      'expiresOn',
+      'requestedAt',
+      'confirmedAt',
+      'request',
+      'confirmation',
+      'parties',
+    ])) return false
+    if (
+      representation.id !== fx.representation.id
+      || representation.propertyId !== fx.representation.propertyId
+      || representation.confirmationChannel !== fx.representation.confirmationChannel
+      || !Array.isArray(representation.allowedScopes)
+      || representation.allowedScopes.length !== fx.representation.allowedScopes.length
+      || representation.allowedScopes.some((scope, index) => (
+        scope !== fx.representation.allowedScopes[index]
+      ))
+      || !hasValidRepresentationParties(representation.parties)
+    ) return false
+
+    if (representation.status === 'Chưa gửi') {
+      return [
+        representation.scope,
+        representation.startsOn,
+        representation.expiresOn,
+        representation.requestedAt,
+        representation.confirmedAt,
+        representation.request,
+        representation.confirmation,
+      ].every((value) => value === null)
+    }
+
+    if (!hasValidRepresentationRequest(representation)
+      || !hasExactKeys(representation.confirmation, ['id', 'requestedAt', 'confirmedAt'])
+      || representation.confirmation.id !== fx.representation.confirmationId
+      || representation.confirmation.requestedAt !== REPRESENTATION_REQUESTED_AT) return false
+
+    if (representation.status === 'Chờ xác nhận') {
+      return representation.confirmedAt === null && representation.confirmation.confirmedAt === null
+    }
+    if (representation.status === 'Đã xác nhận') {
+      return representation.confirmedAt === REPRESENTATION_CONFIRMED_AT
+        && representation.confirmation.confirmedAt === REPRESENTATION_CONFIRMED_AT
+    }
     return false
   }
-  if (!isRepresentationRequestPayload({
-    propertyId: request.propertyId,
-    scope: request.scope,
-    startsOn: request.startsOn,
-    expiresOn: request.expiresOn,
-  })) return false
-  return request.requestedAt === REPRESENTATION_REQUESTED_AT
-    && representation.scope === request.scope
-    && representation.startsOn === request.startsOn
-    && representation.expiresOn === request.expiresOn
-    && representation.requestedAt === request.requestedAt
-}
 
-function hasValidRepresentationState(representation) {
-  if (!hasExactKeys(representation, [
-    'id',
-    'propertyId',
-    'status',
-    'confirmationChannel',
-    'allowedScopes',
-    'scope',
-    'startsOn',
-    'expiresOn',
-    'requestedAt',
-    'confirmedAt',
-    'request',
-    'confirmation',
-    'parties',
-  ])) return false
-  if (
-    representation.id !== PRIMARY_REPRESENTATION.id
-    || representation.propertyId !== PRIMARY_REPRESENTATION.propertyId
-    || representation.confirmationChannel !== PRIMARY_REPRESENTATION.confirmationChannel
-    || !Array.isArray(representation.allowedScopes)
-    || representation.allowedScopes.length !== PRIMARY_REPRESENTATION.allowedScopes.length
-    || representation.allowedScopes.some((scope, index) => (
-      scope !== PRIMARY_REPRESENTATION.allowedScopes[index]
-    ))
-    || !hasValidRepresentationParties(representation.parties)
-  ) return false
-
-  if (representation.status === 'Chưa gửi') {
-    return [
-      representation.scope,
-      representation.startsOn,
-      representation.expiresOn,
-      representation.requestedAt,
-      representation.confirmedAt,
-      representation.request,
-      representation.confirmation,
-    ].every((value) => value === null)
+  function hasValidListingSharing(sharing) {
+    return hasExactKeys(sharing, ['listingId', 'status', 'visibleGroups', 'confirmedAt', 'confirmedBy'])
+      && sharing.listingId === fx.listing.id
+      && sharing.status === 'Đã xác nhận'
+      && sharing.confirmedBy === 'seller'
+      && sharing.confirmedAt === LISTING_SHARING_CONFIRMED_AT
+      && hasValidVisibleGroups(sharing.visibleGroups)
   }
 
-  if (!hasValidRepresentationRequest(representation)
-    || !hasExactKeys(representation.confirmation, ['id', 'requestedAt', 'confirmedAt'])
-    || representation.confirmation.id !== PRIMARY_REPRESENTATION.confirmationId
-    || representation.confirmation.requestedAt !== REPRESENTATION_REQUESTED_AT) return false
-
-  if (representation.status === 'Chờ xác nhận') {
-    return representation.confirmedAt === null && representation.confirmation.confirmedAt === null
+  function hasValidHouseNowDistribution(distribution) {
+    return hasExactKeys(distribution, [
+      'id',
+      'listingId',
+      'channel',
+      'status',
+      'sentAt',
+      'acknowledgedAt',
+      'externalListingId',
+    ])
+      && distribution.id === `DIST-HN-${fx.listing.id}`
+      && distribution.listingId === fx.listing.id
+      && distribution.channel === 'HouseNow'
+      && distribution.status === 'Đã phát hành'
+      && distribution.sentAt === HOUSENOW_PUBLISHED_AT
+      && distribution.acknowledgedAt === HOUSENOW_PUBLISHED_AT
+      && distribution.externalListingId === fx.snapshot.externalListingId
   }
-  if (representation.status === 'Đã xác nhận') {
-    return representation.confirmedAt === REPRESENTATION_CONFIRMED_AT
-      && representation.confirmation.confirmedAt === REPRESENTATION_CONFIRMED_AT
-  }
-  return false
-}
 
-function hasValidListingSharing(sharing) {
-  return hasExactKeys(sharing, ['listingId', 'status', 'visibleGroups', 'confirmedAt', 'confirmedBy'])
-    && sharing.listingId === PRIMARY_LISTING_ID
-    && sharing.status === 'Đã xác nhận'
-    && sharing.confirmedBy === 'seller'
-    && sharing.confirmedAt === LISTING_SHARING_CONFIRMED_AT
-    && hasValidVisibleGroups(sharing.visibleGroups)
-}
+  function isV5State(state) {
+    const records = state?.records
+    const representation = records?.representation
+    const transaction = records?.transaction
+    const hasUnbornListing = records?.listing === null
+      && records?.listingSharing === null
+      && records?.houseNowDistribution === null
+      && records?.houseNowSnapshot === null
+      && transaction?.listingId === null
+      && transaction?.id === null
+      && records?.declaration === null
+      && records?.taxCase === null
+      && records?.landRegistryCase === null
+      && records?.transactionSource357 === null
+      && records?.reconciliation === null
+      && ['Chưa gửi', 'Chờ xác nhận'].includes(representation?.status)
+    const hasCreatedListing = records?.listing?.id === fx.listing.id
+      && records?.listing?.propertyId === records?.property?.id
+      && records?.listing?.representationId === fx.representation.id
+      && records?.listing?.seller?.reference === fx.representation.parties.seller.reference
+      && transaction?.listingId === fx.listing.id
+      && representation?.status === 'Đã xác nhận'
+      && (
+        (records?.listingSharing === null
+          && records?.houseNowDistribution === null
+          && records?.houseNowSnapshot === null)
+        || (hasValidListingSharing(records?.listingSharing)
+          && records?.houseNowDistribution === null
+          && records?.houseNowSnapshot === null)
+        || (hasValidListingSharing(records?.listingSharing)
+          && hasValidHouseNowDistribution(records?.houseNowDistribution)
+          && records?.houseNowSnapshot?.id === fx.snapshot.id)
+      )
 
-function hasValidHouseNowDistribution(distribution) {
-  return hasExactKeys(distribution, [
-    'id',
-    'listingId',
-    'channel',
-    'status',
-    'sentAt',
-    'acknowledgedAt',
-    'externalListingId',
-  ])
-    && distribution.id === 'DIST-HN-PLID-HN-00208'
-    && distribution.listingId === PRIMARY_LISTING_ID
-    && distribution.channel === 'HouseNow'
-    && distribution.status === 'Đã phát hành'
-    && distribution.sentAt === HOUSENOW_PUBLISHED_AT
-    && distribution.acknowledgedAt === HOUSENOW_PUBLISHED_AT
-    && distribution.externalListingId === HOUSE_NOW_SNAPSHOT.externalListingId
-}
-
-function isV5State(state) {
-  const records = state?.records
-  const representation = records?.representation
-  const transaction = records?.transaction
-  const hasUnbornListing = records?.listing === null
-    && records?.listingSharing === null
-    && records?.houseNowDistribution === null
-    && records?.houseNowSnapshot === null
-    && transaction?.listingId === null
-    && transaction?.id === null
-    && records?.declaration === null
-    && records?.taxCase === null
-    && records?.landRegistryCase === null
-    && records?.transactionSource357 === null
-    && records?.reconciliation === null
-    && ['Chưa gửi', 'Chờ xác nhận'].includes(representation?.status)
-  const hasCreatedListing = records?.listing?.id === PRIMARY_LISTING_ID
-    && records?.listing?.propertyId === records?.property?.id
-    && records?.listing?.representationId === PRIMARY_REPRESENTATION.id
-    && records?.listing?.seller?.reference === PRIMARY_REPRESENTATION.parties.seller.reference
-    && transaction?.listingId === PRIMARY_LISTING_ID
-    && representation?.status === 'Đã xác nhận'
-    && (
-      (records?.listingSharing === null
-        && records?.houseNowDistribution === null
-        && records?.houseNowSnapshot === null)
-      || (hasValidListingSharing(records?.listingSharing)
-        && records?.houseNowDistribution === null
-        && records?.houseNowSnapshot === null)
-      || (hasValidListingSharing(records?.listingSharing)
-        && hasValidHouseNowDistribution(records?.houseNowDistribution)
-        && records?.houseNowSnapshot?.id === HOUSE_NOW_SNAPSHOT.id)
+    return Boolean(
+      state
+      && state.version === V5_SCHEMA_VERSION
+      && state.schema === V5_SCHEMA
+      && state.caseId === fx.caseId
+      && isPlainObject(records)
+      && records.property?.id === fx.property.id
+      && hasValidPropertyHistory(records.propertyHistory)
+      && hasValidRepresentationState(representation)
+      && representation.propertyId === records.property.id
+      && isPlainObject(transaction)
+      && (hasUnbornListing || hasCreatedListing)
+      && Array.isArray(state.financialObligations)
+      && Array.isArray(state.notifications)
+      && Array.isArray(state.workItems)
+      && Array.isArray(state.auditEvents)
+      && Array.isArray(state.integrationEvents)
+      && Array.isArray(state.externalEvents)
+      && Array.isArray(state.actionLog),
     )
+  }
 
-  return Boolean(
-    state
-    && state.version === V5_SCHEMA_VERSION
-    && state.schema === V5_SCHEMA
-    && state.caseId === V5_PRIMARY_CASE_ID
-    && isPlainObject(records)
-    && records.property?.id === PRIMARY_PROPERTY.id
-    && hasValidPropertyHistory(records.propertyHistory)
-    && hasValidRepresentationState(representation)
-    && representation.propertyId === records.property.id
-    && isPlainObject(transaction)
-    && (hasUnbornListing || hasCreatedListing)
-    && Array.isArray(state.financialObligations)
-    && Array.isArray(state.notifications)
-    && Array.isArray(state.workItems)
-    && Array.isArray(state.auditEvents)
-    && Array.isArray(state.integrationEvents)
-    && Array.isArray(state.externalEvents)
-    && Array.isArray(state.actionLog),
-  )
-}
+  function maskBuyer(buyerRef) {
+    return buyerRef === fx.declarationPayload.buyerRef
+      ? 'Nguyễn H••• M•••'
+      : 'Người mua ••••'
+  }
 
-function maskBuyer(buyerRef) {
-  return buyerRef === PRIMARY_DECLARATION_PAYLOAD.buyerRef
-    ? 'Nguyễn H••• M•••'
-    : 'Người mua ••••'
-}
+  function isMissing(value) {
+    return value === null || value === undefined || value === ''
+  }
 
-function isMissing(value) {
-  return value === null || value === undefined || value === ''
-}
+  function reconcileTransactionSources(declaration, source357) {
+    const comparisons = [
+      ['npid', 'propertyId', 'npid'],
+      ['contractNumber', 'contractNumber', 'contractNumber'],
+      ['transactionValue', 'transactionValue', 'transactionValue'],
+      ['buyerMasked', 'buyerMasked', 'buyerMasked'],
+      ['sellerMasked', 'sellerMasked', 'sellerMasked'],
+      ['notaryOffice', 'notaryOffice', 'notaryOffice'],
+    ]
+    const safeDeclaration = isPlainObject(declaration) ? declaration : {}
+    const safeSource = isPlainObject(source357) ? source357 : {}
+    const fields = comparisons.map(([field, vmlsKey, sourceKey]) => {
+      const vmlsValue = safeDeclaration[vmlsKey]
+      const source357Value = safeSource[sourceKey]
+      let status = 'matched'
+      if (isMissing(vmlsValue)) status = 'missing_in_vmls'
+      else if (isMissing(source357Value)) status = 'missing_in_357'
+      else if (!Object.is(vmlsValue, source357Value)) status = 'mismatched'
+      return { field, vmlsValue, source357Value, status }
+    })
+    const summary = {
+      matched: fields.filter(({ status }) => status === 'matched').length,
+      mismatched: fields.filter(({ status }) => status === 'mismatched').length,
+      missingInVmls: fields.filter(({ status }) => status === 'missing_in_vmls').length,
+      missingIn357: fields.filter(({ status }) => status === 'missing_in_357').length,
+    }
+    return {
+      status: summary.matched === fields.length ? 'matched' : 'review_required',
+      fields,
+      summary,
+    }
+  }
 
-export function reconcileTransactionSources(declaration, source357) {
-  const comparisons = [
-    ['npid', 'propertyId', 'npid'],
-    ['contractNumber', 'contractNumber', 'contractNumber'],
-    ['transactionValue', 'transactionValue', 'transactionValue'],
-    ['buyerMasked', 'buyerMasked', 'buyerMasked'],
-    ['sellerMasked', 'sellerMasked', 'sellerMasked'],
-    ['notaryOffice', 'notaryOffice', 'notaryOffice'],
+  const EXTERNAL_EVENT_HISTORY_FIELDS = [
+    'id',
+    'sequence',
+    'source',
+    'label',
+    'rawStatus',
+    'normalizedStatus',
+    'sourceUpdatedAt',
+    'receivedAt',
   ]
-  const safeDeclaration = isPlainObject(declaration) ? declaration : {}
-  const safeSource = isPlainObject(source357) ? source357 : {}
-  const fields = comparisons.map(([field, vmlsKey, sourceKey]) => {
-    const vmlsValue = safeDeclaration[vmlsKey]
-    const source357Value = safeSource[sourceKey]
-    let status = 'matched'
-    if (isMissing(vmlsValue)) status = 'missing_in_vmls'
-    else if (isMissing(source357Value)) status = 'missing_in_357'
-    else if (!Object.is(vmlsValue, source357Value)) status = 'mismatched'
-    return { field, vmlsValue, source357Value, status }
-  })
-  const summary = {
-    matched: fields.filter(({ status }) => status === 'matched').length,
-    mismatched: fields.filter(({ status }) => status === 'mismatched').length,
-    missingInVmls: fields.filter(({ status }) => status === 'missing_in_vmls').length,
-    missingIn357: fields.filter(({ status }) => status === 'missing_in_357').length,
-  }
-  return {
-    status: summary.matched === fields.length ? 'matched' : 'review_required',
-    fields,
-    summary,
-  }
-}
 
-const EXTERNAL_EVENT_HISTORY_FIELDS = [
-  'id',
-  'sequence',
-  'source',
-  'label',
-  'rawStatus',
-  'normalizedStatus',
-  'sourceUpdatedAt',
-  'receivedAt',
-]
-
-function hasValidExternalEventHistory(events) {
-  if (!Array.isArray(events) || events.length > V5_EXTERNAL_MILESTONES.length) return false
-  return events.every((event, index) => {
-    const expected = V5_EXTERNAL_MILESTONES[index]
-    return expected && EXTERNAL_EVENT_HISTORY_FIELDS.every((field) => event[field] === expected[field])
-  })
-}
-
-export function getNextExternalMilestone(state) {
-  if (!isV5State(state) || !state.records.transaction.id) return null
-  if (!hasValidExternalEventHistory(state.externalEvents)) return null
-  const milestone = V5_EXTERNAL_MILESTONES[state.externalEvents.length]
-  if (!milestone) return null
-  return clone({
-    sequence: milestone.sequence,
-    id: milestone.id,
-    source: milestone.source,
-    label: milestone.label,
-    sourceUpdatedAt: milestone.sourceUpdatedAt,
-  })
-}
-
-export function getUnreadNotificationCount(state, roleId) {
-  if (!isV5State(state) || !V5_ROLES.some(({ id }) => id === roleId)) return 0
-  if (roleId === 'buyer' && !demoBuyerOwnsTransaction(state)) return 0
-  return state.notifications.filter((notification) => (
-    notification.recipientRole === roleId && notification.readAt === null
-  )).length
-}
-
-export function allowedV5ActionsFor(state, roleId) {
-  if (!isV5State(state) || !V5_ROLES.some(({ id }) => id === roleId)) return []
-  const allowed = []
-  if (roleId === 'agent' && state.records.representation.status === 'Chưa gửi') {
-    allowed.push(V5_ACTIONS.REQUEST_SELLER_CONFIRMATION)
-  }
-  if (roleId === 'seller' && state.records.representation.status === 'Chờ xác nhận') {
-    allowed.push(V5_ACTIONS.CONFIRM_REPRESENTATION)
-  }
-  if (roleId === 'seller'
-    && state.records.representation.status === 'Đã xác nhận'
-    && state.records.listing
-    && !state.records.listingSharing) {
-    allowed.push(V5_ACTIONS.CONFIRM_LISTING_SHARING)
-  }
-  if (roleId === 'agent'
-    && state.records.listingSharing?.status === 'Đã xác nhận'
-    && representationCoversDate(state.records.representation, HOUSENOW_PUBLISHED_AT.slice(0, 10))
-    && !state.records.houseNowDistribution) {
-    allowed.push(V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW)
-  }
-  if (roleId === 'agent'
-    && state.records.representation.status === 'Đã xác nhận'
-    && state.records.listing
-    && state.records.houseNowDistribution?.status === 'Đã phát hành'
-    && state.records.houseNowSnapshot
-    && representationCoversDate(
-      state.records.representation,
-      SUBMITTED_AT.slice(0, 10),
-    )
-    && !state.records.declaration) {
-    allowed.push(V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION)
-  }
-  if (roleId === 'vmls' && state.records.transaction.id) {
-    if (!state.records.transactionSource357) {
-      allowed.push(V5_ACTIONS.SYNC_TRANSACTION_FROM_357)
-    }
-    if (getNextExternalMilestone(state)) {
-      allowed.push(V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING)
-    }
-  }
-  if (getUnreadNotificationCount(state, roleId) > 0) {
-    allowed.push(V5_ACTIONS.MARK_NOTIFICATION_READ)
-  }
-  return allowed
-}
-
-function projectPublicListing(listing) {
-  if (!listing) return null
-  return clone({
-    id: listing.id,
-    propertyId: listing.propertyId,
-    title: listing.title,
-    propertyType: listing.propertyType,
-    location: listing.location,
-    askingPrice: listing.askingPrice,
-    area: listing.area,
-    bedrooms: listing.bedrooms,
-    status: listing.status,
-    provenance: listing.provenance,
-  })
-}
-
-export function projectV5Public(state) {
-  if (!isV5State(state)) return { dataLabel: 'Bộ dữ liệu mẫu', listings: [] }
-  const otherListings = PUBLIC_LISTINGS.filter(({ id }) => id !== PRIMARY_LISTING_ID)
-  const primarySourceListing = state.records.houseNowDistribution?.status === 'Đã phát hành'
-    && state.records.houseNowSnapshot
-    ? PUBLIC_LISTINGS.find(({ id }) => id === PRIMARY_LISTING_ID)
-    : null
-  const listings = primarySourceListing
-    ? [primarySourceListing, ...otherListings]
-    : otherListings
-  return {
-    dataLabel: state.dataLabel,
-    listings: listings.map(projectPublicListing),
-  }
-}
-
-function projectProperty(property) {
-  return clone({
-    id: property.id,
-    label: property.label,
-    type: property.type,
-    certificateStatus: property.certificateStatus,
-    location: property.location,
-  })
-}
-
-function projectTransaction(transaction) {
-  return clone({
-    id: transaction.id,
-    propertyId: transaction.propertyId,
-    listingId: transaction.listingId,
-    status: transaction.status,
-    createdAt: transaction.createdAt ?? null,
-    completedAt: transaction.completedAt,
-  })
-}
-
-function projectCase(processingCase, includeSourceDetails) {
-  if (!processingCase) return null
-  const projected = {
-    source: processingCase.source,
-    status: processingCase.status,
-    updatedAt: processingCase.updatedAt,
-  }
-  if (includeSourceDetails) {
-    Object.assign(projected, {
-      id: processingCase.id,
-      transactionId: processingCase.transactionId,
-      sourceCaseId: processingCase.sourceCaseId,
-      handedOffAt: processingCase.handedOffAt,
-      appointmentRef: processingCase.appointmentRef ?? null,
+  function hasValidExternalEventHistory(events) {
+    if (!Array.isArray(events) || events.length > fx.milestones.length) return false
+    return events.every((event, index) => {
+      const expected = fx.milestones[index]
+      return expected && EXTERNAL_EVENT_HISTORY_FIELDS.every((field) => event[field] === expected[field])
     })
   }
-  return clone(projected)
-}
 
-function projectMaskedDeclaration(declaration, includeDocuments) {
-  if (!declaration) return null
-  const projected = {
-    id: declaration.id,
-    listingId: declaration.listingId,
-    propertyId: declaration.propertyId,
-    transactionValue: declaration.transactionValue,
-    contractNumber: declaration.contractNumber,
-    contractDate: declaration.contractDate,
-    notaryOffice: declaration.notaryOffice,
-    notarizedAt: declaration.notarizedAt,
-    sellerMasked: declaration.sellerMasked,
-    buyerMasked: declaration.buyerMasked,
-    submittedAt: declaration.submittedAt,
+  function getNextExternalMilestone(state) {
+    if (!isV5State(state) || !state.records.transaction.id) return null
+    if (!hasValidExternalEventHistory(state.externalEvents)) return null
+    const milestone = fx.milestones[state.externalEvents.length]
+    if (!milestone) return null
+    return clone({
+      sequence: milestone.sequence,
+      id: milestone.id,
+      source: milestone.source,
+      label: milestone.label,
+      sourceUpdatedAt: milestone.sourceUpdatedAt,
+    })
   }
-  if (includeDocuments) projected.documents = clone(declaration.documents)
-  return clone(projected)
-}
 
-function projectRepresentation(representation, roleId) {
-  if (!representation || roleId === 'buyer') return null
-  const projected = {
-    id: representation.id,
-    propertyId: representation.propertyId,
-    status: representation.status,
-    scope: representation.scope,
-    startsOn: representation.startsOn,
-    expiresOn: representation.expiresOn,
-    requestedAt: representation.requestedAt,
-    confirmedAt: representation.confirmedAt,
+  function getUnreadNotificationCount(state, roleId) {
+    if (!isV5State(state) || !V5_ROLES.some(({ id }) => id === roleId)) return 0
+    if (roleId === 'buyer' && !demoBuyerOwnsTransaction(state)) return 0
+    return state.notifications.filter((notification) => (
+      notification.recipientRole === roleId && notification.readAt === null
+    )).length
   }
-  if (roleId === 'brokerage') {
-    projected.parties = {
-      representative: {
-        reference: representation.parties.representative.reference,
-        maskedName: representation.parties.representative.maskedName,
-        organization: representation.parties.representative.organization,
-      },
+
+  function allowedV5ActionsFor(state, roleId) {
+    if (!isV5State(state) || !V5_ROLES.some(({ id }) => id === roleId)) return []
+    const allowed = []
+    if (roleId === 'agent' && state.records.representation.status === 'Chưa gửi') {
+      allowed.push(V5_ACTIONS.REQUEST_SELLER_CONFIRMATION)
+    }
+    if (roleId === 'seller' && state.records.representation.status === 'Chờ xác nhận') {
+      allowed.push(V5_ACTIONS.CONFIRM_REPRESENTATION)
+    }
+    if (roleId === 'seller'
+      && state.records.representation.status === 'Đã xác nhận'
+      && state.records.listing
+      && !state.records.listingSharing) {
+      allowed.push(V5_ACTIONS.CONFIRM_LISTING_SHARING)
+    }
+    if (roleId === 'agent'
+      && state.records.listingSharing?.status === 'Đã xác nhận'
+      && representationCoversDate(state.records.representation, HOUSENOW_PUBLISHED_AT.slice(0, 10))
+      && !state.records.houseNowDistribution) {
+      allowed.push(V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW)
+    }
+    if (roleId === 'agent'
+      && state.records.representation.status === 'Đã xác nhận'
+      && state.records.listing
+      && state.records.houseNowDistribution?.status === 'Đã phát hành'
+      && state.records.houseNowSnapshot
+      && representationCoversDate(
+        state.records.representation,
+        SUBMITTED_AT.slice(0, 10),
+      )
+      && !state.records.declaration) {
+      allowed.push(V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION)
+    }
+    if (roleId === 'vmls' && state.records.transaction.id) {
+      if (!state.records.transactionSource357) {
+        allowed.push(V5_ACTIONS.SYNC_TRANSACTION_FROM_357)
+      }
+      if (getNextExternalMilestone(state)) {
+        allowed.push(V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING)
+      }
+    }
+    if (getUnreadNotificationCount(state, roleId) > 0) {
+      allowed.push(V5_ACTIONS.MARK_NOTIFICATION_READ)
+    }
+    return allowed
+  }
+
+  function projectPublicListing(listing) {
+    if (!listing) return null
+    return clone({
+      id: listing.id,
+      propertyId: listing.propertyId,
+      title: listing.title,
+      propertyType: listing.propertyType,
+      location: listing.location,
+      askingPrice: listing.askingPrice,
+      area: listing.area,
+      bedrooms: listing.bedrooms,
+      status: listing.status,
+      provenance: listing.provenance,
+    })
+  }
+
+  function projectV5Public(state) {
+    if (!isV5State(state)) return { dataLabel: 'Dữ liệu HNRE Hà Nội', listings: [] }
+    const otherListings = fx === PRIMARY_CASE ? PUBLIC_LISTINGS.filter(({ id }) => id !== fx.listing.id) : []
+    const primarySourceListing = state.records.houseNowDistribution?.status === 'Đã phát hành'
+      && state.records.houseNowSnapshot
+      ? fx.publicListing
+      : null
+    const listings = primarySourceListing
+      ? [primarySourceListing, ...otherListings]
+      : otherListings
+    return {
+      dataLabel: state.dataLabel,
+      listings: listings.map(projectPublicListing),
+    }
+  }
+
+  function projectProperty(property) {
+    return clone({
+      id: property.id,
+      label: property.label,
+      type: property.type,
+      certificateStatus: property.certificateStatus,
+      location: property.location,
+    })
+  }
+
+  function projectTransaction(transaction) {
+    return clone({
+      id: transaction.id,
+      propertyId: transaction.propertyId,
+      listingId: transaction.listingId,
+      status: transaction.status,
+      createdAt: transaction.createdAt ?? null,
+      completedAt: transaction.completedAt,
+    })
+  }
+
+  function projectCase(processingCase, includeSourceDetails) {
+    if (!processingCase) return null
+    const projected = {
+      source: processingCase.source,
+      status: processingCase.status,
+      updatedAt: processingCase.updatedAt,
+    }
+    if (includeSourceDetails) {
+      Object.assign(projected, {
+        id: processingCase.id,
+        transactionId: processingCase.transactionId,
+        sourceCaseId: processingCase.sourceCaseId,
+        handedOffAt: processingCase.handedOffAt,
+        appointmentRef: processingCase.appointmentRef ?? null,
+      })
     }
     return clone(projected)
   }
-  projected.confirmationChannel = representation.confirmationChannel
-  projected.request = clone(representation.request)
-  projected.confirmation = clone(representation.confirmation)
-  projected.parties = clone(representation.parties)
-  return clone(projected)
-}
 
-function projectExternalEvents(events, roleId) {
-  if (roleId === 'vmls') return clone(events)
-  return events.map((event) => clone({
-    source: event.source,
-    label: event.label,
-    status: event.normalizedStatus,
-    normalizedStatus: event.normalizedStatus,
-    sourceUpdatedAt: event.sourceUpdatedAt,
-    receivedAt: event.receivedAt,
-  }))
-}
+  function projectMaskedDeclaration(declaration, includeDocuments) {
+    if (!declaration) return null
+    const projected = {
+      id: declaration.id,
+      listingId: declaration.listingId,
+      propertyId: declaration.propertyId,
+      transactionValue: declaration.transactionValue,
+      contractNumber: declaration.contractNumber,
+      contractDate: declaration.contractDate,
+      notaryOffice: declaration.notaryOffice,
+      notarizedAt: declaration.notarizedAt,
+      sellerMasked: declaration.sellerMasked,
+      buyerMasked: declaration.buyerMasked,
+      submittedAt: declaration.submittedAt,
+    }
+    if (includeDocuments) projected.documents = clone(declaration.documents)
+    return clone(projected)
+  }
 
-export function projectV5StateForRole(state, roleId) {
-  if (!isV5State(state) || !V5_ROLES.some(({ id }) => id === roleId)) return null
-  const canViewSourceDetails = roleId === 'vmls'
-  const canViewObligations = roleId !== 'buyer'
-  const buyerHasDossier = roleId !== 'buyer'
-    || demoBuyerOwnsTransaction(state)
-  const projection = {
-    roleId,
-    caseId: buyerHasDossier ? state.caseId : null,
-    dataLabel: state.dataLabel,
-    property: buyerHasDossier ? projectProperty(state.records.property) : null,
-    propertyHistory: buyerHasDossier ? clone(state.records.propertyHistory) : null,
-    listing: buyerHasDossier ? projectPublicListing(state.records.listing) : null,
-    listingSharing: buyerHasDossier && roleId !== 'buyer' ? clone(state.records.listingSharing) : null,
-    houseNowDistribution: buyerHasDossier && roleId !== 'buyer'
-      ? clone(state.records.houseNowDistribution)
-      : null,
-    transaction: buyerHasDossier ? projectTransaction(state.records.transaction) : null,
-    processing: {
-      tax: buyerHasDossier ? projectCase(state.records.taxCase, canViewSourceDetails) : null,
-      landRegistry: buyerHasDossier
-        ? projectCase(state.records.landRegistryCase, canViewSourceDetails)
+  function projectRepresentation(representation, roleId) {
+    if (!representation || roleId === 'buyer') return null
+    const projected = {
+      id: representation.id,
+      propertyId: representation.propertyId,
+      status: representation.status,
+      scope: representation.scope,
+      startsOn: representation.startsOn,
+      expiresOn: representation.expiresOn,
+      requestedAt: representation.requestedAt,
+      confirmedAt: representation.confirmedAt,
+    }
+    if (roleId === 'brokerage') {
+      projected.parties = {
+        representative: {
+          reference: representation.parties.representative.reference,
+          maskedName: representation.parties.representative.maskedName,
+          organization: representation.parties.representative.organization,
+        },
+      }
+      return clone(projected)
+    }
+    projected.confirmationChannel = representation.confirmationChannel
+    projected.request = clone(representation.request)
+    projected.confirmation = clone(representation.confirmation)
+    projected.parties = clone(representation.parties)
+    return clone(projected)
+  }
+
+  function projectExternalEvents(events, roleId) {
+    if (roleId === 'vmls') return clone(events)
+    return events.map((event) => clone({
+      source: event.source,
+      label: event.label,
+      status: event.normalizedStatus,
+      normalizedStatus: event.normalizedStatus,
+      sourceUpdatedAt: event.sourceUpdatedAt,
+      receivedAt: event.receivedAt,
+    }))
+  }
+
+  function projectV5StateForRole(state, roleId) {
+    if (!isV5State(state) || !V5_ROLES.some(({ id }) => id === roleId)) return null
+    const canViewSourceDetails = roleId === 'vmls'
+    const canViewObligations = roleId !== 'buyer'
+    const buyerHasDossier = roleId !== 'buyer'
+      || demoBuyerOwnsTransaction(state)
+    const projection = {
+      roleId,
+      caseId: buyerHasDossier ? state.caseId : null,
+      dataLabel: state.dataLabel,
+      property: buyerHasDossier ? projectProperty(state.records.property) : null,
+      propertyHistory: buyerHasDossier ? clone(state.records.propertyHistory) : null,
+      listing: buyerHasDossier ? projectPublicListing(state.records.listing) : null,
+      listingSharing: buyerHasDossier && roleId !== 'buyer' ? clone(state.records.listingSharing) : null,
+      houseNowDistribution: buyerHasDossier && roleId !== 'buyer'
+        ? clone(state.records.houseNowDistribution)
         : null,
-      financialObligations: canViewObligations ? state.financialObligations.map((obligation) => clone({
-        id: obligation.id,
-        label: obligation.label,
-        status: obligation.status,
-        completedAt: obligation.completedAt,
-      })) : [],
-      externalEvents: buyerHasDossier ? projectExternalEvents(state.externalEvents, roleId) : [],
-    },
-    notifications: clone(state.notifications.filter(({ recipientRole }) => (
-      recipientRole === roleId && buyerHasDossier
-    ))),
-    workItems: clone(state.workItems.filter(({ ownerRole }) => (
-      ownerRole === roleId && buyerHasDossier
-    ))),
-    unreadCount: getUnreadNotificationCount(state, roleId),
-    availableActions: allowedV5ActionsFor(state, roleId),
-  }
-
-  const representation = projectRepresentation(state.records.representation, roleId)
-  if (representation) projection.representation = representation
-
-  if (roleId === 'agent') {
-    projection.houseNowSnapshot = clone(state.records.houseNowSnapshot)
-    projection.declaration = clone(state.records.declaration)
-  } else if (roleId === 'brokerage') {
-    projection.declaration = projectMaskedDeclaration(state.records.declaration, false)
-  } else if (roleId === 'vmls') {
-    projection.houseNowSnapshot = clone(state.records.houseNowSnapshot)
-    projection.declaration = projectMaskedDeclaration(state.records.declaration, true)
-    projection.transactionSource357 = clone(state.records.transactionSource357)
-    projection.reconciliation = clone(state.records.reconciliation)
-    projection.auditEvents = clone(state.auditEvents)
-    projection.integrationEvents = clone(state.integrationEvents)
-  }
-
-  return projection
-}
-
-export function createV5InitialState() {
-  return {
-    version: V5_SCHEMA_VERSION,
-    schema: V5_SCHEMA,
-    caseId: V5_PRIMARY_CASE_ID,
-    dataLabel: 'Bộ dữ liệu mẫu',
-    records: {
-      property: clone(PRIMARY_PROPERTY),
-      propertyHistory: clone(PRIMARY_PROPERTY_HISTORY),
-      representation: {
-        id: PRIMARY_REPRESENTATION.id,
-        propertyId: PRIMARY_REPRESENTATION.propertyId,
-        status: 'Chưa gửi',
-        confirmationChannel: PRIMARY_REPRESENTATION.confirmationChannel,
-        allowedScopes: [...PRIMARY_REPRESENTATION.allowedScopes],
-        scope: null,
-        startsOn: null,
-        expiresOn: null,
-        requestedAt: null,
-        confirmedAt: null,
-        request: null,
-        confirmation: null,
-        parties: clone(PRIMARY_REPRESENTATION.parties),
+      transaction: buyerHasDossier ? projectTransaction(state.records.transaction) : null,
+      processing: {
+        tax: buyerHasDossier ? projectCase(state.records.taxCase, canViewSourceDetails) : null,
+        landRegistry: buyerHasDossier
+          ? projectCase(state.records.landRegistryCase, canViewSourceDetails)
+          : null,
+        financialObligations: canViewObligations ? state.financialObligations.map((obligation) => clone({
+          id: obligation.id,
+          label: obligation.label,
+          status: obligation.status,
+          completedAt: obligation.completedAt,
+        })) : [],
+        externalEvents: buyerHasDossier ? projectExternalEvents(state.externalEvents, roleId) : [],
       },
-      listing: null,
-      listingSharing: null,
-      houseNowDistribution: null,
-      houseNowSnapshot: null,
-      declaration: null,
-      transaction: {
-        id: null,
-        propertyId: PRIMARY_PROPERTY.id,
-        listingId: null,
-        status: 'Chờ Tin bán',
-        completedAt: null,
+      notifications: clone(state.notifications.filter(({ recipientRole }) => (
+        recipientRole === roleId && buyerHasDossier
+      ))),
+      workItems: clone(state.workItems.filter(({ ownerRole }) => (
+        ownerRole === roleId && buyerHasDossier
+      ))),
+      unreadCount: getUnreadNotificationCount(state, roleId),
+      availableActions: allowedV5ActionsFor(state, roleId),
+    }
+
+    const representation = projectRepresentation(state.records.representation, roleId)
+    if (representation) projection.representation = representation
+
+    if (roleId === 'agent') {
+      projection.houseNowSnapshot = clone(state.records.houseNowSnapshot)
+      projection.declaration = clone(state.records.declaration)
+    } else if (roleId === 'brokerage') {
+      projection.declaration = projectMaskedDeclaration(state.records.declaration, false)
+    } else if (roleId === 'vmls') {
+      projection.houseNowSnapshot = clone(state.records.houseNowSnapshot)
+      projection.declaration = projectMaskedDeclaration(state.records.declaration, true)
+      projection.transactionSource357 = clone(state.records.transactionSource357)
+      projection.reconciliation = clone(state.records.reconciliation)
+      projection.auditEvents = clone(state.auditEvents)
+      projection.integrationEvents = clone(state.integrationEvents)
+    }
+
+    return projection
+  }
+
+  function createV5InitialState() {
+    return {
+      version: V5_SCHEMA_VERSION,
+      schema: V5_SCHEMA,
+      caseId: fx.caseId,
+      dataLabel: 'Dữ liệu HNRE Hà Nội',
+      records: {
+        property: clone(fx.property),
+        propertyHistory: clone(fx.history),
+        representation: {
+          id: fx.representation.id,
+          propertyId: fx.representation.propertyId,
+          status: 'Chưa gửi',
+          confirmationChannel: fx.representation.confirmationChannel,
+          allowedScopes: [...fx.representation.allowedScopes],
+          scope: null,
+          startsOn: null,
+          expiresOn: null,
+          requestedAt: null,
+          confirmedAt: null,
+          request: null,
+          confirmation: null,
+          parties: clone(fx.representation.parties),
+        },
+        listing: null,
+        listingSharing: null,
+        houseNowDistribution: null,
+        houseNowSnapshot: null,
+        declaration: null,
+        transaction: {
+          id: null,
+          propertyId: fx.property.id,
+          listingId: null,
+          status: 'Chờ Tin bán',
+          completedAt: null,
+        },
+        transactionSource357: null,
+        reconciliation: null,
+        taxCase: null,
+        landRegistryCase: null,
       },
-      transactionSource357: null,
-      reconciliation: null,
-      taxCase: null,
-      landRegistryCase: null,
-    },
-    financialObligations: [],
-    notifications: [],
-    workItems: [],
-    auditEvents: [],
-    integrationEvents: [],
-    externalEvents: [],
-    actionLog: [],
+      financialObligations: [],
+      notifications: [],
+      workItems: [],
+      auditEvents: [],
+      integrationEvents: [],
+      externalEvents: [],
+      actionLog: [],
+    }
   }
-}
 
-function requestSellerConfirmation(state, action) {
-  if (action.actor !== 'agent' || !isRepresentationRequestPayload(action.payload)) return state
-  if (state.records.representation.status !== 'Chưa gửi' || state.records.listing) return state
+  function requestSellerConfirmation(state, action) {
+    if (action.actor !== 'agent' || !isRepresentationRequestPayload(action.payload)) return state
+    if (state.records.representation.status !== 'Chưa gửi' || state.records.listing) return state
 
-  const propertyId = action.payload.propertyId.trim().toUpperCase()
-  const request = {
-    propertyId,
-    scope: action.payload.scope,
-    startsOn: action.payload.startsOn,
-    expiresOn: action.payload.expiresOn,
-    requestedAt: REPRESENTATION_REQUESTED_AT,
-  }
-  const representation = {
-    ...state.records.representation,
-    status: 'Chờ xác nhận',
-    scope: request.scope,
-    startsOn: request.startsOn,
-    expiresOn: request.expiresOn,
-    requestedAt: REPRESENTATION_REQUESTED_AT,
-    request,
-    confirmation: {
-      id: PRIMARY_REPRESENTATION.confirmationId,
+    const propertyId = action.payload.propertyId.trim().toUpperCase()
+    const request = {
+      propertyId,
+      scope: action.payload.scope,
+      startsOn: action.payload.startsOn,
+      expiresOn: action.payload.expiresOn,
       requestedAt: REPRESENTATION_REQUESTED_AT,
-      confirmedAt: null,
-    },
+    }
+    const representation = {
+      ...state.records.representation,
+      status: 'Chờ xác nhận',
+      scope: request.scope,
+      startsOn: request.startsOn,
+      expiresOn: request.expiresOn,
+      requestedAt: REPRESENTATION_REQUESTED_AT,
+      request,
+      confirmation: {
+        id: fx.representation.confirmationId,
+        requestedAt: REPRESENTATION_REQUESTED_AT,
+        confirmedAt: null,
+      },
+    }
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        representation,
+      },
+      notifications: [
+        ...state.notifications,
+        {
+          id: `NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}`,
+          recipientRole: 'seller',
+          type: 'representation_confirmation_requested',
+          title: 'Có yêu cầu xác nhận quyền đại diện',
+          message: `Môi giới đã gửi yêu cầu xác nhận quyền đại diện cho Bất động sản ${fx.shortName}.`,
+          caseId: fx.caseId,
+          representationId: representation.id,
+          createdAt: REPRESENTATION_REQUESTED_AT,
+          readAt: null,
+          route: '#/vai-tro/seller/cong-viec',
+        },
+      ],
+      workItems: [
+        ...state.workItems,
+        {
+          id: `WORK-SELLER-CONFIRM-REPRESENTATION${fx.idSuffix}`,
+          ownerRole: 'seller',
+          type: 'confirm_representation',
+          title: 'Xác nhận quyền đại diện',
+          instruction: 'Kiểm tra Bất động sản, Môi giới, phạm vi và thời hạn trước khi xác nhận.',
+          caseId: fx.caseId,
+          representationId: representation.id,
+          status: 'open',
+          createdAt: REPRESENTATION_REQUESTED_AT,
+          resolvedAt: null,
+        },
+      ],
+      auditEvents: [
+        ...state.auditEvents,
+        {
+          id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
+          type: 'representation_confirmation_requested',
+          actorRole: 'agent',
+          actorOrganization: roleOrganization('agent'),
+          reason: 'Gửi yêu cầu xác nhận quyền đại diện đến Người bán',
+          targetType: 'Representation',
+          targetId: representation.id,
+          before: { status: 'Chưa gửi' },
+          after: { status: 'Chờ xác nhận' },
+          correlationId: representation.id,
+          occurredAt: REPRESENTATION_REQUESTED_AT,
+        },
+      ],
+      integrationEvents: [
+        ...state.integrationEvents,
+        {
+          id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
+          type: 'representation_request_sent',
+          source: 'HNRE',
+          destination: 'seller_account',
+          representationId: representation.id,
+          correlationId: representation.id,
+          occurredAt: REPRESENTATION_REQUESTED_AT,
+        },
+      ],
+      actionLog: [...state.actionLog, clone({
+        ...action,
+        payload: {
+          propertyId,
+          scope: action.payload.scope,
+          startsOn: action.payload.startsOn,
+          expiresOn: action.payload.expiresOn,
+        },
+      })],
+    }
   }
 
-  return {
-    ...state,
-    records: {
-      ...state.records,
-      representation,
-    },
-    notifications: [
-      ...state.notifications,
-      {
-        id: 'NOTIF-SELLER-REPRESENTATION-REQUEST',
-        recipientRole: 'seller',
-        type: 'representation_confirmation_requested',
-        title: 'Có yêu cầu xác nhận quyền đại diện',
-        message: 'Môi giới đã gửi yêu cầu xác nhận quyền đại diện cho Bất động sản Phú Thượng.',
-        caseId: V5_PRIMARY_CASE_ID,
-        representationId: representation.id,
-        createdAt: REPRESENTATION_REQUESTED_AT,
-        readAt: null,
-        route: '#/vai-tro/seller/cong-viec',
-      },
-    ],
-    workItems: [
-      ...state.workItems,
-      {
-        id: 'WORK-SELLER-CONFIRM-REPRESENTATION',
-        ownerRole: 'seller',
-        type: 'confirm_representation',
-        title: 'Xác nhận quyền đại diện',
-        instruction: 'Kiểm tra Bất động sản, Môi giới, phạm vi và thời hạn trước khi xác nhận.',
-        caseId: V5_PRIMARY_CASE_ID,
-        representationId: representation.id,
-        status: 'open',
-        createdAt: REPRESENTATION_REQUESTED_AT,
-        resolvedAt: null,
-      },
-    ],
-    auditEvents: [
-      ...state.auditEvents,
-      {
-        id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
-        type: 'representation_confirmation_requested',
-        actorRole: 'agent',
-        actorOrganization: roleOrganization('agent'),
-        reason: 'Gửi yêu cầu xác nhận quyền đại diện đến Người bán',
-        targetType: 'Representation',
-        targetId: representation.id,
-        before: { status: 'Chưa gửi' },
-        after: { status: 'Chờ xác nhận' },
-        correlationId: representation.id,
-        occurredAt: REPRESENTATION_REQUESTED_AT,
-      },
-    ],
-    integrationEvents: [
-      ...state.integrationEvents,
-      {
-        id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
-        type: 'representation_request_sent',
-        source: 'VMLS',
-        destination: 'seller_account',
-        representationId: representation.id,
-        correlationId: representation.id,
-        occurredAt: REPRESENTATION_REQUESTED_AT,
-      },
-    ],
-    actionLog: [...state.actionLog, clone({
-      ...action,
-      payload: {
-        propertyId,
-        scope: action.payload.scope,
-        startsOn: action.payload.startsOn,
-        expiresOn: action.payload.expiresOn,
-      },
-    })],
-  }
-}
+  function confirmRepresentation(state, action) {
+    if (action.actor !== 'seller' || !isRepresentationConfirmationPayload(action.payload)) return state
+    if (state.records.representation.status !== 'Chờ xác nhận' || state.records.listing) return state
 
-function confirmRepresentation(state, action) {
-  if (action.actor !== 'seller' || !isRepresentationConfirmationPayload(action.payload)) return state
-  if (state.records.representation.status !== 'Chờ xác nhận' || state.records.listing) return state
-
-  const representation = {
-    ...state.records.representation,
-    status: 'Đã xác nhận',
-    confirmedAt: REPRESENTATION_CONFIRMED_AT,
-    confirmation: {
-      ...state.records.representation.confirmation,
+    const representation = {
+      ...state.records.representation,
+      status: 'Đã xác nhận',
       confirmedAt: REPRESENTATION_CONFIRMED_AT,
-    },
-  }
-  const listing = {
-    ...clone(PRIMARY_LISTING),
-    status: 'Đã khởi tạo',
-    createdAt: REPRESENTATION_CONFIRMED_AT,
-  }
-  const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
-  const nextIntegrationSequence = state.integrationEvents.length + 1
-
-  return {
-    ...state,
-    records: {
-      ...state.records,
-      representation,
-      listing,
-      transaction: {
-        ...state.records.transaction,
-        listingId: listing.id,
-        status: 'Chờ xác nhận thông tin chia sẻ',
+      confirmation: {
+        ...state.records.representation.confirmation,
+        confirmedAt: REPRESENTATION_CONFIRMED_AT,
       },
-    },
-    notifications: [
-      ...state.notifications.map((notification) => (
-        notification.id === 'NOTIF-SELLER-REPRESENTATION-REQUEST' && !notification.readAt
-          ? { ...notification, readAt: REPRESENTATION_CONFIRMED_AT }
+    }
+    const listing = {
+      ...clone(fx.listing),
+      status: 'Đã khởi tạo',
+      createdAt: REPRESENTATION_CONFIRMED_AT,
+    }
+    const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
+    const nextIntegrationSequence = state.integrationEvents.length + 1
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        representation,
+        listing,
+        transaction: {
+          ...state.records.transaction,
+          listingId: listing.id,
+          status: 'Chờ xác nhận thông tin chia sẻ',
+        },
+      },
+      notifications: [
+        ...state.notifications.map((notification) => (
+          notification.id === `NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}` && !notification.readAt
+            ? { ...notification, readAt: REPRESENTATION_CONFIRMED_AT }
+            : notification
+        )),
+        {
+          id: `NOTIF-SELLER-LISTING-SHARING${fx.idSuffix}`,
+          recipientRole: 'seller',
+          caseId: state.caseId,
+          listingId: listing.id,
+          title: 'Cần xác nhận thông tin chia sẻ',
+          message: 'Kiểm tra phạm vi thông tin của Tin bán trước khi Môi giới phát hành lên HouseNow.',
+          route: '#/vai-tro/seller/cong-viec',
+          createdAt: REPRESENTATION_CONFIRMED_AT,
+          readAt: null,
+        },
+      ],
+      workItems: [
+        ...state.workItems.map((item) => (
+          item.id === `WORK-SELLER-CONFIRM-REPRESENTATION${fx.idSuffix}`
+            ? { ...item, status: 'resolved', resolvedAt: REPRESENTATION_CONFIRMED_AT }
+            : item
+        )),
+        {
+          id: `WORK-SELLER-CONFIRM-LISTING-SHARING${fx.idSuffix}`,
+          ownerRole: 'seller',
+          caseId: state.caseId,
+          listingId: listing.id,
+          label: 'Xác nhận thông tin chia sẻ của Tin bán',
+          status: 'open',
+          resolution: 'Cần xác nhận trong HNRE',
+          createdAt: REPRESENTATION_CONFIRMED_AT,
+          resolvedAt: null,
+        },
+      ],
+      auditEvents: [
+        ...state.auditEvents,
+        {
+          id: auditId,
+          type: 'representation_confirmed',
+          actorRole: 'seller',
+          actorOrganization: roleOrganization('seller'),
+          actorContext: roleAccountContext('seller'),
+          reason: 'Người bán xác nhận phạm vi và thời hạn quyền đại diện',
+          targetType: 'Representation',
+          targetId: representation.id,
+          before: { status: 'Chờ xác nhận' },
+          after: { status: 'Đã xác nhận', listingId: listing.id },
+          correlationId: representation.id,
+          occurredAt: REPRESENTATION_CONFIRMED_AT,
+        },
+      ],
+      integrationEvents: [
+        ...state.integrationEvents,
+        {
+          id: `INTEGRATION-V5-${String(nextIntegrationSequence).padStart(3, '0')}`,
+          type: 'representation_confirmation_received',
+          source: 'seller_account',
+          destination: 'HNRE',
+          representationId: representation.id,
+          correlationId: representation.id,
+          occurredAt: REPRESENTATION_CONFIRMED_AT,
+        },
+        {
+          id: `INTEGRATION-V5-${String(nextIntegrationSequence + 1).padStart(3, '0')}`,
+          type: 'listing_created',
+          source: 'HNRE',
+          destination: 'HNRE',
+          listingId: listing.id,
+          representationId: representation.id,
+          correlationId: representation.id,
+          occurredAt: REPRESENTATION_CONFIRMED_AT,
+        },
+      ],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
+  function confirmListingSharing(state, action) {
+    if (action.actor !== 'seller' || !isListingSharingPayload(action.payload)) return state
+    if (state.records.representation.status !== 'Đã xác nhận'
+      || !state.records.listing
+      || state.records.listingSharing) return state
+
+    const listingSharing = {
+      listingId: state.records.listing.id,
+      status: 'Đã xác nhận',
+      visibleGroups: [...action.payload.visibleGroups],
+      confirmedAt: LISTING_SHARING_CONFIRMED_AT,
+      confirmedBy: 'seller',
+    }
+    const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
+    const integrationId = `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        listingSharing,
+        transaction: { ...state.records.transaction, status: 'Chờ phát hành HouseNow' },
+      },
+      notifications: state.notifications.map((notification) => (
+        notification.id === `NOTIF-SELLER-LISTING-SHARING${fx.idSuffix}` && !notification.readAt
+          ? { ...notification, readAt: LISTING_SHARING_CONFIRMED_AT }
           : notification
       )),
-      {
-        id: 'NOTIF-SELLER-LISTING-SHARING',
-        recipientRole: 'seller',
-        caseId: state.caseId,
-        listingId: listing.id,
-        title: 'Cần xác nhận thông tin chia sẻ',
-        message: 'Kiểm tra phạm vi thông tin của Tin bán trước khi Môi giới phát hành lên HouseNow.',
-        route: '#/vai-tro/seller/cong-viec',
-        createdAt: REPRESENTATION_CONFIRMED_AT,
-        readAt: null,
-      },
-    ],
-    workItems: [
-      ...state.workItems.map((item) => (
-        item.id === 'WORK-SELLER-CONFIRM-REPRESENTATION'
-          ? { ...item, status: 'resolved', resolvedAt: REPRESENTATION_CONFIRMED_AT }
+      workItems: state.workItems.map((item) => (
+        item.id === `WORK-SELLER-CONFIRM-LISTING-SHARING${fx.idSuffix}`
+          ? { ...item, status: 'resolved', resolution: 'Đã xác nhận', resolvedAt: LISTING_SHARING_CONFIRMED_AT }
           : item
       )),
-      {
-        id: 'WORK-SELLER-CONFIRM-LISTING-SHARING',
-        ownerRole: 'seller',
-        caseId: state.caseId,
-        listingId: listing.id,
-        label: 'Xác nhận thông tin chia sẻ của Tin bán',
-        status: 'open',
-        resolution: 'Cần xác nhận trong VMLS',
-        createdAt: REPRESENTATION_CONFIRMED_AT,
-        resolvedAt: null,
-      },
-    ],
-    auditEvents: [
-      ...state.auditEvents,
-      {
+      auditEvents: [...state.auditEvents, {
         id: auditId,
-        type: 'representation_confirmed',
+        type: 'listing_sharing_confirmed',
         actorRole: 'seller',
         actorOrganization: roleOrganization('seller'),
         actorContext: roleAccountContext('seller'),
-        reason: 'Người bán xác nhận phạm vi và thời hạn quyền đại diện',
-        targetType: 'Representation',
-        targetId: representation.id,
+        reason: 'Người bán xác nhận thông tin được chia sẻ của Tin bán',
+        targetType: 'Listing',
+        targetId: state.records.listing.id,
         before: { status: 'Chờ xác nhận' },
-        after: { status: 'Đã xác nhận', listingId: listing.id },
-        correlationId: representation.id,
-        occurredAt: REPRESENTATION_CONFIRMED_AT,
-      },
-    ],
-    integrationEvents: [
-      ...state.integrationEvents,
-      {
-        id: `INTEGRATION-V5-${String(nextIntegrationSequence).padStart(3, '0')}`,
-        type: 'representation_confirmation_received',
+        after: { status: 'Đã xác nhận', visibleGroups: [...listingSharing.visibleGroups] },
+        correlationId: state.records.listing.id,
+        occurredAt: LISTING_SHARING_CONFIRMED_AT,
+      }],
+      integrationEvents: [...state.integrationEvents, {
+        id: integrationId,
+        type: 'listing_sharing_confirmation_received',
         source: 'seller_account',
-        destination: 'VMLS',
-        representationId: representation.id,
-        correlationId: representation.id,
-        occurredAt: REPRESENTATION_CONFIRMED_AT,
-      },
-      {
-        id: `INTEGRATION-V5-${String(nextIntegrationSequence + 1).padStart(3, '0')}`,
-        type: 'listing_created',
-        source: 'VMLS',
-        destination: 'VMLS',
-        listingId: listing.id,
-        representationId: representation.id,
-        correlationId: representation.id,
-        occurredAt: REPRESENTATION_CONFIRMED_AT,
-      },
-    ],
-    actionLog: [...state.actionLog, clone(action)],
+        destination: 'HNRE',
+        listingId: state.records.listing.id,
+        correlationId: state.records.listing.id,
+        occurredAt: LISTING_SHARING_CONFIRMED_AT,
+      }],
+      actionLog: [...state.actionLog, clone(action)],
+    }
   }
-}
 
-function confirmListingSharing(state, action) {
-  if (action.actor !== 'seller' || !isListingSharingPayload(action.payload)) return state
-  if (state.records.representation.status !== 'Đã xác nhận'
-    || !state.records.listing
-    || state.records.listingSharing) return state
+  function publishListingToHouseNow(state, action) {
+    if (action.actor !== 'agent' || !isHouseNowPublicationPayload(action.payload)) return state
+    if (!state.records.listing
+      || state.records.listingSharing?.status !== 'Đã xác nhận'
+      || !representationCoversDate(state.records.representation, HOUSENOW_PUBLISHED_AT.slice(0, 10))
+      || state.records.houseNowDistribution
+      || state.records.houseNowSnapshot) return state
 
-  const listingSharing = {
-    listingId: state.records.listing.id,
-    status: 'Đã xác nhận',
-    visibleGroups: [...action.payload.visibleGroups],
-    confirmedAt: LISTING_SHARING_CONFIRMED_AT,
-    confirmedBy: 'seller',
-  }
-  const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
-  const integrationId = `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`
-
-  return {
-    ...state,
-    records: {
-      ...state.records,
-      listingSharing,
-      transaction: { ...state.records.transaction, status: 'Chờ phát hành HouseNow' },
-    },
-    notifications: state.notifications.map((notification) => (
-      notification.id === 'NOTIF-SELLER-LISTING-SHARING' && !notification.readAt
-        ? { ...notification, readAt: LISTING_SHARING_CONFIRMED_AT }
-        : notification
-    )),
-    workItems: state.workItems.map((item) => (
-      item.id === 'WORK-SELLER-CONFIRM-LISTING-SHARING'
-        ? { ...item, status: 'resolved', resolution: 'Đã xác nhận', resolvedAt: LISTING_SHARING_CONFIRMED_AT }
-        : item
-    )),
-    auditEvents: [...state.auditEvents, {
-      id: auditId,
-      type: 'listing_sharing_confirmed',
-      actorRole: 'seller',
-      actorOrganization: roleOrganization('seller'),
-      actorContext: roleAccountContext('seller'),
-      reason: 'Người bán xác nhận thông tin được chia sẻ của Tin bán',
-      targetType: 'Listing',
-      targetId: state.records.listing.id,
-      before: { status: 'Chờ xác nhận' },
-      after: { status: 'Đã xác nhận', visibleGroups: [...listingSharing.visibleGroups] },
-      correlationId: state.records.listing.id,
-      occurredAt: LISTING_SHARING_CONFIRMED_AT,
-    }],
-    integrationEvents: [...state.integrationEvents, {
-      id: integrationId,
-      type: 'listing_sharing_confirmation_received',
-      source: 'seller_account',
-      destination: 'VMLS',
-      listingId: state.records.listing.id,
-      correlationId: state.records.listing.id,
-      occurredAt: LISTING_SHARING_CONFIRMED_AT,
-    }],
-    actionLog: [...state.actionLog, clone(action)],
-  }
-}
-
-function publishListingToHouseNow(state, action) {
-  if (action.actor !== 'agent' || !isHouseNowPublicationPayload(action.payload)) return state
-  if (!state.records.listing
-    || state.records.listingSharing?.status !== 'Đã xác nhận'
-    || !representationCoversDate(state.records.representation, HOUSENOW_PUBLISHED_AT.slice(0, 10))
-    || state.records.houseNowDistribution
-    || state.records.houseNowSnapshot) return state
-
-  const listing = { ...state.records.listing, status: 'Đã phát hành' }
-  const houseNowDistribution = {
-    id: 'DIST-HN-PLID-HN-00208',
-    listingId: listing.id,
-    channel: 'HouseNow',
-    status: 'Đã phát hành',
-    sentAt: HOUSENOW_PUBLISHED_AT,
-    acknowledgedAt: HOUSENOW_PUBLISHED_AT,
-    externalListingId: HOUSE_NOW_SNAPSHOT.externalListingId,
-  }
-  const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
-  const integrationId = `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`
-
-  return {
-    ...state,
-    records: {
-      ...state.records,
-      listing,
-      houseNowDistribution,
-      houseNowSnapshot: HOUSE_NOW_SNAPSHOT,
-      transaction: { ...state.records.transaction, status: 'Chờ khai báo' },
-    },
-    auditEvents: [...state.auditEvents, {
-      id: auditId,
-      type: 'listing_published_to_housenow',
-      actorRole: 'agent',
-      actorOrganization: roleOrganization('agent'),
-      reason: 'Môi giới phát hành Tin bán lên HouseNow theo phạm vi Người bán đã xác nhận',
-      targetType: 'Listing',
-      targetId: listing.id,
-      before: { status: 'Đã khởi tạo' },
-      after: { status: 'Đã phát hành', channel: 'HouseNow' },
-      correlationId: listing.id,
-      occurredAt: HOUSENOW_PUBLISHED_AT,
-    }],
-    integrationEvents: [...state.integrationEvents, {
-      id: integrationId,
-      type: 'housenow_listing_published',
-      source: 'VMLS',
-      destination: 'HouseNow',
+    const listing = { ...state.records.listing, status: 'Đã phát hành' }
+    const houseNowDistribution = {
+      id: `DIST-HN-${fx.listing.id}`,
       listingId: listing.id,
-      externalListingId: HOUSE_NOW_SNAPSHOT.externalListingId,
-      correlationId: listing.id,
-      occurredAt: HOUSENOW_PUBLISHED_AT,
-    }],
-    actionLog: [...state.actionLog, clone(action)],
-  }
-}
+      channel: 'HouseNow',
+      status: 'Đã phát hành',
+      sentAt: HOUSENOW_PUBLISHED_AT,
+      acknowledgedAt: HOUSENOW_PUBLISHED_AT,
+      externalListingId: fx.snapshot.externalListingId,
+    }
+    const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
+    const integrationId = `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`
 
-function submitTransactionDeclaration(state, action) {
-  if (action.actor !== 'agent' || !isDeclarationPayload(action.payload)) return state
-  if (state.records.declaration || state.records.transaction.id) return state
-  if (state.records.representation.status !== 'Đã xác nhận'
-    || !state.records.listing
-    || state.records.listingSharing?.status !== 'Đã xác nhận'
-    || state.records.houseNowDistribution?.status !== 'Đã phát hành'
-    || !state.records.houseNowSnapshot) return state
-
-  const payload = clone(action.payload)
-  if (!representationSupportsDeclaration(state.records.representation, payload)) return state
-  const listing = state.records.listing
-  if (
-    listing.id !== payload.listingId
-    || listing.propertyId !== state.records.property.id
-    || !isNonEmptyString(listing.seller?.reference)
-    || !isNonEmptyString(listing.seller?.maskedName)
-  ) return state
-  const declaration = {
-    id: 'DECL-PT-2026-0001',
-    listingId: listing.id,
-    propertyId: listing.propertyId,
-    sellerRef: listing.seller.reference,
-    sellerMasked: listing.seller.maskedName,
-    buyerRef: payload.buyerRef,
-    buyerMasked: maskBuyer(payload.buyerRef),
-    transactionValue: payload.transactionValue,
-    contractNumber: payload.contractNumber,
-    contractDate: payload.contractDate,
-    notaryOffice: payload.notaryOffice,
-    notarizedAt: payload.notarizedAt,
-    documents: payload.documents,
-    submittedBy: 'agent',
-    submittedAt: SUBMITTED_AT,
-  }
-
-  return {
-    ...state,
-    records: {
-      ...state.records,
-      declaration,
-      transaction: {
-        ...state.records.transaction,
-        id: TRANSACTION_ID,
-        status: 'Đã khai báo giao dịch',
-        createdAt: SUBMITTED_AT,
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        listing,
+        houseNowDistribution,
+        houseNowSnapshot: fx.snapshot,
+        transaction: { ...state.records.transaction, status: 'Chờ khai báo' },
       },
-      taxCase: {
-        id: `TAX-CASE-${TRANSACTION_ID}`,
-        transactionId: TRANSACTION_ID,
-        source: 'tax',
-        sourceCaseId: null,
-        status: 'Đã chuyển hồ sơ',
-        handedOffAt: SUBMITTED_AT,
-        updatedAt: SUBMITTED_AT,
-      },
-    },
-    financialObligations: [
-      {
-        id: 'personal_income_tax',
-        label: 'Thuế TNCN',
-        status: 'Chờ thông báo',
-        completedAt: null,
-      },
-      {
-        id: 'registration_fee',
-        label: 'Lệ phí trước bạ',
-        status: 'Chờ thông báo',
-        completedAt: null,
-      },
-    ],
-    auditEvents: [
-      ...state.auditEvents,
-      {
-        id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
-        type: 'transaction_declaration_submitted',
+      auditEvents: [...state.auditEvents, {
+        id: auditId,
+        type: 'listing_published_to_housenow',
         actorRole: 'agent',
         actorOrganization: roleOrganization('agent'),
-        reason: 'Khai báo giao dịch đã công chứng',
-        targetType: 'TransactionDeclaration',
-        targetId: declaration.id,
-        before: null,
-        after: {
-          declarationId: declaration.id,
-          transactionId: TRANSACTION_ID,
-          transactionStatus: 'Đã khai báo giao dịch',
-        },
-        correlationId: TRANSACTION_ID,
-        occurredAt: SUBMITTED_AT,
-      },
-    ],
-    integrationEvents: [
-      ...state.integrationEvents,
-      {
-        id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
-        type: 'tax_dossier_handoff_created',
-        source: 'VMLS',
-        destination: 'tax',
-        transactionId: TRANSACTION_ID,
-        correlationId: TRANSACTION_ID,
-        occurredAt: SUBMITTED_AT,
-      },
-    ],
-    actionLog: [...state.actionLog, clone(action)],
-  }
-}
-
-function syncTransactionFrom357(state, action) {
-  if (action.actor !== 'vmls' || !is357Payload(action.payload)) return state
-  if (!state.records.declaration || state.records.transactionSource357) return state
-
-  const transactionSource357 = {
-    ...clone(action.payload),
-    source: '357',
-    receivedAt: SOURCE_357_RECEIVED_AT,
-  }
-  const result = reconcileTransactionSources(state.records.declaration, transactionSource357)
-  const reconciliation = {
-    id: 'RECON-PTID-HN-00062-357',
-    ...result,
-    reconciledAt: SOURCE_357_RECEIVED_AT,
-  }
-  const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
-  const integrationId = `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`
-
-  return {
-    ...state,
-    records: {
-      ...state.records,
-      transactionSource357,
-      reconciliation,
-    },
-    auditEvents: [
-      ...state.auditEvents,
-      {
-        id: auditId,
-        type: 'transaction_357_sync_requested',
-        actorRole: 'vmls',
-        actorOrganization: roleOrganization('vmls'),
-        reason: `Đồng bộ bản ghi giao dịch từ nguồn ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME}`,
-        targetType: 'Transaction',
-        targetId: state.records.transaction.id,
-        before: { transactionSource357: null },
-        after: {
-          transactionCode: transactionSource357.transactionCode,
-          reconciliationStatus: reconciliation.status,
-        },
-        correlationId: state.records.transaction.id,
-        occurredAt: SOURCE_357_RECEIVED_AT,
-      },
-    ],
-    integrationEvents: [
-      ...state.integrationEvents,
-      {
+        reason: 'Môi giới phát hành Tin bán lên HouseNow theo phạm vi Người bán đã xác nhận',
+        targetType: 'Listing',
+        targetId: listing.id,
+        before: { status: 'Đã khởi tạo' },
+        after: { status: 'Đã phát hành', channel: 'HouseNow' },
+        correlationId: listing.id,
+        occurredAt: HOUSENOW_PUBLISHED_AT,
+      }],
+      integrationEvents: [...state.integrationEvents, {
         id: integrationId,
-        type: 'transaction_357_synced',
-        source: '357',
-        destination: 'VMLS',
-        sourceKey: transactionSource357.transactionCode,
-        transactionId: state.records.transaction.id,
-        correlationId: state.records.transaction.id,
-        occurredAt: SOURCE_357_RECEIVED_AT,
+        type: 'housenow_listing_published',
+        source: 'HNRE',
+        destination: 'HouseNow',
+        listingId: listing.id,
+        externalListingId: fx.snapshot.externalListingId,
+        correlationId: listing.id,
+        occurredAt: HOUSENOW_PUBLISHED_AT,
+      }],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
+  function submitTransactionDeclaration(state, action) {
+    if (action.actor !== 'agent' || !isDeclarationPayload(action.payload)) return state
+    if (state.records.declaration || state.records.transaction.id) return state
+    if (state.records.representation.status !== 'Đã xác nhận'
+      || !state.records.listing
+      || state.records.listingSharing?.status !== 'Đã xác nhận'
+      || state.records.houseNowDistribution?.status !== 'Đã phát hành'
+      || !state.records.houseNowSnapshot) return state
+
+    const payload = clone(action.payload)
+    if (!representationSupportsDeclaration(state.records.representation, payload)) return state
+    const listing = state.records.listing
+    if (
+      listing.id !== payload.listingId
+      || listing.propertyId !== state.records.property.id
+      || !isNonEmptyString(listing.seller?.reference)
+      || !isNonEmptyString(listing.seller?.maskedName)
+    ) return state
+    const declaration = {
+      id: fx.declarationId,
+      listingId: listing.id,
+      propertyId: listing.propertyId,
+      sellerRef: listing.seller.reference,
+      sellerMasked: listing.seller.maskedName,
+      buyerRef: payload.buyerRef,
+      buyerMasked: maskBuyer(payload.buyerRef),
+      transactionValue: payload.transactionValue,
+      contractNumber: payload.contractNumber,
+      contractDate: payload.contractDate,
+      notaryOffice: payload.notaryOffice,
+      notarizedAt: payload.notarizedAt,
+      documents: payload.documents,
+      submittedBy: 'agent',
+      submittedAt: SUBMITTED_AT,
+    }
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        declaration,
+        transaction: {
+          ...state.records.transaction,
+          id: TRANSACTION_ID,
+          status: 'Đã khai báo giao dịch',
+          createdAt: SUBMITTED_AT,
+        },
+        taxCase: {
+          id: `TAX-CASE-${TRANSACTION_ID}`,
+          transactionId: TRANSACTION_ID,
+          source: 'tax',
+          sourceCaseId: null,
+          status: 'Đã chuyển hồ sơ',
+          handedOffAt: SUBMITTED_AT,
+          updatedAt: SUBMITTED_AT,
+        },
       },
-    ],
-    actionLog: [...state.actionLog, clone(action)],
-  }
-}
-
-function advanceExternalProcessing(state, action) {
-  if (action.actor !== 'vmls' || !hasExactKeys(action.payload, [])) return state
-  if (!state.records.transaction.id || !state.records.taxCase) return state
-  if (!hasValidExternalEventHistory(state.externalEvents)) return state
-  const milestone = V5_EXTERNAL_MILESTONES[state.externalEvents.length]
-  if (!milestone) return state
-  const before = processingAuditSnapshot(state.records)
-
-  const sourceCaseId = milestone.source === 'tax'
-    ? 'THUE-HN-2026-04821'
-    : 'VPĐK-TTHC-2026-19844'
-  const externalEvent = {
-    id: milestone.id,
-    sequence: milestone.sequence,
-    source: milestone.source,
-    label: milestone.label,
-    sourceCaseId,
-    rawStatus: milestone.rawStatus,
-    normalizedStatus: milestone.normalizedStatus,
-    sourceUpdatedAt: milestone.sourceUpdatedAt,
-    receivedAt: milestone.receivedAt,
-  }
-  let transaction = state.records.transaction
-  let taxCase = state.records.taxCase
-  let landRegistryCase = state.records.landRegistryCase
-  let financialObligations = state.financialObligations
-  let notifications = state.notifications
-  let workItems = state.workItems
-  let integrationEvents = state.integrationEvents
-
-  switch (milestone.sequence) {
-    case 1:
-      taxCase = {
-        ...taxCase,
-        sourceCaseId,
-        status: 'Chờ thông báo nghĩa vụ tài chính',
-        appointmentRef: 'GIAYHEN-THUE-HN-2026-04821',
-        updatedAt: milestone.sourceUpdatedAt,
-      }
-      break
-    case 2:
-      taxCase = {
-        ...taxCase,
-        status: 'Cần thực hiện nghĩa vụ tài chính',
-        updatedAt: milestone.sourceUpdatedAt,
-      }
-      financialObligations = financialObligations.map((obligation) => ({
-        ...obligation,
-        status: 'Cần thực hiện',
-      }))
-      notifications = [
-        ...notifications,
+      financialObligations: [
         {
-          id: 'NOTIF-SELLER-TAX-DUE',
-          recipientRole: 'seller',
-          type: 'financial_obligation_required',
-          title: 'Có thông báo nghĩa vụ tài chính',
-          message: 'Cơ quan Thuế đã phát hành thông báo nghĩa vụ tài chính cho hồ sơ giao dịch.',
-          transactionId: TRANSACTION_ID,
-          createdAt: milestone.receivedAt,
-          readAt: null,
-          route: `#/demo/transaction/${TRANSACTION_ID}`,
+          id: 'personal_income_tax',
+          label: 'Thuế TNCN',
+          status: 'Chờ thông báo',
+          completedAt: null,
         },
-      ]
-      workItems = [
-        ...workItems,
         {
-          id: 'WORK-SELLER-TAX-DUE',
-          ownerRole: 'seller',
-          type: 'external_financial_obligation',
-          title: 'Theo dõi thông báo nghĩa vụ tài chính',
-          instruction: 'Thực hiện theo hướng dẫn của cơ quan Thuế ngoài VMLS.',
-          transactionId: TRANSACTION_ID,
-          status: 'open',
-          createdAt: milestone.receivedAt,
-          resolvedAt: null,
+          id: 'registration_fee',
+          label: 'Lệ phí trước bạ',
+          status: 'Chờ thông báo',
+          completedAt: null,
         },
-      ]
-      break
-    case 3: {
-      taxCase = {
-        ...taxCase,
-        status: 'Đã hoàn thành nghĩa vụ tài chính',
-        updatedAt: milestone.sourceUpdatedAt,
-      }
-      financialObligations = financialObligations.map((obligation) => ({
-        ...obligation,
-        status: 'Đã hoàn thành',
-        completedAt: milestone.sourceUpdatedAt,
-      }))
-      workItems = workItems.map((item) => item.id === 'WORK-SELLER-TAX-DUE'
-        ? { ...item, status: 'resolved', resolvedAt: milestone.receivedAt }
-        : item)
-      landRegistryCase = {
-        id: `LAND-CASE-${TRANSACTION_ID}`,
-        transactionId: TRANSACTION_ID,
-        source: 'landRegistry',
-        sourceCaseId: null,
-        status: 'Đã chuyển hồ sơ',
-        handedOffAt: milestone.receivedAt,
-        updatedAt: milestone.receivedAt,
-      }
-      const integrationId = `INTEGRATION-V5-${String(integrationEvents.length + 1).padStart(3, '0')}`
-      integrationEvents = [
-        ...integrationEvents,
+      ],
+      auditEvents: [
+        ...state.auditEvents,
+        {
+          id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
+          type: 'transaction_declaration_submitted',
+          actorRole: 'agent',
+          actorOrganization: roleOrganization('agent'),
+          reason: 'Khai báo giao dịch đã công chứng',
+          targetType: 'TransactionDeclaration',
+          targetId: declaration.id,
+          before: null,
+          after: {
+            declarationId: declaration.id,
+            transactionId: TRANSACTION_ID,
+            transactionStatus: 'Đã khai báo giao dịch',
+          },
+          correlationId: TRANSACTION_ID,
+          occurredAt: SUBMITTED_AT,
+        },
+      ],
+      integrationEvents: [
+        ...state.integrationEvents,
+        {
+          id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
+          type: 'tax_dossier_handoff_created',
+          source: 'HNRE',
+          destination: 'tax',
+          transactionId: TRANSACTION_ID,
+          correlationId: TRANSACTION_ID,
+          occurredAt: SUBMITTED_AT,
+        },
+      ],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
+  function syncTransactionFrom357(state, action) {
+    if (action.actor !== 'vmls' || !is357Payload(action.payload)) return state
+    if (!state.records.declaration || state.records.transactionSource357) return state
+
+    const transactionSource357 = {
+      ...clone(action.payload),
+      source: '357',
+      receivedAt: SOURCE_357_RECEIVED_AT,
+    }
+    const result = reconcileTransactionSources(state.records.declaration, transactionSource357)
+    const reconciliation = {
+      id: `RECON-${fx.transactionId}-357`,
+      ...result,
+      reconciledAt: SOURCE_357_RECEIVED_AT,
+    }
+    const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
+    const integrationId = `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        transactionSource357,
+        reconciliation,
+      },
+      auditEvents: [
+        ...state.auditEvents,
+        {
+          id: auditId,
+          type: 'transaction_357_sync_requested',
+          actorRole: 'vmls',
+          actorOrganization: roleOrganization('vmls'),
+          reason: `Đồng bộ bản ghi giao dịch từ nguồn ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME}`,
+          targetType: 'Transaction',
+          targetId: state.records.transaction.id,
+          before: { transactionSource357: null },
+          after: {
+            transactionCode: transactionSource357.transactionCode,
+            reconciliationStatus: reconciliation.status,
+          },
+          correlationId: state.records.transaction.id,
+          occurredAt: SOURCE_357_RECEIVED_AT,
+        },
+      ],
+      integrationEvents: [
+        ...state.integrationEvents,
         {
           id: integrationId,
-          type: 'land_registry_handoff_created',
-          source: 'VMLS',
-          destination: 'landRegistry',
+          type: 'transaction_357_synced',
+          source: '357',
+          destination: 'HNRE',
+          sourceKey: transactionSource357.transactionCode,
+          transactionId: state.records.transaction.id,
+          correlationId: state.records.transaction.id,
+          occurredAt: SOURCE_357_RECEIVED_AT,
+        },
+      ],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
+  function advanceExternalProcessing(state, action) {
+    if (action.actor !== 'vmls' || !hasExactKeys(action.payload, [])) return state
+    if (!state.records.transaction.id || !state.records.taxCase) return state
+    if (!hasValidExternalEventHistory(state.externalEvents)) return state
+    const milestone = fx.milestones[state.externalEvents.length]
+    if (!milestone) return state
+    const before = processingAuditSnapshot(state.records)
+
+    const sourceCaseId = milestone.source === 'tax'
+      ? fx.taxCaseId
+      : fx.landCaseId
+    const externalEvent = {
+      id: milestone.id,
+      sequence: milestone.sequence,
+      source: milestone.source,
+      label: milestone.label,
+      sourceCaseId,
+      rawStatus: milestone.rawStatus,
+      normalizedStatus: milestone.normalizedStatus,
+      sourceUpdatedAt: milestone.sourceUpdatedAt,
+      receivedAt: milestone.receivedAt,
+    }
+    let transaction = state.records.transaction
+    let taxCase = state.records.taxCase
+    let landRegistryCase = state.records.landRegistryCase
+    let financialObligations = state.financialObligations
+    let notifications = state.notifications
+    let workItems = state.workItems
+    let integrationEvents = state.integrationEvents
+
+    switch (milestone.sequence) {
+      case 1:
+        taxCase = {
+          ...taxCase,
+          sourceCaseId,
+          status: 'Chờ thông báo nghĩa vụ tài chính',
+          appointmentRef: `GIAYHEN-${fx.taxCaseId}`,
+          updatedAt: milestone.sourceUpdatedAt,
+        }
+        break
+      case 2:
+        taxCase = {
+          ...taxCase,
+          status: 'Cần thực hiện nghĩa vụ tài chính',
+          updatedAt: milestone.sourceUpdatedAt,
+        }
+        financialObligations = financialObligations.map((obligation) => ({
+          ...obligation,
+          status: 'Cần thực hiện',
+        }))
+        notifications = [
+          ...notifications,
+          {
+            id: `NOTIF-SELLER-TAX-DUE${fx.idSuffix}`,
+            recipientRole: 'seller',
+            type: 'financial_obligation_required',
+            title: 'Có thông báo nghĩa vụ tài chính',
+            message: 'Cơ quan Thuế đã phát hành thông báo nghĩa vụ tài chính cho hồ sơ giao dịch.',
+            transactionId: TRANSACTION_ID,
+            createdAt: milestone.receivedAt,
+            readAt: null,
+            route: `#/demo/transaction/${TRANSACTION_ID}`,
+          },
+        ]
+        workItems = [
+          ...workItems,
+          {
+            id: `WORK-SELLER-TAX-DUE${fx.idSuffix}`,
+            ownerRole: 'seller',
+            type: 'external_financial_obligation',
+            title: 'Theo dõi thông báo nghĩa vụ tài chính',
+            instruction: 'Thực hiện theo hướng dẫn của cơ quan Thuế ngoài HNRE.',
+            transactionId: TRANSACTION_ID,
+            status: 'open',
+            createdAt: milestone.receivedAt,
+            resolvedAt: null,
+          },
+        ]
+        break
+      case 3: {
+        taxCase = {
+          ...taxCase,
+          status: 'Đã hoàn thành nghĩa vụ tài chính',
+          updatedAt: milestone.sourceUpdatedAt,
+        }
+        financialObligations = financialObligations.map((obligation) => ({
+          ...obligation,
+          status: 'Đã hoàn thành',
+          completedAt: milestone.sourceUpdatedAt,
+        }))
+        workItems = workItems.map((item) => item.id === `WORK-SELLER-TAX-DUE${fx.idSuffix}`
+          ? { ...item, status: 'resolved', resolvedAt: milestone.receivedAt }
+          : item)
+        landRegistryCase = {
+          id: `LAND-CASE-${TRANSACTION_ID}`,
           transactionId: TRANSACTION_ID,
+          source: 'landRegistry',
+          sourceCaseId: null,
+          status: 'Đã chuyển hồ sơ',
+          handedOffAt: milestone.receivedAt,
+          updatedAt: milestone.receivedAt,
+        }
+        const integrationId = `INTEGRATION-V5-${String(integrationEvents.length + 1).padStart(3, '0')}`
+        integrationEvents = [
+          ...integrationEvents,
+          {
+            id: integrationId,
+            type: 'land_registry_handoff_created',
+            source: 'HNRE',
+            destination: 'landRegistry',
+            transactionId: TRANSACTION_ID,
+            correlationId: TRANSACTION_ID,
+            occurredAt: milestone.receivedAt,
+          },
+        ]
+        break
+      }
+      case 4:
+        landRegistryCase = {
+          ...landRegistryCase,
+          sourceCaseId,
+          status: 'Đã tiếp nhận',
+          updatedAt: milestone.sourceUpdatedAt,
+        }
+        break
+      case 5:
+        landRegistryCase = {
+          ...landRegistryCase,
+          status: 'Đang xử lý TTHC',
+          updatedAt: milestone.sourceUpdatedAt,
+        }
+        break
+      case 6:
+        landRegistryCase = {
+          ...landRegistryCase,
+          status: 'Đã hoàn thành',
+          updatedAt: milestone.sourceUpdatedAt,
+        }
+        transaction = {
+          ...transaction,
+          status: 'Đã hoàn thành sang tên',
+          completedAt: milestone.sourceUpdatedAt,
+        }
+        notifications = [
+          ...notifications,
+          {
+            id: `NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`,
+            recipientRole: 'buyer',
+            type: 'land_transfer_completed',
+            title: 'Hồ sơ sang tên đã hoàn thành',
+            message: 'Kết quả đã sẵn sàng. Vui lòng đến VPĐKĐĐ để nhận Giấy chứng nhận.',
+            transactionId: TRANSACTION_ID,
+            createdAt: milestone.receivedAt,
+            readAt: null,
+            route: `#/demo/transaction/${TRANSACTION_ID}`,
+          },
+        ]
+        workItems = [
+          ...workItems,
+          {
+            id: `WORK-BUYER-COLLECT-CERTIFICATE${fx.idSuffix}`,
+            ownerRole: 'buyer',
+            type: 'collect_certificate',
+            title: 'Nhận Giấy chứng nhận tại VPĐKĐĐ',
+            instruction: 'Đến VPĐKĐĐ theo hướng dẫn trong hồ sơ để nhận kết quả.',
+            transactionId: TRANSACTION_ID,
+            status: 'open',
+            createdAt: milestone.receivedAt,
+            resolvedAt: null,
+          },
+        ]
+        break
+      default:
+        return state
+    }
+
+    const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        transaction,
+        taxCase,
+        landRegistryCase,
+      },
+      financialObligations,
+      notifications,
+      workItems,
+      integrationEvents,
+      externalEvents: [...state.externalEvents, externalEvent],
+      auditEvents: [
+        ...state.auditEvents,
+        {
+          id: auditId,
+          type: 'external_processing_sync_requested',
+          actorRole: 'vmls',
+          actorOrganization: roleOrganization('vmls'),
+          reason: 'Nhận event hợp lệ kế tiếp từ hệ thống nguồn',
+          targetType: 'ExternalProcessingCase',
+          targetId: sourceCaseId,
+          before,
+          after: {
+            ...processingAuditSnapshot({ transaction, taxCase, landRegistryCase }),
+            acceptedEventId: milestone.id,
+          },
           correlationId: TRANSACTION_ID,
           occurredAt: milestone.receivedAt,
         },
-      ]
-      break
+      ],
+      actionLog: [...state.actionLog, clone(action)],
     }
-    case 4:
-      landRegistryCase = {
-        ...landRegistryCase,
-        sourceCaseId,
-        status: 'Đã tiếp nhận',
-        updatedAt: milestone.sourceUpdatedAt,
-      }
-      break
-    case 5:
-      landRegistryCase = {
-        ...landRegistryCase,
-        status: 'Đang xử lý TTHC',
-        updatedAt: milestone.sourceUpdatedAt,
-      }
-      break
-    case 6:
-      landRegistryCase = {
-        ...landRegistryCase,
-        status: 'Đã hoàn thành',
-        updatedAt: milestone.sourceUpdatedAt,
-      }
-      transaction = {
-        ...transaction,
-        status: 'Đã hoàn thành sang tên',
-        completedAt: milestone.sourceUpdatedAt,
-      }
-      notifications = [
-        ...notifications,
+  }
+
+  function markNotificationRead(state, action) {
+    if (!V5_ROLES.some(({ id }) => id === action.actor)) return state
+    if (!hasExactKeys(action.payload, ['notificationId'])) return state
+    if (!isNonEmptyString(action.payload.notificationId)) return state
+    const notification = state.notifications.find(({ id }) => id === action.payload.notificationId)
+    if (!notification || notification.recipientRole !== action.actor || notification.readAt) return state
+    if (action.actor === 'buyer' && !demoBuyerOwnsTransaction(state)) return state
+    const readAt = {
+      [`NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}`]: '2026-08-11T08:42:00+07:00',
+      [`NOTIF-SELLER-TAX-DUE${fx.idSuffix}`]: '2026-08-22T09:14:00+07:00',
+      [`NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
+    }[notification.id]
+    if (!readAt) return state
+    const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
+
+    return {
+      ...state,
+      notifications: state.notifications.map((item) => item.id === notification.id
+        ? { ...item, readAt }
+        : item),
+      auditEvents: [
+        ...state.auditEvents,
         {
-          id: 'NOTIF-BUYER-LAND-COMPLETE',
-          recipientRole: 'buyer',
-          type: 'land_transfer_completed',
-          title: 'Hồ sơ sang tên đã hoàn thành',
-          message: 'Kết quả đã sẵn sàng. Vui lòng đến VPĐKĐĐ để nhận Giấy chứng nhận.',
-          transactionId: TRANSACTION_ID,
-          createdAt: milestone.receivedAt,
-          readAt: null,
-          route: `#/demo/transaction/${TRANSACTION_ID}`,
+          id: auditId,
+          type: 'notification_marked_read',
+          actorRole: action.actor,
+          actorOrganization: roleOrganization(action.actor),
+          actorContext: roleAccountContext(action.actor),
+          reason: 'Người nhận mở thông báo trong hồ sơ được phép',
+          targetType: 'Notification',
+          targetId: notification.id,
+          before: { readAt: null },
+          after: { readAt },
+          correlationId: notification.transactionId
+            ?? notification.representationId
+            ?? notification.caseId,
+          occurredAt: readAt,
         },
-      ]
-      workItems = [
-        ...workItems,
-        {
-          id: 'WORK-BUYER-COLLECT-CERTIFICATE',
-          ownerRole: 'buyer',
-          type: 'collect_certificate',
-          title: 'Nhận Giấy chứng nhận tại VPĐKĐĐ',
-          instruction: 'Đến VPĐKĐĐ theo hướng dẫn trong hồ sơ để nhận kết quả.',
-          transactionId: TRANSACTION_ID,
-          status: 'open',
-          createdAt: milestone.receivedAt,
-          resolvedAt: null,
-        },
-      ]
-      break
-    default:
-      return state
-  }
-
-  const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
-  return {
-    ...state,
-    records: {
-      ...state.records,
-      transaction,
-      taxCase,
-      landRegistryCase,
-    },
-    financialObligations,
-    notifications,
-    workItems,
-    integrationEvents,
-    externalEvents: [...state.externalEvents, externalEvent],
-    auditEvents: [
-      ...state.auditEvents,
-      {
-        id: auditId,
-        type: 'external_processing_sync_requested',
-        actorRole: 'vmls',
-        actorOrganization: roleOrganization('vmls'),
-        reason: 'Nhận event hợp lệ kế tiếp từ hệ thống nguồn',
-        targetType: 'ExternalProcessingCase',
-        targetId: sourceCaseId,
-        before,
-        after: {
-          ...processingAuditSnapshot({ transaction, taxCase, landRegistryCase }),
-          acceptedEventId: milestone.id,
-        },
-        correlationId: TRANSACTION_ID,
-        occurredAt: milestone.receivedAt,
-      },
-    ],
-    actionLog: [...state.actionLog, clone(action)],
-  }
-}
-
-function markNotificationRead(state, action) {
-  if (!V5_ROLES.some(({ id }) => id === action.actor)) return state
-  if (!hasExactKeys(action.payload, ['notificationId'])) return state
-  if (!isNonEmptyString(action.payload.notificationId)) return state
-  const notification = state.notifications.find(({ id }) => id === action.payload.notificationId)
-  if (!notification || notification.recipientRole !== action.actor || notification.readAt) return state
-  if (action.actor === 'buyer' && !demoBuyerOwnsTransaction(state)) return state
-  const readAt = {
-    'NOTIF-SELLER-REPRESENTATION-REQUEST': '2026-08-11T08:42:00+07:00',
-    'NOTIF-SELLER-TAX-DUE': '2026-08-22T09:14:00+07:00',
-    'NOTIF-BUYER-LAND-COMPLETE': '2026-09-04T15:03:00+07:00',
-  }[notification.id]
-  if (!readAt) return state
-  const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
-
-  return {
-    ...state,
-    notifications: state.notifications.map((item) => item.id === notification.id
-      ? { ...item, readAt }
-      : item),
-    auditEvents: [
-      ...state.auditEvents,
-      {
-        id: auditId,
-        type: 'notification_marked_read',
-        actorRole: action.actor,
-        actorOrganization: roleOrganization(action.actor),
-        actorContext: roleAccountContext(action.actor),
-        reason: 'Người nhận mở thông báo trong hồ sơ được phép',
-        targetType: 'Notification',
-        targetId: notification.id,
-        before: { readAt: null },
-        after: { readAt },
-        correlationId: notification.transactionId
-          ?? notification.representationId
-          ?? notification.caseId,
-        occurredAt: readAt,
-      },
-    ],
-    actionLog: [...state.actionLog, clone(action)],
-  }
-}
-
-export function v5Reducer(state, action) {
-  if (!isV5State(state)) return createV5InitialState()
-  if (!hasExactKeys(action, ['type', 'actor', 'payload'])) return state
-
-  switch (action.type) {
-    case V5_ACTIONS.REQUEST_SELLER_CONFIRMATION:
-      return requestSellerConfirmation(state, action)
-    case V5_ACTIONS.CONFIRM_REPRESENTATION:
-      return confirmRepresentation(state, action)
-    case V5_ACTIONS.CONFIRM_LISTING_SHARING:
-      return confirmListingSharing(state, action)
-    case V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW:
-      return publishListingToHouseNow(state, action)
-    case V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION:
-      return submitTransactionDeclaration(state, action)
-    case V5_ACTIONS.SYNC_TRANSACTION_FROM_357:
-      return syncTransactionFrom357(state, action)
-    case V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING:
-      return advanceExternalProcessing(state, action)
-    case V5_ACTIONS.MARK_NOTIFICATION_READ:
-      return markNotificationRead(state, action)
-    default:
-      return state
-  }
-}
-
-function persistenceEnvelope(state) {
-  return {
-    version: V5_SCHEMA_VERSION,
-    schema: V5_SCHEMA,
-    caseId: V5_PRIMARY_CASE_ID,
-    actionLog: clone(state.actionLog),
-  }
-}
-
-export function serializeV5State(state) {
-  const safeState = isV5State(state) ? state : createV5InitialState()
-  return JSON.stringify(persistenceEnvelope(safeState))
-}
-
-export function restoreV5State(raw) {
-  const fresh = createV5InitialState()
-  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 250_000) return fresh
-  try {
-    const parsed = JSON.parse(raw)
-    if (!hasExactKeys(parsed, ['version', 'schema', 'caseId', 'actionLog'])) return fresh
-    if (
-      parsed.version !== V5_SCHEMA_VERSION
-      || parsed.schema !== V5_SCHEMA
-      || parsed.caseId !== V5_PRIMARY_CASE_ID
-      || !Array.isArray(parsed.actionLog)
-      || parsed.actionLog.length > 32
-    ) return fresh
-
-    let restored = fresh
-    for (const action of parsed.actionLog) {
-      if (!hasExactKeys(action, ['type', 'actor', 'payload'])) return fresh
-      const next = v5Reducer(restored, action)
-      if (next === restored) return fresh
-      restored = next
+      ],
+      actionLog: [...state.actionLog, clone(action)],
     }
-    return restored
-  } catch {
-    return fresh
   }
+
+  function v5Reducer(state, action) {
+    if (!isV5State(state)) return createV5InitialState()
+    if (!hasExactKeys(action, ['type', 'actor', 'payload'])) return state
+
+    switch (action.type) {
+      case V5_ACTIONS.REQUEST_SELLER_CONFIRMATION:
+        return requestSellerConfirmation(state, action)
+      case V5_ACTIONS.CONFIRM_REPRESENTATION:
+        return confirmRepresentation(state, action)
+      case V5_ACTIONS.CONFIRM_LISTING_SHARING:
+        return confirmListingSharing(state, action)
+      case V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW:
+        return publishListingToHouseNow(state, action)
+      case V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION:
+        return submitTransactionDeclaration(state, action)
+      case V5_ACTIONS.SYNC_TRANSACTION_FROM_357:
+        return syncTransactionFrom357(state, action)
+      case V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING:
+        return advanceExternalProcessing(state, action)
+      case V5_ACTIONS.MARK_NOTIFICATION_READ:
+        return markNotificationRead(state, action)
+      default:
+        return state
+    }
+  }
+
+  function persistenceEnvelope(state) {
+    return {
+      version: V5_SCHEMA_VERSION,
+      schema: V5_SCHEMA,
+      caseId: fx.caseId,
+      actionLog: clone(state.actionLog),
+    }
+  }
+
+  function serializeV5State(state) {
+    const safeState = isV5State(state) ? state : createV5InitialState()
+    return JSON.stringify(persistenceEnvelope(safeState))
+  }
+
+  function restoreV5State(raw) {
+    const fresh = createV5InitialState()
+    if (typeof raw !== 'string' || raw.length === 0 || raw.length > 250_000) return fresh
+    try {
+      const parsed = JSON.parse(raw)
+      if (!hasExactKeys(parsed, ['version', 'schema', 'caseId', 'actionLog'])) return fresh
+      if (
+        parsed.version !== V5_SCHEMA_VERSION
+        || parsed.schema !== V5_SCHEMA
+        || parsed.caseId !== fx.caseId
+        || !Array.isArray(parsed.actionLog)
+        || parsed.actionLog.length > 32
+      ) return fresh
+
+      let restored = fresh
+      for (const action of parsed.actionLog) {
+        if (!hasExactKeys(action, ['type', 'actor', 'payload'])) return fresh
+        const next = v5Reducer(restored, action)
+        if (next === restored) return fresh
+        restored = next
+      }
+      return restored
+    } catch {
+      return fresh
+    }
+  }
+
+  return { reconcileTransactionSources, getNextExternalMilestone, getUnreadNotificationCount, allowedV5ActionsFor, projectV5Public, projectV5StateForRole, createV5InitialState, v5Reducer, serializeV5State, restoreV5State }
 }
+
+const JOURNEYS = new Map(V5_CASES.map((fixtures) => [fixtures.caseId, createJourney(fixtures)]))
+
+/** The journey engine for a case ID, or null when no such case exists. */
+export function journeyForCase(caseId) {
+  return JOURNEYS.get(caseId) ?? null
+}
+
+/** The case whose property, listing or transaction carries the identifier, or null. */
+export function caseForId(id) {
+  return V5_CASES.find((fixtures) => (
+    fixtures.property.id === id || fixtures.listing.id === id || fixtures.transactionId === id
+  )) ?? null
+}
+
+export const {
+  reconcileTransactionSources,
+  getNextExternalMilestone,
+  getUnreadNotificationCount,
+  allowedV5ActionsFor,
+  projectV5Public,
+  projectV5StateForRole,
+  createV5InitialState,
+  v5Reducer,
+  serializeV5State,
+  restoreV5State,
+} = JOURNEYS.get(PRIMARY_CASE.caseId)

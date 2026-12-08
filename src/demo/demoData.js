@@ -54,8 +54,8 @@ export const roles = Object.freeze([
   },
   {
     id: 'vmls',
-    label: 'Vận hành VMLS',
-    shortLabel: 'VMLS',
+    label: 'Vận hành HNRE',
+    shortLabel: 'HNRE',
     group: 'Vận hành dữ liệu',
     defaultWorkspace: 'integrations',
     purpose: 'Theo dõi danh tính bản ghi, nguồn dữ liệu và sự kiện tích hợp.',
@@ -82,7 +82,7 @@ export const roles = Object.freeze([
     shortLabel: 'THUẾ',
     group: 'Đơn vị xử lý',
     defaultWorkspace: 'taxDossiers',
-    purpose: 'Theo dõi hồ sơ nghĩa vụ tài chính được đồng bộ về VMLS.',
+    purpose: 'Theo dõi hồ sơ nghĩa vụ tài chính được đồng bộ về HNRE.',
   },
 ])
 

@@ -109,7 +109,7 @@ function ExternalCaseDetail({ item, authorityLabel }) {
         <div><dt>Hệ thống nguồn</dt><dd>{item.sourceSystem ?? `Hệ thống của ${authorityLabel}`}</dd></div>
         <div><dt>Trạng thái tại nguồn</dt><dd>{item.rawStatus ?? statusLabel(item)}</dd></div>
         <div><dt>Cập nhật tại nguồn</dt><dd className="gov-mono">{formatTimestamp(item.sourceUpdatedAt)}</dd></div>
-        <div><dt>VMLS nhận lúc</dt><dd className="gov-mono">{formatTimestamp(item.receivedAt ?? item.vmlsReceivedAt)}</dd></div>
+        <div><dt>HNRE nhận lúc</dt><dd className="gov-mono">{formatTimestamp(item.receivedAt ?? item.vmlsReceivedAt)}</dd></div>
       </dl>
 
       <div className="gov-source-timeline">
@@ -218,7 +218,7 @@ export function ExternalProgressWorkspace({
                   <th>Trạng thái</th>
                   <th>Đơn vị đang xử lý</th>
                   <th>Cập nhật nguồn</th>
-                  <th>VMLS nhận</th>
+                  <th>HNRE nhận</th>
                   <th><span className="sr-only">Thao tác</span></th>
                 </tr>
               </thead>
@@ -234,7 +234,7 @@ export function ExternalProgressWorkspace({
                     <td data-label="Trạng thái"><span className={`gov-status gov-status--${canonicalStatusId(item)}`}>{statusLabel(item)}</span></td>
                     <td data-label="Đơn vị đang xử lý">{item.processingOrganization ?? authorityLabel}</td>
                     <td data-label="Cập nhật nguồn"><time className="gov-mono">{formatTimestamp(item.sourceUpdatedAt)}</time></td>
-                    <td data-label="VMLS nhận"><time className="gov-mono">{formatTimestamp(item.receivedAt ?? item.vmlsReceivedAt)}</time></td>
+                    <td data-label="HNRE nhận"><time className="gov-mono">{formatTimestamp(item.receivedAt ?? item.vmlsReceivedAt)}</time></td>
                     <td className="gov-table-action">
                       <button type="button" onClick={() => onSelectCase?.(caseIdOf(item))}>
                         Xem chi tiết <ArrowRight aria-hidden="true" />

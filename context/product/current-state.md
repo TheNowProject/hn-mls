@@ -33,7 +33,7 @@ It demonstrates linked identities, source provenance, transaction reconciliation
 
 | Area | Current state | Evidence boundary |
 |---|---|---|
-| Public entry | Living Registry landing with the headline “Hạ tầng giao dịch Bất động sản Quốc gia”, registry search, and a data-network hero | `PROPOSAL` interface; the local build and assets are directly inspectable |
+| Public entry | Application portal with the headline “Hạ tầng giao dịch Bất động sản Hà Nội”: grouped catalog of 33 VMLS apps and features, a member-account overview card, 8 simulated external systems, and the public Listing search | `PROPOSAL` interface; catalog tiles are introduction mockups that only show “Ứng dụng đang ở bản giới thiệu, chưa kết nối luồng” and open no flow |
 | Guided tutorial | `/demo/vmls/?step=1..9` replays deterministic V5 snapshots across Agent, Seller, VMLS Ops, and Buyer without writing the root demo's browser state | `PROPOSAL` presentation surface; it reuses the V5 reducer and synthetic fixture but is not a live integration |
 | Public catalogue | Four configured Listings exist initially; after HouseNow publication, the Phú Thượng allowlisted projection becomes the fifth and is prioritized | Synthetic/configured data only; no PTID, party, contract, representation detail, or processing state is Public |
 | Property History | The authenticated workspace exposes a read-only `Lịch sử BĐS` view with separate transfer, security-interest, and loan source records for the configured NPID | `PROPOSAL` synthetic fixture; shared detail across eligible demo accounts is not a production permission policy or live external data |
@@ -45,7 +45,7 @@ It demonstrates linked identities, source provenance, transaction reconciliation
 | 357 source | VMLS Ops may import one configured `TransactionSourceRecord357` and reconcile it against the Agent declaration field by field | `PROPOSAL`; source records remain separate and 357 never overwrites the declaration |
 | External status | One VMLS Ops control advances exactly one configured Tax/VPĐKĐĐ event in a six-event linear sequence | `PROPOSAL`; no live Tax or VPĐKĐĐ request is made |
 | Notifications | Tax-due work is delivered to the Seller; completion/collection work is delivered to the Buyer | Local inbox/work-item behavior only; it does not prove legal service or agency delivery |
-| Runtime accounts | Môi giới, Sàn môi giới, Người bán, Người mua, and Vận hành VMLS | Demo account switcher only, not authentication or production entitlement |
+| Runtime accounts | Môi giới, Sàn môi giới, Người bán, Người mua, and Vận hành HNRE, each a seeded username/email + password account with one preassigned role | Client-side demo sign-in only: credentials ship in the bundle, the session lives in `localStorage`, and it is not authentication or production entitlement |
 | Runtime | Static Vite/React client with configured fixtures and reducer/state machines; no backend, database, analytics, or live API | `FACT` for this repository architecture |
 | Persistence | Versioned V5 browser store replays the demo; malformed, incompatible, or tampered state fails closed to the initial fixture | Browser convenience only, not authoritative persistence |
 | Deployment target | `vmls.housenow.com.vn` | Deployment status must be verified separately |
@@ -56,17 +56,24 @@ Historical Phase 5–6 plans and [ADR 0001](../decisions/0001-local-mvp-architec
 
 The public landing provides:
 
-- standalone VMLS branding and Living Registry visual language;
-- an allowlisted search across the four Listings available initially and, after HouseNow publication, the fifth Phú Thượng Listing/PLID;
-- a network visualization connecting NPID, PLID, PTID, HouseNow, 357, Tax, and VPĐKĐĐ concepts without revealing a private transaction;
-- `Mở tài khoản demo`, followed by an account switcher containing exactly five runtime accounts;
-- unread counts scoped to the selected account.
+- HNRE branding: the user-facing product name changed from VMLS to HNRE (Dec 2026) and the mark is the Hà Nội emblem (`public/assets/brand/hnre-logo.png`); technical identifiers such as the `vmls` role ID, `vmls:*` storage keys, `vmls-*` CSS classes, and the `/demo/vmls/` path are unchanged;
+- no user-facing copy says demo, mẫu, or mô phỏng, and “Sổ bộ sống”/Living Registry is shown as “Hồ sơ Bất động sản”. The runtime is still a client-side prototype; the limits in this document still apply even though the UI no longer labels them;
+- a separate `Tin bán có định danh, dữ liệu có nguồn` page (`#/tin-ban`), opened only from the header, with an allowlisted search across the four Listings available initially and, after HouseNow publication, the fifth Phú Thượng Listing/PLID; a signed-in Agent also sees the not-yet-represented Phú Thượng NPID there with `Đăng ký quyền bán`. Thirteen further registry properties (NPID-HN-10501–10513) are registrable too and each runs the same full journey as its own case: representation request → Người bán confirmation and sharing → HouseNow publication (PLID-HN-00301–00313, then shown on Tin bán) → notarized declaration (PTID-HN-00101–00113) → source-357 sync and the six Thuế/VPĐKĐĐ milestones. Each case has its own fixtures (history, listing, HouseNow snapshot, declaration defaults, source record, milestone IDs) on the same August 2026 timeline; the one Người bán, Môi giới and Người mua accounts are parties to all cases. `Danh sách BĐS` lists every case the account may see, each row opens that property's own dossier, and `Thông báo` merges all cases' notifications. The primary case keeps its storage key; the other cases are stored together under `hnre:property-cases:2026-12:v1`; `Đặt lại dữ liệu` and the invalid-dossier guard reset all cases;
+- `Báo cáo NCTT` (Agent only) lists as report subjects only properties whose Người bán confirmed this Agent's representation: any property after its Người bán confirms. With none, the picker shows an empty state that links to Tin bán;
+- a horizontal header with Trang chủ, Tin bán, app search, utilities, and either `Đăng nhập` or the signed-in name, role, `Không gian làm việc`, and `Đăng xuất`;
+- an app catalog without per-tile flow status; search, group filters, and `Xem thêm`/`Thu gọn` work locally. A signed-out click asks the visitor to sign in. Signed in, `Hồ sơ Bất động sản` opens the account's `Danh sách BĐS`; every other tile shows the introduction notice and navigates nowhere;
+- a member-account card (no payment capability) with the external-systems list as a compact item directly below it; every external integration is still a configured local replay;
+- registrable-property cards on `Tin bán` use the same card layout as public Listings; the homepage and workspace headers share height and inline edges;
+- a login dialog (`#/dang-nhap`) with username/email + password and no in-dialog account list or warning; there is no role picker, and wrong credentials, pending state, and Enter submission are handled.
+
+A successful sign-in always returns to the homepage; `Không gian làm việc` then opens the account's `Danh sách BĐS`. Workspace routes require a signed-in account and open only that account's role: unauthenticated visits go to sign-in, other-role URLs redirect to the account's own property list. Signing out clears only the sign-in and the optional simulated VNeID session; the shared V5 business state persists, so another account can continue the same journey. `Đặt lại dữ liệu` stays a separate action that resets business state without signing out.
 
 The separate `/demo/vmls/` entry provides a nine-step, URL-addressable tutorial over the same synthetic Phú Thượng journey. It automatically selects the actor required by each step, keeps Seller representation confirmation distinct from Seller sharing consent, and batches the six configured Tax/VPĐKĐĐ events only at the presentation-controller layer. Each source event remains a separate reducer transition and history item. Step 8 opens the Property History view and step 9 explains its three separate source-record groups before completion. The tutorial does not use or mutate the root V5 `localStorage` envelope, and it excludes the independent 357 synchronization command from its guided path.
 
 The authenticated demo workspace provides:
 
-- one Phú Thượng Property/NPID for the Agent to request representation confirmation, Seller sharing consent, Agent publication to HouseNow, then the post-notary declaration;
+- separate screens: `Danh sách BĐS` (`/bat-dong-san`), the NPID/PTID dossier (`/ho-so/{id}`, opened by selecting a property in the list; there is no separate dossier menu entry), `Thông báo` (`/thong-bao`), and the Agent's `Thiết lập quyền đại diện` (`/dang-ky/{NPID}`); after HouseNow publication the Agent's dossier shows `Khai báo giao dịch`, which opens the notarized-declaration form in a centered popup; the tutorial keeps its single-page workspace with the inline form;
+- one Phú Thượng Property/NPID that the Agent finds in Tin bán and selects before the representation form opens, then Seller confirmation, Seller sharing consent, Agent publication to HouseNow, and the post-notary declaration; Agent and Brokerage list the property only after representation is requested;
 - organization-level read-only monitoring for the Brokerage;
 - recipient-scoped inbox, work items, and safe transaction milestones for Seller and Buyer;
 - source records, reconciliation, event history, and two independent synchronization controls for VMLS Ops.
@@ -84,7 +91,7 @@ Legacy or unknown hashes fail closed to the landing. They must not silently gran
 | Sàn môi giới | Monitor the Organization's Listing/transaction and derived milestones; no declaration or approval gate |
 | Người bán | Confirm the pending representation request, confirm the information shared for publication, later receive/open the tax-obligation notification/work item, and inspect only the permitted Seller projection |
 | Người mua | Inspect only the permitted Buyer projection and receive/open the completion notification to collect the updated certificate at VPĐKĐĐ |
-| Vận hành VMLS | Inspect provenance and histories, synchronize the configured 357 transaction record once, review reconciliation, and advance the next configured external event |
+| Vận hành HNRE | Inspect provenance and histories, synchronize the configured 357 transaction record once, review reconciliation, and advance the next configured external event |
 
 `PROPOSAL`: This ownership split is the V5 demo contract, not an approved Vietnam responsibility matrix. Production authorization still requires User, Membership, Organization, Role, Purpose, Resource, Action, Scope, field classification, consent, and effective time as defined in [permissions](../domain/permissions.md).
 
@@ -151,7 +158,7 @@ The command is Agent-only, exact-shape validated, and one-shot for the configure
 After declaration, VMLS Ops has two controls:
 
 - `Đồng bộ từ 357` imports the configured transaction record once and produces reconciliation. It is independent from external-status progression.
-- `Đồng bộ từ Thuế và VPĐKĐĐ` previews and applies exactly the next valid configured event. The UI cannot choose an arbitrary source or status.
+- `Đồng bộ từ Thuế và VPĐKĐĐ` previews and applies exactly the next valid configured event. The UI cannot choose an arbitrary source or status. After the sixth event the next-event preview disappears and the disabled button reads `Đã hoàn thành giao dịch và thông báo đến người bán, người mua`.
 
 The external sequence is:
 

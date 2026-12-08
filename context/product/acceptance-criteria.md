@@ -18,7 +18,7 @@ These criteria define testable outcomes. They do not approve unresolved legal or
 
 ### V5-AC-01 Landing, catalogue, and runtime accounts
 
-- The public landing uses the Living Registry direction and the headline `Hạ tầng giao dịch Bất động sản Quốc gia`.
+- The public landing uses the Living Registry direction and the headline `Hạ tầng giao dịch Bất động sản Hà Nội`.
 - A lightly animated NPID–PLID–PTID/HouseNow/357/Tax/VPĐKĐĐ network respects `prefers-reduced-motion`.
 - Public search contains four configured Listings initially. Only after Seller sharing confirmation and Agent publication to HouseNow does the Phú Thượng snapshot's allowlisted `Đang bán` projection become the fifth prioritized result.
 - Public output contains no Representation request/confirmation evidence, PTID, party, contract/document, obligation, processing, notification, work-item, Property History, Audit Event, or Integration Event field.

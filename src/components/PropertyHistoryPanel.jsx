@@ -61,10 +61,10 @@ function HistoryStatus({ children }) {
 function ProvenanceCell({ source }) {
   return (
     <div className="v5-history-source">
-      <strong>{source?.name ?? 'Bộ dữ liệu mẫu'}</strong>
+      <strong>{source?.name ?? 'Dữ liệu HNRE Hà Nội'}</strong>
       <span className="v5-mono">{source?.sourceKey ?? 'Chưa có mã nguồn'}</span>
       <small>Cập nhật nguồn: {formatTimestamp(source?.sourceUpdatedAt)}</small>
-      <small>VMLS tiếp nhận: {formatTimestamp(source?.receivedAt)}</small>
+      <small>HNRE tiếp nhận: {formatTimestamp(source?.receivedAt)}</small>
     </div>
   )
 }
@@ -233,7 +233,7 @@ export function PropertyHistoryPanel({ property, propertyHistory }) {
 
       <aside className="v5-history-provenance-note" data-guide-slot="property-history-provenance">
         <FileText aria-hidden="true" />
-        <div><strong>Bộ dữ liệu mẫu</strong><span>Mỗi bản ghi giữ riêng mã nguồn, thời điểm cập nhật tại nguồn và thời điểm VMLS tiếp nhận.</span></div>
+        <div><strong>Nguồn dữ liệu</strong><span>Mỗi bản ghi giữ riêng mã nguồn, thời điểm cập nhật tại nguồn và thời điểm HNRE tiếp nhận.</span></div>
       </aside>
 
       <TransferHistory transfers={transfers} />

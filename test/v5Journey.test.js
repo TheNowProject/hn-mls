@@ -402,7 +402,7 @@ test('the Agent declaration atomically creates PTID, audit and the Tax handoff',
   ])
 })
 
-test('VMLS syncs the 357 source once and preserves field-level reconciliation', () => {
+test('HNRE syncs the 357 source once and preserves field-level reconciliation', () => {
   const sync = V5_ACTIONS.SYNC_TRANSACTION_FROM_357
   const initial = createListedState()
   const submitted = reduce(
@@ -477,7 +477,7 @@ test('357 reconciliation distinguishes conflicts and both kinds of missing value
   })
 })
 
-test('VMLS advances exactly one of the six external milestones per command', () => {
+test('HNRE advances exactly one of the six external milestones per command', () => {
   const advance = V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING
   let state = createListedState()
 

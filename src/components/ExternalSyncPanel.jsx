@@ -45,7 +45,7 @@ function sourceCaseId(item, parentCaseId) {
 }
 
 /**
- * VMLS-only operational panel for consuming the next configured source event per case/source.
+ * HNRE-only operational panel for consuming the next configured source event per case/source.
  */
 export function ExternalSyncPanel({
   caseId,
@@ -62,7 +62,7 @@ export function ExternalSyncPanel({
         </div>
         <span className="gov-mono">{caseId}</span>
       </header>
-      <p className="gov-section-intro">Mỗi cập nhật được ghi theo hệ thống nguồn và thời điểm VMLS tiếp nhận.</p>
+      <p className="gov-section-intro">Mỗi cập nhật được ghi theo hệ thống nguồn và thời điểm HNRE tiếp nhận.</p>
 
       <div className="gov-sync-sources">
         {sources.map((item) => {
@@ -88,7 +88,7 @@ export function ExternalSyncPanel({
                 <div><dt>Đơn vị đang xử lý</dt><dd>{item.processingOrganization ?? 'Chưa xác định'}</dd></div>
                 <div><dt>Trạng thái tại nguồn</dt><dd>{item.rawStatus ?? item.normalizedStatus ?? 'Chưa có'}</dd></div>
                 <div><dt>Cập nhật tại nguồn</dt><dd className="gov-mono">{formatTimestamp(item.sourceUpdatedAt)}</dd></div>
-                <div><dt>VMLS nhận lúc</dt><dd className="gov-mono">{formatTimestamp(item.receivedAt ?? item.vmlsReceivedAt)}</dd></div>
+                <div><dt>HNRE nhận lúc</dt><dd className="gov-mono">{formatTimestamp(item.receivedAt ?? item.vmlsReceivedAt)}</dd></div>
               </dl>
 
               {canReceive ? (

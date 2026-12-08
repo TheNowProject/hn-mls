@@ -20,7 +20,7 @@
 :root {
   color-scheme: light;
 
-  /* Canonical VMLS Living Registry palette. */
+  /* Canonical HNRE palette. */
   --registry-green: #0d5142;
   --archive-ivory: #f3efe5;
   --ledger-ink: #17211d;
@@ -98,17 +98,11 @@
 .vmls-brand-mark__glyph {
   display: block;
   width: 2.35rem;
-  height: auto;
+  height: 2.35rem;
   flex: 0 0 auto;
-}
-
-.vmls-brand-mark__facet {
-  fill: currentcolor;
-}
-
-.vmls-brand-mark__facet--middle-left,
-.vmls-brand-mark__facet--middle-right {
-  fill: var(--mint-trace);
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
 }
 
 .vmls-brand-mark__wordmark {
@@ -129,6 +123,7 @@
 
 .vmls-brand-mark--compact .vmls-brand-mark__glyph {
   width: 1.8rem;
+  height: 1.8rem;
 }
 
 .vmls-brand-mark--compact .vmls-brand-mark__wordmark strong {
@@ -139,9 +134,8 @@
   color: var(--paper-white);
 }
 
-.vmls-brand-mark--inverse .vmls-brand-mark__facet--middle-left,
-.vmls-brand-mark--inverse .vmls-brand-mark__facet--middle-right {
-  fill: var(--mint-trace);
+.vmls-brand-mark--inverse .vmls-brand-mark__glyph {
+  box-shadow: 0 0 0 2px var(--paper-white);
 }
 
 @media (prefers-reduced-motion: reduce) {

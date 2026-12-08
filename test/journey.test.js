@@ -303,7 +303,7 @@ test('only the Brokerage hands off a complete notary dossier', () => {
   assert.deepEqual(allowedActionsFor(handedOff, 'notary'), [])
 })
 
-test('VMLS consumes the next configured external event and rejects wrong or exhausted sources', () => {
+test('HNRE consumes the next configured external event and rejects wrong or exhausted sources', () => {
   let state = advanceToNotary(DEVELOPER_CASE_ID)
   const auditCount = state.auditEvents.length
   assert.deepEqual(allowedActionsFor(state, 'vmls'), [ACTIONS.RECEIVE_EXTERNAL_EVENT])

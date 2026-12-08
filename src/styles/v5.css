@@ -12,11 +12,12 @@
   z-index: 100;
   top: 0;
   display: grid;
-  min-height: 72px;
+  min-height: 77px;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 1.5rem;
-  padding: 0.75rem 1.25rem;
+  /* Same inline edges as the homepage header's container: min(100% - 4rem, 92rem). */
+  padding: 0.75rem max(2rem, calc((100% - 92rem) / 2));
   border-bottom: 1px solid rgb(107 203 177 / 35%);
   background: var(--registry-green);
   box-shadow: 0 0.5rem 2rem rgb(23 33 29 / 10%);
@@ -58,7 +59,7 @@
 
 .v5-icon-button,
 .v5-reset-button,
-.v5-role-switcher {
+.v5-account {
   min-height: 42px;
   border: 1px solid rgb(252 251 247 / 28%);
   border-radius: var(--radius-sm);
@@ -97,30 +98,60 @@
   right: -0.35rem;
 }
 
-.v5-role-switcher {
+.v5-account {
   display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0 0.65rem;
+  gap: 0.5rem;
+  padding-left: 0.65rem;
 }
 
-.v5-role-switcher svg {
+.v5-account > svg {
   width: 1.15rem;
   height: 1.15rem;
+  flex: 0 0 auto;
   color: var(--mint-trace);
 }
 
-.v5-role-switcher select {
-  max-width: 12rem;
-  border: 0;
-  outline: 0;
+.v5-account > span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.18;
+}
+
+.v5-account strong {
+  max-width: 11rem;
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v5-account small {
+  color: rgb(252 251 247 / 72%);
+  font-size: 0.68rem;
+}
+
+.v5-account button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.7rem;
+  border-left: 1px solid rgb(252 251 247 / 28%);
   background: transparent;
-  color: inherit;
+  color: var(--paper-white);
+  font-size: 0.78rem;
   font-weight: 700;
 }
 
-.v5-role-switcher option {
-  color: var(--ledger-ink);
+.v5-account button:hover:not(:disabled) {
+  color: var(--mint-trace);
+}
+
+.v5-account button svg {
+  width: 1rem;
+  height: 1rem;
 }
 
 .v5-reset-button {
@@ -248,7 +279,8 @@
 }
 
 .v5-sidebar nav a:hover,
-.v5-sidebar nav a:focus-visible {
+.v5-sidebar nav a:focus-visible,
+.v5-sidebar nav a[aria-current='page'] {
   background: rgb(252 251 247 / 10%);
 }
 
@@ -304,7 +336,7 @@
   color: var(--color-ink-muted);
 }
 
-.v5-workspace-heading > div:last-child {
+.v5-workspace-heading > div:last-child:not(:first-child) {
   display: grid;
   min-width: 16rem;
   justify-items: end;
@@ -1397,7 +1429,7 @@
 .v5-app[data-presentation-mode='true'] .v5-brand-button:disabled,
 .v5-app[data-presentation-mode='true'] .v5-icon-button:disabled,
 .v5-app[data-presentation-mode='true'] .v5-reset-button:disabled,
-.v5-app[data-presentation-mode='true'] .v5-role-switcher[data-guide-locked='true'],
+.v5-app[data-presentation-mode='true'] .v5-account[data-guide-locked='true'],
 .v5-app[data-presentation-mode='true'] .v5-external-control[data-guide-locked='true'] {
   opacity: 0.72;
 }
@@ -1506,7 +1538,7 @@
 @media (max-width: 720px) {
   .v5-app-header {
     gap: 0.75rem;
-    padding: 0.65rem 0.75rem;
+    padding: 0.65rem 1rem;
   }
 
   .v5-app-header .vmls-brand-mark__wordmark,
@@ -1518,8 +1550,12 @@
     justify-content: flex-end;
   }
 
-  .v5-role-switcher {
-    max-width: 11.5rem;
+  .v5-account strong {
+    max-width: 7rem;
+  }
+
+  .v5-account button span {
+    display: none;
   }
 
   .v5-sidebar {
@@ -1657,4 +1693,152 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Property list screen */
+.v5-property-list ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v5-property-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.3rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+div.v5-property-row {
+  cursor: default;
+}
+
+button.v5-property-row:hover,
+button.v5-property-row:focus-visible {
+  background: var(--color-surface-muted);
+}
+
+.v5-property-row__title,
+.v5-property-row__ids {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.v5-property-row__title small,
+.v5-property-row__ids {
+  color: var(--color-ink-muted);
+  font-size: 0.78rem;
+}
+
+.v5-property-row > svg {
+  color: var(--registry-green);
+}
+
+.v5-property-list__empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.8rem;
+  padding: 1.3rem;
+}
+
+@media (max-width: 48rem) {
+  .v5-property-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .v5-property-row__ids {
+    grid-column: 1;
+  }
+}
+
+.v5-declaration-cta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.1rem 1.25rem;
+  padding: 1.25rem 1.4rem;
+  border-left: 4px solid var(--coral-signal);
+}
+
+.v5-declaration-cta__icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--coral-signal) 14%, transparent);
+  color: var(--coral-signal);
+}
+
+.v5-declaration-cta__icon svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.v5-declaration-cta .v5-eyebrow {
+  margin-bottom: 0.25rem;
+}
+
+.v5-declaration-cta h2 {
+  margin: 0 0 0.3rem;
+}
+
+.v5-declaration-cta p {
+  max-width: 44rem;
+  margin: 0;
+  color: var(--color-ink-muted);
+  line-height: 1.5;
+}
+
+.v5-declaration-cta > button {
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .v5-declaration-cta {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    padding: 1rem;
+  }
+
+  .v5-declaration-cta > button {
+    grid-column: 1 / -1;
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+.gov-dialog.v5-declaration-dialog {
+  position: relative;
+  width: min(100%, 56rem);
+  max-height: calc(100vh - 2rem);
+}
+
+.v5-declaration-dialog .v5-declaration-form {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.v5-declaration-dialog__close {
+  position: absolute;
+  z-index: 1;
+  top: 1rem;
+  right: 1rem;
+  background: var(--paper-white);
+}
+
+.v5-declaration-dialog .v5-declaration-form > header {
+  padding-right: 3.5rem;
 }

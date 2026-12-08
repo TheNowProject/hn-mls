@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openRepresentationRegistration, signIn } from './demoAuth.js'
 import { CHAPTERS as TUTORIAL_CHAPTERS } from '../src/demos/mls-us/tutorialConfig.js'
 
 const CHAPTER_STEP_COUNTS = {
@@ -523,13 +524,12 @@ test('the existing VMLS root and an agent V5 action still work outside the US ML
   await page.reload()
   await expect(page.getByTestId('landing-page')).toBeVisible()
   await expect(page.getByRole('heading', {
-    name: 'Hạ tầng giao dịch Bất động sản Quốc gia',
+    name: 'Hạ tầng giao dịch Bất động sản Hà Nội',
   })).toBeVisible()
   await expect(tutorialRoot(page)).toHaveCount(0)
 
-  await page.goto('/#/vai-tro/agent/cong-viec')
-  await expect(page.getByTestId('app-shell')).toBeVisible()
-  await expect(page.getByTestId('representation-request-form')).toBeVisible()
+  await signIn(page, 'agent')
+  await openRepresentationRegistration(page)
   await page.getByTestId('request-seller-confirmation').click()
   await expect(page.getByTestId('representation-pending-summary')).toContainText('Đang chờ Người bán xác nhận')
 })

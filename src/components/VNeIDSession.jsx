@@ -104,8 +104,8 @@ export function VNeIDSessionDialog({
         <header className="gov-dialog__header">
           <span className="gov-icon-box" aria-hidden="true"><IdentificationCard /></span>
           <div>
-            <span className="gov-eyebrow">Xác thực danh tính</span>
-            <h2 id={titleId}>{isIdentityStep ? 'Xác nhận thông tin VNeID' : 'Đăng nhập bằng VNeID'}</h2>
+            <span className="gov-eyebrow">Định danh điện tử</span>
+            <h2 id={titleId}>{isIdentityStep ? 'Xác nhận thông tin VNeID' : 'Đăng nhập VNeID'}</h2>
           </div>
           <button
             className="gov-icon-button"
@@ -120,7 +120,7 @@ export function VNeIDSessionDialog({
         {!isIdentityStep ? (
           <div className="gov-dialog__body">
             <p id={descriptionId}>
-              VMLS sẽ nhận các thông tin dưới đây sau khi bạn đồng ý chia sẻ.
+              HNRE sẽ nhận các thông tin dưới đây sau khi bạn đồng ý chia sẻ.
             </p>
             <ul className="gov-consent-list" aria-label="Phạm vi thông tin được chia sẻ">
               {scopes.map((scope) => (
@@ -129,7 +129,7 @@ export function VNeIDSessionDialog({
             </ul>
             <div className="gov-notice">
               <LockKey aria-hidden="true" />
-              <span>Phiên đăng nhập không thay đổi vai trò làm việc hoặc quyền xem hồ sơ.</span>
+              <span>Phiên VNeID tách khỏi tài khoản HNRE; không thay đổi vai trò hoặc quyền xem hồ sơ.</span>
             </div>
           </div>
         ) : (
@@ -217,10 +217,10 @@ export function VNeIDSessionControl({
       <div className={`gov-vneid-session gov-vneid-session--${variant} ${className}`.trim()} data-testid="vneid-session-control">
         <IdentificationCard aria-hidden="true" />
         <span>
-          <small>Đã đăng nhập VNeID</small>
+          <small>VNeID</small>
           <strong>{session.displayName ?? session.reference ?? 'Danh tính đã xác thực'}</strong>
         </span>
-        <button ref={logoutButtonRef} type="button" onClick={logout} aria-label="Đăng xuất khỏi phiên VNeID">
+        <button ref={logoutButtonRef} type="button" onClick={logout} aria-label="Kết thúc phiên VNeID">
           <SignOut aria-hidden="true" /> <span>Đăng xuất</span>
         </button>
       </div>
@@ -237,7 +237,7 @@ export function VNeIDSessionControl({
         onClick={() => setDialogOpen(true)}
       >
         <IdentificationCard aria-hidden="true" />
-        <span>Đăng nhập bằng VNeID</span>
+        <span>VNeID</span>
       </button>
       {typeof document === 'undefined' ? null : createPortal(
         <VNeIDSessionDialog
