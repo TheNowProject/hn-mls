@@ -306,6 +306,16 @@ test('landing công khai: số liệu HouseNow lọc theo khu vực và loại h
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/thong-bao$/)
 })
 
+test('thẻ Môi giới mở đăng nhập rồi vào cổng ứng dụng', async ({ page }) => {
+  await page.getByTestId('persona-agent-cta').click()
+  await expect(page).toHaveURL(/#\/dang-nhap\?tiep=/)
+  await page.getByTestId('login-identifier').fill(DEMO_LOGINS.agent.username)
+  await page.getByTestId('login-password').fill(DEMO_LOGINS.agent.password)
+  await page.getByTestId('login-password').press('Enter')
+  await expect(page).toHaveURL(/#\/$/)
+  await expect(page.getByTestId('app-count')).toHaveText('33 ứng dụng')
+})
+
 test('landing công khai trên mobile thu gọn điều hướng và mở bài kiến thức', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.getByTestId('public-nav')).toBeHidden()
