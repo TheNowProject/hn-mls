@@ -545,7 +545,7 @@ test('HNRE advances exactly one of the six external milestones per command', () 
   assert.equal(state.records.transaction.status, 'Đã hoàn thành sang tên')
   assert.deepEqual(
     state.notifications.map(({ recipientRole }) => recipientRole),
-    ['seller', 'seller', 'seller', 'buyer'],
+    ['seller', 'seller', 'seller', 'seller', 'buyer'],
   )
   assert.deepEqual(state.workItems.map(({ ownerRole, status }) => ({ ownerRole, status })), [
     { ownerRole: 'seller', status: 'resolved' },

@@ -324,7 +324,15 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await page.getByTestId('nav-property-list').click()
   await expect(page.getByTestId('property-row-NPID-HN-10421')).not.toContainText('PTID')
 
+  // Both parties are told the transfer is complete, and the notice opens this property's dossier.
+  await signIn(page, 'seller')
+  await page.goto('/#/vai-tro/seller/thong-bao')
+  await page.getByTestId('role-inbox').getByRole('button', { name: /Giao dịch đã hoàn thành sang tên/ }).click()
+  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/PTID-HN-00101$/)
+
   await signIn(page, 'buyer')
+  await page.goto('/#/vai-tro/buyer/thong-bao')
+  await expect(page.getByTestId('role-inbox')).toContainText('Hồ sơ sang tên đã hoàn thành')
   await page.goto('/#/vai-tro/buyer/bat-dong-san')
   await expect(page.getByTestId('property-row-NPID-HN-10501')).toContainText('Đã hoàn thành sang tên')
   await expect(page.locator('[data-testid^="property-row-"]')).toHaveCount(1)

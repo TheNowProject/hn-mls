@@ -259,6 +259,7 @@ test('Seller and Buyer inboxes never expose another account notification', () =>
     'NOTIF-SELLER-REPRESENTATION-REQUEST',
     'NOTIF-SELLER-LISTING-SHARING',
     'NOTIF-SELLER-TAX-DUE',
+    'NOTIF-SELLER-LAND-COMPLETE',
   ])
   assert.deepEqual(seller.workItems.map(({ id }) => id), [
     'WORK-SELLER-CONFIRM-REPRESENTATION',

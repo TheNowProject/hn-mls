@@ -1645,6 +1645,17 @@ function createJourney(fx) {
         notifications = [
           ...notifications,
           {
+            id: `NOTIF-SELLER-LAND-COMPLETE${fx.idSuffix}`,
+            recipientRole: 'seller',
+            type: 'land_transfer_completed',
+            title: 'Giao dịch đã hoàn thành sang tên',
+            message: 'VPĐKĐĐ đã hoàn thành đăng ký biến động cho Bất động sản. Giao dịch đã kết thúc.',
+            transactionId: TRANSACTION_ID,
+            createdAt: milestone.receivedAt,
+            readAt: null,
+            route: `#/demo/transaction/${TRANSACTION_ID}`,
+          },
+          {
             id: `NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`,
             recipientRole: 'buyer',
             type: 'land_transfer_completed',
@@ -1722,6 +1733,7 @@ function createJourney(fx) {
     const readAt = {
       [`NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}`]: '2026-08-11T08:42:00+07:00',
       [`NOTIF-SELLER-TAX-DUE${fx.idSuffix}`]: '2026-08-22T09:14:00+07:00',
+      [`NOTIF-SELLER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
       [`NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
     }[notification.id]
     if (!readAt) return state
