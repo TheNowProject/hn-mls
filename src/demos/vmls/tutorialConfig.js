@@ -316,7 +316,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-declare-facts',
         selector: '[data-guide-slot="transaction-declaration-details"]',
         title: 'Thông tin giao dịch đã công chứng',
-        body: 'Môi giới khai báo Người mua, giá trị, hợp đồng, văn phòng công chứng và thời điểm công chứng.',
+        body: 'Môi giới khai báo Người mua, giá trị, hợp đồng và văn phòng công chứng chọn theo phường.',
       },
       {
         target: 'vmls-declare-documents',

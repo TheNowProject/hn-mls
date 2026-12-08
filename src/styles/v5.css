@@ -1762,60 +1762,55 @@ button.v5-property-row:focus-visible {
   }
 }
 
-.v5-declaration-cta {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1.1rem 1.25rem;
-  padding: 1.25rem 1.4rem;
-  border-left: 4px solid var(--coral-signal);
-}
-
-.v5-declaration-cta__icon {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
+.v5-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--registry-green) 18%, transparent);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--coral-signal) 14%, transparent);
-  color: var(--coral-signal);
+  background: var(--color-surface);
 }
 
-.v5-declaration-cta__icon svg {
-  width: 1.6rem;
-  height: 1.6rem;
+.v5-action-bar__button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--registry-green);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--registry-green);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.v5-declaration-cta .v5-eyebrow {
-  margin-bottom: 0.25rem;
+.v5-action-bar__button svg {
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
-.v5-declaration-cta h2 {
-  margin: 0 0 0.3rem;
+.v5-action-bar__button--primary {
+  border-color: var(--coral-signal);
+  background: var(--coral-signal);
+  color: #2e1007;
 }
 
-.v5-declaration-cta p {
-  max-width: 44rem;
-  margin: 0;
+.v5-action-bar__button:disabled {
+  border-color: var(--color-surface-muted);
+  background: var(--color-surface-muted);
   color: var(--color-ink-muted);
-  line-height: 1.5;
-}
-
-.v5-declaration-cta > button {
-  white-space: nowrap;
+  cursor: not-allowed;
 }
 
 @media (max-width: 720px) {
-  .v5-declaration-cta {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    padding: 1rem;
-  }
-
-  .v5-declaration-cta > button {
-    grid-column: 1 / -1;
+  .v5-action-bar__button {
+    flex: 1 1 100%;
     justify-content: center;
-    width: 100%;
   }
 }
 

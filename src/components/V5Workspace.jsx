@@ -31,6 +31,7 @@ import {
   TRANSACTION_357_FIXTURE,
 } from '../demo/v5Data.js'
 import { V5_ACTIONS } from '../demo/v5Journey.js'
+import { HANOI_NOTARY_OFFICES, NOTARY_WARDS } from '../demo/notaryOffices.js'
 import '../styles/governance.css'
 import '../styles/v5.css'
 
@@ -550,7 +551,8 @@ function ListingSharingPanel({
   )
 }
 
-function HouseNowPublicationPanel({ listing, sharing, distribution, canPublish, onDispatch }) {
+// `showAction` is false on dossier screens, where the Agent publishes from the action bar.
+function HouseNowPublicationPanel({ listing, sharing, distribution, canPublish, showAction = true, onDispatch }) {
   if (!listing || (!sharing && !distribution)) return null
   return (
     <section className="v5-panel" data-testid="housenow-publication-panel" data-guide-slot="listing-publication">
@@ -564,7 +566,7 @@ function HouseNowPublicationPanel({ listing, sharing, distribution, canPublish, 
         <div><dt>Xác nhận của Người bán</dt><dd>{sharing?.status ?? 'Chưa có'}</dd></div>
         <div><dt>HouseNow acknowledgement</dt><dd>{distribution ? formatTimestamp(distribution.acknowledgedAt) : 'Chưa có'}</dd></div>
       </dl>
-      {canPublish ? <button
+      {canPublish && showAction ? <button
         className="v5-primary-button"
         type="button"
         data-testid="publish-to-housenow"
@@ -584,8 +586,11 @@ function DeclarationForm({ listing, onDispatch, presentationMode = false, presen
   const [transactionValue, setTransactionValue] = useState(String(defaults.transactionValue))
   const [contractNumber, setContractNumber] = useState(defaults.contractNumber)
   const [contractDate, setContractDate] = useState(defaults.contractDate)
+  const [notaryWard, setNotaryWard] = useState(
+    HANOI_NOTARY_OFFICES.find(({ name }) => name === defaults.notaryOffice)?.ward ?? '',
+  )
   const [notaryOffice, setNotaryOffice] = useState(defaults.notaryOffice)
-  const [notarizedAt, setNotarizedAt] = useState(defaults.notarizedAt.slice(0, 16))
+  const wardOffices = HANOI_NOTARY_OFFICES.filter(({ ward }) => ward === notaryWard)
   const [transferContract, setTransferContract] = useState(null)
   const [depositContract, setDepositContract] = useState(null)
   const [error, setError] = useState('')
@@ -631,7 +636,6 @@ function DeclarationForm({ listing, onDispatch, presentationMode = false, presen
         contractNumber,
         contractDate,
         notaryOffice,
-        notarizedAt: `${notarizedAt}:00+07:00`,
         documents,
       },
     })
@@ -651,8 +655,14 @@ function DeclarationForm({ listing, onDispatch, presentationMode = false, presen
         <label><span>Giá trị giao dịch (VND)</span><input type="number" min="1" step="1" value={transactionValue} onChange={(event) => setTransactionValue(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
         <label><span>Số hợp đồng</span><input value={contractNumber} onChange={(event) => setContractNumber(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
         <label><span>Ngày hợp đồng</span><input type="date" value={contractDate} onChange={(event) => setContractDate(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
-        <label><span>Văn phòng công chứng</span><input value={notaryOffice} onChange={(event) => setNotaryOffice(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
-        <label><span>Thời điểm công chứng</span><input type="datetime-local" value={notarizedAt} onChange={(event) => setNotarizedAt(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
+        <label><span>Phường của VPCC</span><select value={notaryWard} onChange={(event) => { setNotaryWard(event.target.value); setNotaryOffice('') }} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required>
+          <option value="" disabled>Chọn phường</option>
+          {NOTARY_WARDS.map((ward) => <option key={ward} value={ward}>Phường {ward}</option>)}
+        </select></label>
+        <label><span>Văn phòng công chứng</span><select value={notaryOffice} onChange={(event) => setNotaryOffice(event.target.value)} disabled={presentationMode || !notaryWard} data-guide-locked={presentationMode ? 'true' : undefined} required>
+          <option value="" disabled>{notaryWard ? 'Chọn VPCC trong phường' : 'Chọn phường trước'}</option>
+          {wardOffices.map((office) => <option key={office.name} value={office.name}>{office.name} · {office.address}</option>)}
+        </select></label>
       </div>
       {presentationDocument ? (
         <div className="v5-upload-grid v5-upload-grid--preset" data-guide-slot="transaction-declaration-documents" aria-label="Tài liệu khai báo đã đính kèm">
@@ -682,6 +692,35 @@ function DeclarationForm({ listing, onDispatch, presentationMode = false, presen
         Submit và chuyển hồ sơ sang Thuế <ArrowRight weight="bold" aria-hidden="true" />
       </button>
     </form>
+  )
+}
+
+// The Agent's dossier actions, in journey order. Each stays visible and is enabled only once its
+// gate opens: Báo cáo NCTT after the Seller confirms representation, Tạo tin đăng once the Seller
+// has confirmed what the listing may share, Khai báo giao dịch once the listing is published.
+function AgentActionBar({ roleId, declared, canCreateCma, canPublish, canDeclare, onPublish, onDeclare }) {
+  return (
+    <nav className="v5-action-bar" aria-label="Thao tác hồ sơ" data-testid="dossier-action-bar">
+      {canCreateCma
+        ? <a className="v5-action-bar__button" href={`#/vai-tro/${roleId}/cma/moi`} data-testid="dossier-open-cma"><ChartBar aria-hidden="true" />Tạo báo cáo NCTT</a>
+        : <button type="button" className="v5-action-bar__button" disabled title="Mở sau khi Người bán xác nhận quyền đại diện" data-testid="dossier-open-cma"><ChartBar aria-hidden="true" />Tạo báo cáo NCTT</button>}
+      <button
+        type="button"
+        className="v5-action-bar__button"
+        disabled={!canPublish}
+        title={canPublish ? undefined : 'Mở sau khi Người bán cấp quyền và xác nhận thông tin chia sẻ'}
+        onClick={onPublish}
+        data-testid="publish-to-housenow"
+      ><Storefront aria-hidden="true" />Tạo tin đăng</button>
+      <button
+        type="button"
+        className="v5-action-bar__button v5-action-bar__button--primary"
+        disabled={!canDeclare}
+        title={canDeclare ? undefined : declared ? 'Giao dịch đã được khai báo' : 'Mở sau khi tạo tin đăng'}
+        onClick={onDeclare}
+        data-testid="open-declaration"
+      ><Stamp aria-hidden="true" />Khai báo giao dịch</button>
+    </nav>
   )
 }
 
@@ -1221,6 +1260,22 @@ export function V5Workspace({
               <div data-guide-slot="workspace-current-status"><span>Trạng thái hiện tại</span><StatusBadge>{currentStatus}</StatusBadge></div>
             </header>
 
+            {section && role.id === 'agent' && hasDossier ? (
+              <AgentActionBar
+                roleId={role.id}
+                declared={Boolean(projection.declaration)}
+                canCreateCma={projection.representation?.status === 'Đã xác nhận'}
+                canPublish={canPublishToHouseNow}
+                canDeclare={canSubmitDeclaration}
+                onPublish={() => onDispatch({
+                  type: V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW,
+                  actor: 'agent',
+                  payload: { listingId: projection.listing.id },
+                })}
+                onDeclare={() => setDeclarationOpen(true)}
+              />
+            ) : null}
+
             <section id="dossier" className="v5-dossier-card" data-guide-slot="dossier-summary" tabIndex="-1">
               {hasDossier ? <>
                 <header><div><span>{projection.transaction?.id ? 'Hồ sơ giao dịch' : 'Hồ sơ Bất động sản'}</span><h2>{projection.property.label}</h2><p>{formatLocation(projection.property.location)}</p></div><span className="v5-mono">{projection.caseId}</span></header>
@@ -1238,14 +1293,6 @@ export function V5Workspace({
                 </div>
               </> : <header><div><span>Hồ sơ được chia sẻ</span><h2>Chưa có hồ sơ</h2><p>Tài khoản này chưa được gắn với giao dịch nào.</p></div></header>}
             </section>
-
-            {role.id === 'agent' && hasDossier && projection.representation?.status === 'Đã xác nhận' ? (
-              <section className="v5-panel v5-cma-cta" data-testid="dossier-cma-cta">
-                <ChartBar aria-hidden="true" />
-                <div><strong>Báo cáo nghiên cứu thị trường</strong><p>Người bán đã xác nhận quyền đại diện. Lập Báo cáo NCTT từ các tin đăng tương đồng để thảo luận giá chào bán.</p></div>
-                <a className="v5-primary-button" href={`#/vai-tro/${role.id}/cma/moi`} data-testid="dossier-open-cma">Tạo Báo cáo NCTT</a>
-              </section>
-            ) : null}
 
             {hasDossier ? (
               <div className="v5-workspace-tabs" role="tablist" aria-label="Nội dung hồ sơ Bất động sản">
@@ -1317,17 +1364,11 @@ export function V5Workspace({
                 sharing={projection.listingSharing}
                 distribution={projection.houseNowDistribution}
                 canPublish={canPublishToHouseNow}
+                showAction={!section}
                 onDispatch={onDispatch}
               />
               <HouseNowSnapshotPanel snapshot={projection.houseNowSnapshot} />
               {canSubmitDeclaration && !section ? <DeclarationForm listing={projection.listing} onDispatch={onDispatch} presentationMode={presentationMode} presentationDocument={presentationDocument} /> : null}
-              {canSubmitDeclaration && section ? (
-                <section className="v5-panel v5-declaration-cta" data-testid="declaration-cta">
-                  <span className="v5-declaration-cta__icon" aria-hidden="true"><Stamp weight="duotone" /></span>
-                  <div className="v5-declaration-cta__body"><span className="v5-eyebrow">Việc cần xử lý</span><h2>Khai báo giao dịch đã công chứng</h2><p>Tin bán đã phát hành. Khi Người mua và Người bán đã công chứng hợp đồng, khai báo giao dịch để chuyển hồ sơ sang Thuế.</p></div>
-                  <button type="button" className="v5-primary-button" onClick={() => setDeclarationOpen(true)} data-testid="open-declaration">Khai báo giao dịch <ArrowRight weight="bold" aria-hidden="true" /></button>
-                </section>
-              ) : null}
               {canSubmitDeclaration && section && declarationOpen ? (
                 <DeclarationDialog onClose={() => setDeclarationOpen(false)}>
                   <DeclarationForm listing={projection.listing} onDispatch={onDispatch} defaults={declarationDefaults} />

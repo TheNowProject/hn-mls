@@ -40,6 +40,10 @@ async function completeRepresentation(page) {
   await requestRepresentation(page)
   await expect(page.getByTestId('object-plid')).toContainText('Chưa cấp')
   await expect(page.getByTestId('transaction-declaration-form')).toHaveCount(0)
+  const actionBar = page.getByTestId('dossier-action-bar')
+  await expect(actionBar.getByTestId('dossier-open-cma')).toBeDisabled()
+  await expect(actionBar.getByTestId('publish-to-housenow')).toBeDisabled()
+  await expect(actionBar.getByTestId('open-declaration')).toBeDisabled()
 
   await switchRole(page, 'seller')
   await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/1 chưa đọc/)
@@ -61,10 +65,13 @@ async function completeRepresentation(page) {
   await page.getByTestId('confirm-listing-sharing').click()
 
   await switchRole(page, 'agent')
-  await page.getByTestId('publish-to-housenow').click()
+  await expect(actionBar.getByTestId('dossier-open-cma')).toHaveAttribute('href', '#/vai-tro/agent/cma/moi')
+  await expect(actionBar.getByTestId('open-declaration')).toBeDisabled()
+  await actionBar.getByTestId('publish-to-housenow').click()
   await expect(page.getByTestId('housenow-publication-panel')).toContainText('Đã phát hành')
   await expect(page.getByTestId('transaction-declaration-form')).toHaveCount(0)
-  await expect(page.getByTestId('open-declaration')).toBeVisible()
+  await expect(actionBar.getByTestId('publish-to-housenow')).toBeDisabled()
+  await expect(actionBar.getByTestId('open-declaration')).toBeEnabled()
 }
 
 test.beforeEach(async ({ page }) => {
@@ -87,7 +94,7 @@ test('landing công khai chỉ hiện Listing đã tồn tại và đăng nhập
   await expect(page.getByRole('heading', { name: 'Nhà phố Phú Thượng · Tây Hồ' })).toHaveCount(0)
   for (const restrictedValue of [
     'PTID-HN-00062',
-    'PARTY-BUYER-HN-0518',
+    '001189005180',
     'HDCN-2026-0819-PT',
     '357-GD-2026-000812',
   ]) {
@@ -200,6 +207,14 @@ test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời
   await expect(page.getByTestId('house-now-snapshot')).toContainText('HN-LST-78421')
   await expect(page.getByTestId('house-now-snapshot')).toContainText('2026.08.19-03')
   await openDeclaration(page)
+  await expect(page.getByLabel('Mã định danh Người mua')).toHaveValue('001189005180')
+  await expect(page.getByLabel('Thời điểm công chứng')).toHaveCount(0)
+  await expect(page.getByLabel('Phường của VPCC')).toHaveValue('Tây Hồ')
+  await expect(page.getByLabel('Văn phòng công chứng')).toHaveValue('Văn phòng công chứng Thủ Đô')
+  await page.getByLabel('Phường của VPCC').selectOption('Nghĩa Đô')
+  await expect(page.getByLabel('Văn phòng công chứng')).toHaveValue('')
+  await expect(page.getByLabel('Văn phòng công chứng').locator('option:not([disabled])')).toHaveCount(5)
+  await page.getByLabel('Văn phòng công chứng').selectOption('Văn phòng công chứng Hà Thành')
   await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({
     name: 'hop-dong.txt',
     mimeType: 'text/plain',
@@ -218,6 +233,8 @@ test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời
 
   await expect(page.getByTestId('object-ptid')).toContainText('PTID-HN-00062')
   await expect(page.getByTestId('declaration-summary')).toContainText('HDCN-2026-0819-PT')
+  await expect(page.getByTestId('declaration-summary')).toContainText('Văn phòng công chứng Hà Thành')
+  await expect(page.getByTestId('open-declaration')).toBeDisabled()
   await expect(page.getByTestId('processing-panel')).toContainText('Đã chuyển hồ sơ')
   await expect(page.getByTestId('transaction-declaration-form')).toHaveCount(0)
 
@@ -239,7 +256,7 @@ test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời
   await expect(page.getByTestId('declaration-summary')).toBeVisible()
   await expect(page.getByTestId('transaction-declaration-form')).toHaveCount(0)
   await expect(page.getByTestId('ops-controls')).toHaveCount(0)
-  await expect(page.getByText('PARTY-BUYER-HN-0518', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('001189005180', { exact: true })).toHaveCount(0)
   await expect(page.getByText('hop-dong-chuyen-nhuong-cong-chung.pdf', { exact: true })).toHaveCount(0)
   await expect(page.getByText('THUE-HN-2026-04821', { exact: true })).toHaveCount(0)
 })

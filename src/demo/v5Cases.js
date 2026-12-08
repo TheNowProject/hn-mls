@@ -20,6 +20,7 @@ import {
   V5_EXTERNAL_MILESTONES,
   V5_PRIMARY_CASE_ID,
 } from './v5Data.js'
+import { HANOI_NOTARY_OFFICES } from './notaryOffices.js'
 
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -133,7 +134,8 @@ function buildCase(property, index) {
   const externalListingId = `HN-LST-79${String(index + 501).padStart(3, '0')}`
   const transactionValue = price - 200_000_000
   const contractNumber = `HDCN-2026-0819-${code}`
-  const notaryOffice = `Văn phòng công chứng ${property.location.district}`
+  // A real office in the property's former district (every registrable district has one).
+  const notaryOffice = HANOI_NOTARY_OFFICES.find(({ formerDistrict }) => formerDistrict === property.location.district).name
   const representation = {
     ...PRIMARY_REPRESENTATION,
     id: `REP-HN-${code}`,

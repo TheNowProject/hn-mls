@@ -253,7 +253,6 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
     {
       ...PRIMARY_DECLARATION_PAYLOAD,
       contractDate: '2026-08-20',
-      notarizedAt: '2026-08-20T15:30:00+07:00',
     },
   )
   assert.notStrictEqual(laterDeclaration, laterPublished)
@@ -287,17 +286,12 @@ test('the Agent declaration atomically creates PTID, audit and the Tax handoff',
   }), initial)
   assert.strictEqual(reduce(initial, submit, 'agent', {
     ...PRIMARY_DECLARATION_PAYLOAD,
-    notarizedAt: '2026-02-31T15:30:00+07:00',
-  }), initial)
-  assert.strictEqual(reduce(initial, submit, 'agent', {
-    ...PRIMARY_DECLARATION_PAYLOAD,
-    contractDate: '2026-08-20',
     notarizedAt: '2026-08-19T15:30:00+07:00',
   }), initial)
+  // Signed (and notarised) after the declaration is submitted.
   assert.strictEqual(reduce(initial, submit, 'agent', {
     ...PRIMARY_DECLARATION_PAYLOAD,
-    contractDate: '2026-09-01',
-    notarizedAt: '2026-09-01T15:30:00+07:00',
+    contractDate: '2026-08-22',
   }), initial)
   assert.strictEqual(reduce(initial, submit, 'agent', {
     ...PRIMARY_DECLARATION_PAYLOAD,

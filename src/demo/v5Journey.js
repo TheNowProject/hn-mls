@@ -340,16 +340,13 @@ function createJourney(fx) {
       'contractNumber',
       'contractDate',
       'notaryOffice',
-      'notarizedAt',
       'documents',
     ])) return false
     if (payload.listingId !== fx.listing.id) return false
     if (!isNonEmptyString(payload.buyerRef) || !isNonEmptyString(payload.contractNumber)) return false
     if (!Number.isSafeInteger(payload.transactionValue) || payload.transactionValue <= 0) return false
-    if (!isDate(payload.contractDate) || !isTimestamp(payload.notarizedAt)) return false
-    const notarizedDate = payload.notarizedAt.slice(0, 10)
-    if (payload.contractDate > notarizedDate
-      || Date.parse(payload.notarizedAt) > Date.parse(SUBMITTED_AT)) return false
+    // The transfer contract is signed at the VPCC, so its date is the notarisation date.
+    if (!isDate(payload.contractDate) || payload.contractDate > SUBMITTED_AT.slice(0, 10)) return false
     if (!isNonEmptyString(payload.notaryOffice)) return false
     if (!isPlainObject(payload.documents)) return false
     const documentKeys = Object.keys(payload.documents)
@@ -406,7 +403,6 @@ function createJourney(fx) {
   function representationSupportsDeclaration(representation, payload) {
     return representationCoversDate(representation, SUBMITTED_AT.slice(0, 10))
       && representationCoversDate(representation, payload.contractDate)
-      && representationCoversDate(representation, payload.notarizedAt.slice(0, 10))
   }
 
   function demoBuyerOwnsTransaction(state) {
@@ -837,7 +833,6 @@ function createJourney(fx) {
       contractNumber: declaration.contractNumber,
       contractDate: declaration.contractDate,
       notaryOffice: declaration.notaryOffice,
-      notarizedAt: declaration.notarizedAt,
       sellerMasked: declaration.sellerMasked,
       buyerMasked: declaration.buyerMasked,
       submittedAt: declaration.submittedAt,
@@ -1361,7 +1356,6 @@ function createJourney(fx) {
       contractNumber: payload.contractNumber,
       contractDate: payload.contractDate,
       notaryOffice: payload.notaryOffice,
-      notarizedAt: payload.notarizedAt,
       documents: payload.documents,
       submittedBy: 'agent',
       submittedAt: SUBMITTED_AT,

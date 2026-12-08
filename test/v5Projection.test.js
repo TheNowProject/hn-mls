@@ -121,7 +121,7 @@ test('the Public projection withholds the unborn primary PLID and pending Repres
   const exposed = JSON.stringify(projected)
   for (const restricted of [
     'PTID-HN-00062',
-    'PARTY-BUYER-HN-0518',
+    '001189005180',
     'PARTY-SELLER-HN-0312',
     'HDCN-2026-0819-PT',
     'transactionSource357',
@@ -183,7 +183,7 @@ test('five account projections independently allowlist operational data', () => 
   const agent = projectV5StateForRole(state, 'agent')
   assert.equal(agent.representation.status, 'Đã xác nhận')
   assert.equal(agent.representation.parties.seller.reference, 'PARTY-SELLER-HN-0312')
-  assert.equal(agent.declaration.buyerRef, 'PARTY-BUYER-HN-0518')
+  assert.equal(agent.declaration.buyerRef, '001189005180')
   assert.equal(agent.declaration.documents.transferContract.mimeType, 'application/pdf')
   assert.equal(agent.houseNowSnapshot.externalListingId, 'HN-LST-78421')
   assert.equal('transactionSource357' in agent, false)

@@ -140,14 +140,6 @@ select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2p
 .cma-toast svg { width: 1.25rem; height: 1.25rem; color: var(--mint-trace); flex: 0 0 auto; }
 .cma-toast.is-error svg { color: var(--coral-signal); }
 
-.v5-cma-cta { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border-left: 4px solid var(--registry-green); }
-.v5-cma-cta > svg { flex: none; width: 1.8rem; height: 1.8rem; color: var(--registry-green); }
-.v5-cma-cta > div { flex: 1; min-width: 0; }
-.v5-cma-cta strong { font-family: var(--font-display); font-size: 1.05rem; }
-.v5-cma-cta p { margin: 0.2rem 0 0; color: var(--color-ink-muted); font-size: 0.86rem; }
-.v5-cma-cta > a { flex: none; text-decoration: none; }
-@media (max-width: 640px) { .v5-cma-cta { flex-wrap: wrap; } .v5-cma-cta > a { width: 100%; text-align: center; } }
-
 /* ---------- criteria: represented listing picker ---------- */
 
 .cma-picker { padding: 1.2rem 1.3rem; }

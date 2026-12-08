@@ -1,7 +1,7 @@
 // @ts-check
 
-export const V5_SCHEMA_VERSION = 7
-export const V5_SCHEMA = 'vmls-phu-thuong-listing-publication-transaction-v7'
+export const V5_SCHEMA_VERSION = 8
+export const V5_SCHEMA = 'vmls-phu-thuong-listing-publication-transaction-v8'
 export const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v8'
 // Selling-right requests for REGISTRABLE_PROPERTIES; kept beside the journey state, cleared with it.
 export const EXTRA_REGISTRATIONS_STORAGE_KEY = 'hnre:extra-registrations:2026-12:v1'
@@ -360,12 +360,12 @@ export const HOUSE_NOW_SNAPSHOT = deepFreeze({
 
 export const PRIMARY_DECLARATION_PAYLOAD = deepFreeze({
   listingId: PRIMARY_LISTING_ID,
-  buyerRef: 'PARTY-BUYER-HN-0518',
+  // Người mua's CCCD number: province 001 (Hà Nội), 1 = female born 1900s, year 89, serial.
+  buyerRef: '001189005180',
   transactionValue: 18_400_000_000,
   contractNumber: 'HDCN-2026-0819-PT',
   contractDate: '2026-08-19',
-  notaryOffice: 'Văn phòng công chứng Tây Hồ',
-  notarizedAt: '2026-08-19T15:30:00+07:00',
+  notaryOffice: 'Văn phòng công chứng Thủ Đô',
   documents: {
     transferContract: {
       fileName: 'hop-dong-chuyen-nhuong-cong-chung.pdf',
@@ -382,7 +382,7 @@ export const TRANSACTION_357_FIXTURE = deepFreeze({
   transactionValue: 18_400_000_000,
   buyerMasked: 'Nguyễn H••• M•••',
   sellerMasked: 'Trần V••• A•••',
-  notaryOffice: 'Văn phòng công chứng Tây Hồ',
+  notaryOffice: 'Văn phòng công chứng Thủ Đô',
   sourceUpdatedAt: '2026-08-21T09:05:00+07:00',
 })
 
