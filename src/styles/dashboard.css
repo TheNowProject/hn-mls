@@ -979,10 +979,6 @@
   background: var(--paper-white);
 }
 
-.dash-deal.is-illustrative {
-  border-style: dashed;
-}
-
 .dash-deal__property {
   display: grid;
   align-content: start;

@@ -27,7 +27,7 @@ import {
 import {
   DashboardOverview,
   TrackedDeal,
-  SampleDeal,
+  NoDeal,
   EmptyState,
   ListingCard,
   StatusPill,
@@ -401,7 +401,6 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
   // ---------- overview ----------
 
   const tasks = [
-    ...(!needs ? [{ id: 'needs', title: 'Thiết lập nhu cầu tìm mua', detail: 'Chọn khu vực, loại hình và ngân sách để nhận gợi ý Tin bán phù hợp.', cta: 'Thiết lập', tone: 'info', open: () => go('nhu-cau') }] : []),
     ...transactions.flatMap(({ projection }) => openWorkItems(projection).map((item) => ({
       id: item.id,
       title: item.title,
@@ -442,7 +441,7 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
       account={account}
       context={`Ngữ cảnh: Tìm mua · ${account.memberCode}`}
       tasks={tasks}
-      emptyTasks="Bạn không có yêu cầu hay việc giao dịch nào cần xử lý."
+      emptyTasks="Không có yêu cầu xác nhận hay việc giao dịch nào chờ bạn."
       metrics={{
         properties: { value: data.saved.length, hint: 'Tin bán bạn đã lưu để theo dõi', onOpen: () => go('da-luu') },
         selling: { value: savedListings.length, hint: 'Tin đã lưu còn đang chào bán', onOpen: () => go('da-luu') },
@@ -465,7 +464,7 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
         meta: `${transactions.length} giao dịch`,
         content: transactions.length
           ? transactions.map(({ caseId, projection }) => <TrackedDeal key={caseId} caseId={caseId} roleId="buyer" projection={projection} onNavigate={onNavigate} />)
-          : <SampleDeal viewer="buyer" />,
+          : <NoDeal viewer="buyer" />,
       }}
       articles={articles}
       onOpenArticle={(article) => go(`huong-dan/${article.id}`)}

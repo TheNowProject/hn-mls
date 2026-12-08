@@ -24,7 +24,7 @@ import {
   TrackedDeal,
   EmptyState,
   Panel,
-  SampleDeal,
+  NoDeal,
   StatusPill,
   Steps,
   TaskList,
@@ -356,7 +356,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
         meta: `${transactions.length} giao dịch`,
         content: transactions.length
           ? transactions.map(({ caseId, projection }) => <TrackedDeal key={caseId} caseId={caseId} roleId="seller" projection={projection} onNavigate={onNavigate} />)
-          : <SampleDeal viewer="seller" />,
+          : <NoDeal viewer="seller" />,
       }}
       articles={articles}
       onOpenArticle={(article) => (article.href ? onNavigate(article.href) : go(`huong-dan/${article.id}`))}

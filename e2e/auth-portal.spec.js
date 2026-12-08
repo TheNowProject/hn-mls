@@ -135,11 +135,13 @@ test('Tổng quan của tôi: chặn vai trò khác, giữ đích đến sau đ�
   await expect(page.getByTestId('dash-metrics')).toHaveText(/Bất động sản của tôi.*Bất động sản đang bán.*Yêu cầu chờ xác nhận.*Giao dịch đã hoàn thành/s)
   await expect(page.getByTestId('dash-metric-properties')).toContainText('0')
   await expect(page.getByTestId('dash-my-listings-empty')).toBeVisible()
-  // Without a transaction the tracked deal is a labelled example and the metric stays 0.
+  // Without needs or a transaction, both sections show an empty state and no sample card.
   await expect(page.getByTestId('dash-metric-completed')).toContainText('0')
-  await expect(page.getByTestId('dash-transaction-sample')).toContainText('Ví dụ minh họa')
-  await expect(page.getByTestId('dash-transaction-sample-platform')).toContainText('HouseNow')
-  await page.getByTestId('dash-task-needs').getByRole('button').click()
+  await expect(page.getByTestId('dash-tasks')).toContainText('Không có yêu cầu xác nhận hay việc giao dịch nào chờ bạn.')
+  await expect(page.getByTestId('dash-transactions-empty')).toBeVisible()
+  await expect(page.getByTestId('personal-dashboard')).not.toContainText('Ví dụ minh họa')
+  await page.getByTestId('dash-app-tra-cuu').click()
+  await page.getByTestId('dash-edit-needs').click()
   await page.getByTestId('dash-need-district-khu-vuc-long-bien').click()
   await page.getByTestId('dash-need-district-khu-vuc-ha-dong').click()
   await page.getByTestId('dash-need-type-nha-rieng').click()

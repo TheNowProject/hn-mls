@@ -184,15 +184,14 @@ export function GuideCards({ articles, onOpen }) {
  * A tracked deal: the property card, the broker and the channel where the Tin bán is offered,
  * then progress and the next step.
  */
-export function DealCard({ property, broker, platform, status, statusTone = 'warning', steps = null, next = null, action = null, note = null, illustrative = false, testId }) {
+export function DealCard({ property, broker, platform, status, statusTone = 'warning', steps = null, next = null, action = null, note = null, testId }) {
   const TypeIcon = property.type === 'Căn hộ chung cư' ? Buildings : HouseLine
   return (
-    <article className={`dash-deal${illustrative ? ' is-illustrative' : ''}`} data-testid={testId}>
+    <article className="dash-deal" data-testid={testId}>
       <div className="dash-deal__property">
         <div className="dash-listing__media" aria-label="Chưa có ảnh từ nguồn">
           <TypeIcon weight="duotone" aria-hidden="true" />
           <small>Chưa có ảnh từ nguồn</small>
-          {illustrative ? <span className="dash-listing__new">Ví dụ minh họa</span> : null}
         </div>
         <div className="dash-listing__body">
           <span className="dash-eyebrow">{[property.type, property.listingStatus].filter(Boolean).join(' · ')}</span>
@@ -362,21 +361,11 @@ export function DashboardOverview({ eyebrow, account, context, tasks, emptyTasks
   )
 }
 
-/** Shown while the account has no transaction: one clearly labelled example of what a tracked deal holds. */
-export function SampleDeal({ viewer }) {
-  const sample = V5_CASES[0]
-  const listing = sample.publicListing
-  const rep = sample.representation.parties.representative
+/** Shown while the account has no transaction. */
+export function NoDeal({ viewer }) {
   return (
-    <DealCard
-      illustrative
-      testId="dash-transaction-sample"
-      property={{ label: listing.title, type: listing.propertyType, listingStatus: listing.status, location: listing.location, askingPrice: listing.askingPrice.value, area: listing.area, ids: [listing.propertyId, listing.id] }}
-      broker={{ name: rep.maskedName }}
-      platform={{ name: listing.provenance.source, detail: listing.provenance.sourceKey }}
-      status="Ví dụ minh họa"
-      statusTone="neutral"
-      note={`Đây là ví dụ, không phải giao dịch của bạn. Giao dịch thật hiển thị tại đây khi Môi giới khai báo hợp đồng đã công chứng ${viewer === 'buyer' ? 'có bạn là bên mua' : 'cho Bất động sản của bạn'}.`}
-    />
+    <EmptyState icon={FolderOpen} title="Chưa có giao dịch" testId="dash-transactions-empty">
+      {`Giao dịch hiển thị tại đây khi Môi giới khai báo hợp đồng đã công chứng ${viewer === 'buyer' ? 'có bạn là bên mua' : 'cho Bất động sản của bạn'}.`}
+    </EmptyState>
   )
 }
