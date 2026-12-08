@@ -30,16 +30,16 @@ export const PUBLIC_ARTICLES = Object.freeze([
   {
     id: 'thi-truong-tren-hnre-dem-gi',
     category: 'thi-truong',
-    title: 'Số liệu “Thị trường trên HNRE” được tính từ đâu',
-    summary: 'Mỗi con số trên trang chủ đếm Tin bán công khai đang chào bán; hồ sơ chưa chào bán không được tính là nguồn cung.',
+    title: 'Số liệu “Thị trường Hà Nội” được tính từ đâu',
+    summary: 'Trang chủ đếm tin đăng bán đang hiển thị trên HouseNow theo loại hình, Quận/Huyện và khoảng giá chào, tại một thời điểm.',
     body: [
-      'Khối Thị trường trên trang chủ chỉ đếm Tin bán đã có PLID, đang ở trạng thái Đang bán và được phép hiển thị công khai. Đây cũng là các Tin bán bạn thấy ở trang Tra cứu bất động sản.',
-      'Bất động sản có thể đăng ký quyền bán chưa có giá chào và chưa có PLID. Đó là nguồn hàng để Môi giới tìm kiếm, không phải nhà đang bán, nên không được cộng vào số Tin bán hay biểu đồ giá.',
-      'Biểu đồ khoảng giá dùng giá chào bán do nguồn Tin bán cung cấp. Giá chào là mức người bán đưa ra, không phải giá giao dịch thành công.',
-      'HNRE chưa có chuỗi dữ liệu theo thời gian đủ dài, nên trang chủ không vẽ xu hướng tăng giảm hay lịch sử giá. Số liệu hiện tại là ảnh chụp dữ liệu demo tại thời điểm cập nhật ghi trên trang.',
+      'Khối Thị trường Hà Nội trên trang chủ dùng số kết quả mà trang tìm kiếm công khai của HouseNow hiển thị cho từng bộ lọc: loại hình, Quận/Huyện và khoảng giá chào. Ngày lấy số liệu ghi ngay dưới biểu đồ.',
+      'Con số là số tin đăng bán, không phải số Bất động sản hay số giao dịch. Một căn nhà có thể được rao ở nhiều tin, và tin rao không chứng minh giao dịch đã xảy ra.',
+      'Biểu đồ khoảng giá dùng giá chào trên tin đăng. Giá chào là mức người bán đưa ra, không phải giá giao dịch thành công. Một số tin chưa gắn Quận/Huyện nên chỉ được tính vào tổng.',
+      'Số liệu này khác với Tin bán trên HNRE: Tin bán trên HNRE có PLID, nguồn và phiên bản, và chỉ gồm các tin đang ở trạng thái Đang bán. Trang chủ chưa vẽ xu hướng tăng giảm vì chưa có chuỗi số liệu theo thời gian.',
     ],
     links: [
-      { label: 'Xem khối Thị trường trên HNRE', href: '#/?muc=thi-truong' },
+      { label: 'Xem khối Thị trường Hà Nội', href: '#/?muc=thi-truong' },
       { label: 'Xem tất cả Tin bán', href: '#/tin-ban?trang-thai=dang-ban' },
     ],
   },
@@ -61,10 +61,10 @@ export const PUBLIC_ARTICLES = Object.freeze([
     id: 'tra-cuu-theo-phuong-xa',
     category: 'khu-vuc',
     title: 'Tra cứu Tin bán theo Quận/Huyện và Phường/Xã',
-    summary: 'Lọc Tin bán theo khu vực trên trang Tra cứu, hoặc bấm vào một cột trong biểu đồ để mở đúng danh sách.',
+    summary: 'Lọc Tin bán theo khu vực trên trang Tra cứu, và xem nguồn cung từng Quận/Huyện trên biểu đồ trang chủ.',
     body: [
       'Trang Tra cứu bất động sản có ô tìm kiếm theo NPID, PLID, tên hoặc địa điểm, cùng bộ lọc Phường/Xã. Tìm kiếm không phân biệt dấu, nên “Long Bien” và “Long Biên” cho cùng kết quả.',
-      'Trên trang chủ, biểu đồ “Tin bán theo khu vực” nhóm theo Quận/Huyện. Khi chọn một Quận/Huyện, biểu đồ chuyển sang nhóm theo Phường/Xã. Bấm vào một cột để mở danh sách Tin bán tương ứng.',
+      'Trên trang chủ, biểu đồ “Số tin đăng theo Quận/Huyện” cho biết mỗi khu vực đang có bao nhiêu tin đăng bán trên HouseNow. Khi chọn một Quận/Huyện, biểu đồ chuyển sang chia theo loại hình. Bấm vào một cột để mở đúng danh sách trên HouseNow.',
     ],
     links: [
       { label: 'Mở trang Tra cứu bất động sản', href: '#/tin-ban' },

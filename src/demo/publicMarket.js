@@ -1,8 +1,16 @@
 // @ts-check
 
-// Market figures for the public landing page, computed from the same public Tin bán the lookup
-// page shows. Only active, published Tin bán count as supply: registrable properties without a
-// PLID or asking price never reach this module, and any other status is excluded here.
+// Public market helpers. Filters for the lookup page work on HNRE's own public Tin bán: only
+// active, published Tin bán count as supply. The landing page's Hà Nội market figures come from
+// the HouseNow snapshot in housenowMarketData.js instead.
+
+import {
+  HOUSENOW_DISTRICTS,
+  HOUSENOW_PRICE_BANDS,
+  HOUSENOW_ROWS,
+  HOUSENOW_SITE,
+  HOUSENOW_TYPES,
+} from './housenowMarketData.js'
 
 export const ACTIVE_LISTING_STATUS = 'Đang bán'
 
@@ -51,50 +59,61 @@ export function matchesMarketFilter(item, { district = 'all', propertyType = 'al
   return true
 }
 
-function distinctSorted(values) {
-  return [...new Set(values.filter(Boolean))].sort((left, right) => left.localeCompare(right, 'vi'))
+const BILLION = 1_000_000_000
+
+/** HouseNow search page for one type, optionally narrowed to a district and a price band. */
+export function housenowSearchUrl(typeSlug, districtSlug = null, band = null) {
+  const path = `${HOUSENOW_SITE}/${typeSlug}/ha-noi${districtSlug ? `/${districtSlug}` : ''}`
+  if (!band) return path
+  const query = new URLSearchParams({ minPrice: String(band.min * BILLION) })
+  if (band.max != null) query.set('maxPrice', String(band.max * BILLION - 1))
+  return `${path}?${query}`
 }
 
+const byCountThenLabel = (left, right) => right.count - left.count || left.label.localeCompare(right.label, 'vi')
+
 /**
- * @param {MarketListing[]} listings Public Tin bán, as shown on the lookup page.
- * @param {MarketFilter} filter Area (district) and property type; price band is not applied here.
+ * Hà Nội market figures from the HouseNow snapshot. Across all districts the area chart groups by
+ * Quận/Huyện; inside one district it groups by loại hình.
+ * @param {{ district?: string, type?: string }} filter District and type slugs, or 'all'.
  */
-export function summarizeMarket(listings, { district = 'all', propertyType = 'all' } = {}) {
-  const eligible = listings.filter(isActivePublicListing)
-  const filtered = eligible.filter((item) => matchesMarketFilter(item, { district, propertyType }))
-  // Across all areas the chart groups by Quận/Huyện; inside one area it groups by Phường/Xã.
-  const areaGroupBy = district && district !== 'all' ? 'ward' : 'district'
-  const areaCounts = new Map()
-  for (const item of filtered) {
-    const label = item[areaGroupBy] ?? 'Chưa rõ khu vực'
-    areaCounts.set(label, (areaCounts.get(label) ?? 0) + 1)
+export function summarizeHousenowMarket({ district = 'all', type = 'all' } = {}) {
+  const rows = HOUSENOW_ROWS.filter(([rowType, rowDistrict]) => (type === 'all' || rowType === type)
+    && (district === 'all' || rowDistrict === district))
+  const sum = (items) => items.reduce((total, [, , count]) => total + count, 0)
+  const typeLabel = (slug) => HOUSENOW_TYPES.find((item) => item.slug === slug)?.label ?? slug
+  const districtLabel = (slug) => HOUSENOW_DISTRICTS.find((item) => item.slug === slug)?.label ?? slug
+
+  const groupBy = district === 'all' ? 'district' : 'type'
+  const groups = new Map()
+  for (const row of rows) {
+    const key = groupBy === 'district' ? row[1] : row[0]
+    groups.set(key, (groups.get(key) ?? 0) + row[2])
   }
-  const areaGroups = [...areaCounts.entries()]
-    .map(([label, count]) => ({ label, count }))
-    .sort((left, right) => right.count - left.count || left.label.localeCompare(right.label, 'vi'))
-  const priced = filtered.filter(({ askingPriceValue }) => priceBandFor(askingPriceValue))
-  const priceBands = PRICE_BANDS.map((band) => ({
-    id: band.id,
-    label: band.label,
-    count: priced.filter(({ askingPriceValue }) => priceBandFor(askingPriceValue).id === band.id).length,
+  const areaGroups = [...groups.entries()]
+    .filter(([, count]) => count > 0)
+    .map(([slug, count]) => ({ slug, label: groupBy === 'district' ? districtLabel(slug) : typeLabel(slug), count }))
+    .sort(byCountThenLabel)
+
+  const priceBands = HOUSENOW_PRICE_BANDS.map((band, index) => ({
+    ...band,
+    count: rows.reduce((total, row) => total + row[3][index], 0),
   }))
-  const updates = filtered
-    .map(({ updatedAtIso }) => updatedAtIso)
-    .filter((value) => value && !Number.isNaN(new Date(value).getTime()))
-    .sort((left, right) => new Date(right).getTime() - new Date(left).getTime())
+  const chartedCount = sum(rows)
+  // Province totals also hold listings HouseNow has not tagged with a district.
+  const total = district === 'all'
+    ? HOUSENOW_TYPES.filter((item) => type === 'all' || item.slug === type).reduce((acc, item) => acc + item.total, 0)
+    : chartedCount
 
   return {
-    total: filtered.length,
-    districtCount: distinctSorted(filtered.map(({ district: value }) => value)).length,
-    wardCount: distinctSorted(filtered.map(({ ward }) => ward)).length,
-    typeCount: distinctSorted(filtered.map(({ propertyType: value }) => value)).length,
-    latestUpdate: updates[0] ?? null,
-    areaGroupBy,
+    total,
+    chartedCount,
+    untaggedCount: total - chartedCount,
+    districtCount: new Set(rows.filter((row) => row[2] > 0).map((row) => row[1])).size,
+    typeCount: new Set(rows.filter((row) => row[2] > 0).map((row) => row[0])).size,
+    groupBy,
     areaGroups,
     priceBands,
-    pricedCount: priced.length,
-    missingPriceCount: filtered.length - priced.length,
-    districtOptions: distinctSorted(eligible.map(({ district: value }) => value)),
-    typeOptions: distinctSorted(eligible.map(({ propertyType: value }) => value)),
+    topBand: priceBands.reduce((top, band) => (band.count > top.count ? band : top), priceBands[0]),
   }
 }

@@ -257,30 +257,37 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await expect(page.getByTestId('property-row-NPID-HN-10421')).toBeVisible()
 })
 
-test('landing công khai: số liệu chỉ đếm Tin bán đang bán, biểu đồ mở đúng danh sách và đăng nhập giữ đích đến', async ({ page }) => {
-  // Four active public Tin bán; the 13 registrable properties are not supply.
-  await expect(page.getByTestId('metric-active')).toHaveText('4')
-  await expect(page.getByTestId('metric-areas')).toHaveText('4')
-  await expect(page.getByTestId('metric-updated')).toHaveText('20/08/2026')
-  await page.getByTestId('market-type-Căn hộ chung cư').click()
-  await expect(page.getByTestId('metric-active')).toHaveText('2')
-  await expect(page.getByTestId('chart-price-7-10-ty')).toContainText('1')
-  await expect(page.getByTestId('chart-price-10-15-ty')).toBeDisabled()
+test('landing công khai: số liệu HouseNow lọc theo khu vực và loại hình, biểu đồ mở đúng tìm kiếm HouseNow, đăng nhập giữ đích đến', async ({ page }) => {
+  // Province total for all five HouseNow types; 52 listings carry no district.
+  await expect(page.getByTestId('metric-active')).toHaveText('11.433')
+  await expect(page.getByTestId('metric-areas')).toHaveText('21')
+  await expect(page.getByTestId('metric-updated')).toHaveText('08/12/2026')
+  await expect(page.getByTestId('market-source')).toContainText('52 tin chưa gắn Quận/Huyện')
 
-  await page.getByTestId('chart-price-7-10-ty').click()
-  await expect(page).toHaveURL(/#\/tin-ban\?/)
-  await expect(page.getByTestId('listing-url-filters')).toContainText('Loại hình: Căn hộ chung cư')
+  await page.getByTestId('market-district').selectOption('cau-giay')
+  await expect(page.getByTestId('metric-active')).toHaveText('1.371')
+  await expect(page.getByTestId('chart-area-can-ho-chung-cu')).toHaveAttribute('href', 'https://www.housenow.com.vn/can-ho-chung-cu/ha-noi/cau-giay')
+  await page.getByTestId('market-type-can-ho-chung-cu').click()
+  await expect(page.getByTestId('metric-active')).toHaveText('1.110')
+  await expect(page.getByTestId('chart-price-3-5-ty')).toHaveAttribute(
+    'href',
+    'https://www.housenow.com.vn/can-ho-chung-cu/ha-noi/cau-giay?minPrice=3000000000&maxPrice=4999999999',
+  )
+
+  await page.getByTestId('market-district').selectOption('son-tay')
+  await page.getByTestId('market-type-ban-shophouse-nha-pho-thuong-mai').click()
+  await expect(page.getByTestId('market-empty')).toBeVisible()
+  await page.getByTestId('market-empty').getByRole('button', { name: 'Bỏ bộ lọc' }).click()
+  await expect(page.getByTestId('metric-active')).toHaveText('11.433')
+
+  // Lookup filters in the URL narrow HNRE's own active Tin bán; registrable properties stay out.
+  await page.goto('/#/tin-ban?trang-thai=dang-ban&loai=Căn hộ chung cư&gia=7-10-ty')
   await expect(page.getByTestId('listing-url-filters')).toContainText('Giá chào: 7–10 tỷ')
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(1)
   await expect(page.getByTestId('public-listing-PLID-HN-00209')).toBeVisible()
   await expect(page.locator('[data-testid^="registrable-NPID-"]')).toHaveCount(0)
   await page.getByTestId('remove-filter-gia').click()
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(2)
-
-  await page.goto('/#/?muc=thi-truong')
-  await page.getByTestId('chart-area-Long Biên').click()
-  await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(1)
-  await expect(page.getByTestId('public-listing-PLID-HN-00210')).toBeVisible()
 
   // A gated service sends the visitor to sign in and then opens that service for their role.
   await page.goto('/')

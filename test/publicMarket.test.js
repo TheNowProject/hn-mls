@@ -1,17 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { priceBandFor, summarizeMarket } from '../src/demo/publicMarket.js'
-
-const listing = (overrides) => ({
-  listingId: 'PLID-HN-1',
-  status: 'Đang bán',
-  district: 'Tây Hồ',
-  ward: 'Phú Thượng',
-  propertyType: 'Nhà ở riêng lẻ',
-  askingPriceValue: 8_000_000_000,
-  updatedAtIso: '2026-08-20T08:30:00+07:00',
-  ...overrides,
-})
+import { housenowSearchUrl, priceBandFor, summarizeHousenowMarket } from '../src/demo/publicMarket.js'
+import { HOUSENOW_PRICE_BANDS, HOUSENOW_ROWS, HOUSENOW_TYPES } from '../src/demo/housenowMarketData.js'
 
 test('khoảng giá gồm cận dưới và loại cận trên', () => {
   assert.equal(priceBandFor(6_999_999_999).id, 'duoi-7-ty')
@@ -22,44 +12,53 @@ test('khoảng giá gồm cận dưới và loại cận trên', () => {
   assert.equal(priceBandFor(Number.NaN), null)
 })
 
-test('chỉ Tin bán có PLID và đang bán được tính vào nguồn cung', () => {
-  const summary = summarizeMarket([
-    listing({ listingId: 'PLID-A', ward: 'Phú Thượng' }),
-    listing({ listingId: 'PLID-B', ward: 'Nhật Tân', propertyType: 'Căn hộ chung cư', askingPriceValue: 15_000_000_000 }),
-    listing({ listingId: 'PLID-C', district: 'Long Biên', ward: 'Việt Hưng', askingPriceValue: null, updatedAtIso: '2026-08-21T09:00:00+07:00' }),
-    listing({ listingId: 'PLID-D', status: 'Ngừng bán', district: 'Hà Đông', updatedAtIso: '2026-09-01T00:00:00+07:00' }),
-    listing({ listingId: null, district: 'Cầu Giấy' }),
-  ])
-
-  assert.equal(summary.total, 3)
-  assert.deepEqual(summary.areaGroups, [{ label: 'Tây Hồ', count: 2 }, { label: 'Long Biên', count: 1 }])
-  assert.equal(summary.typeCount, 2)
-  assert.equal(summary.latestUpdate, '2026-08-21T09:00:00+07:00')
-  assert.equal(summary.pricedCount, 2)
-  assert.equal(summary.missingPriceCount, 1)
-  assert.deepEqual(summary.priceBands.filter(({ count }) => count).map(({ id }) => id), ['7-10-ty', '15-20-ty'])
-  assert.deepEqual(summary.districtOptions, ['Long Biên', 'Tây Hồ'])
+test('mỗi ô HouseNow có tổng khoảng giá bằng số tin của ô', () => {
+  for (const [type, district, total, bands] of HOUSENOW_ROWS) {
+    assert.equal(bands.length, HOUSENOW_PRICE_BANDS.length, `${type}/${district}`)
+    assert.equal(bands.reduce((sum, count) => sum + count, 0), total, `${type}/${district}`)
+  }
 })
 
-test('lọc theo Quận/Huyện chuyển biểu đồ sang Phường/Xã và áp dụng loại hình', () => {
-  const listings = [
-    listing({ listingId: 'PLID-A', ward: 'Phú Thượng' }),
-    listing({ listingId: 'PLID-B', ward: 'Nhật Tân', propertyType: 'Căn hộ chung cư' }),
-    listing({ listingId: 'PLID-C', ward: 'Nhật Tân' }),
-    listing({ listingId: 'PLID-D', district: 'Long Biên', ward: 'Việt Hưng' }),
-  ]
+test('toàn Hà Nội lấy tổng cấp tỉnh, biểu đồ chỉ gồm tin có Quận/Huyện', () => {
+  const all = summarizeHousenowMarket()
+  const provinceTotal = HOUSENOW_TYPES.reduce((sum, { total }) => sum + total, 0)
+  const charted = HOUSENOW_ROWS.reduce((sum, [, , total]) => sum + total, 0)
+  assert.equal(all.total, provinceTotal)
+  assert.equal(all.chartedCount, charted)
+  assert.equal(all.untaggedCount, provinceTotal - charted)
+  assert.equal(all.groupBy, 'district')
+  assert.equal(all.areaGroups.reduce((sum, { count }) => sum + count, 0), charted)
+  assert.equal(all.priceBands.reduce((sum, { count }) => sum + count, 0), charted)
+  // Sorted largest first.
+  assert.ok(all.areaGroups.every((group, index) => index === 0 || all.areaGroups[index - 1].count >= group.count))
+})
 
-  const byDistrict = summarizeMarket(listings, { district: 'Tây Hồ' })
-  assert.equal(byDistrict.areaGroupBy, 'ward')
-  assert.deepEqual(byDistrict.areaGroups, [{ label: 'Nhật Tân', count: 2 }, { label: 'Phú Thượng', count: 1 }])
-  // Filter options still list every area so the visitor can switch back.
-  assert.deepEqual(byDistrict.districtOptions, ['Long Biên', 'Tây Hồ'])
+test('chọn một Quận/Huyện chuyển biểu đồ sang loại hình và áp dụng bộ lọc loại hình', () => {
+  const rows = HOUSENOW_ROWS.filter(([, district]) => district === 'cau-giay')
+  const byDistrict = summarizeHousenowMarket({ district: 'cau-giay' })
+  assert.equal(byDistrict.groupBy, 'type')
+  assert.equal(byDistrict.total, rows.reduce((sum, [, , total]) => sum + total, 0))
+  assert.equal(byDistrict.untaggedCount, 0)
+  assert.deepEqual(byDistrict.areaGroups.map(({ slug }) => slug).sort(), rows.map(([type]) => type).sort())
 
-  const byType = summarizeMarket(listings, { district: 'Tây Hồ', propertyType: 'Nhà ở riêng lẻ' })
-  assert.equal(byType.total, 2)
-  assert.deepEqual(byType.areaGroups, [{ label: 'Nhật Tân', count: 1 }, { label: 'Phú Thượng', count: 1 }])
+  const apartments = rows.find(([type]) => type === 'can-ho-chung-cu')
+  const filtered = summarizeHousenowMarket({ district: 'cau-giay', type: 'can-ho-chung-cu' })
+  assert.equal(filtered.total, apartments[2])
+  assert.deepEqual(filtered.priceBands.map(({ count }) => count), apartments[3])
+  assert.equal(filtered.typeCount, 1)
 
-  const empty = summarizeMarket(listings, { district: 'Long Biên', propertyType: 'Căn hộ chung cư' })
+  const empty = summarizeHousenowMarket({ district: 'son-tay', type: 'ban-shophouse-nha-pho-thuong-mai' })
   assert.equal(empty.total, 0)
-  assert.equal(empty.latestUpdate, null)
+  assert.deepEqual(empty.areaGroups, [])
+})
+
+test('liên kết HouseNow đặt cận trên khoảng giá nhỏ hơn mốc 1 đồng', () => {
+  const band = HOUSENOW_PRICE_BANDS.find(({ id }) => id === '3-5-ty')
+  assert.equal(
+    housenowSearchUrl('can-ho-chung-cu', 'cau-giay', band),
+    'https://www.housenow.com.vn/can-ho-chung-cu/ha-noi/cau-giay?minPrice=3000000000&maxPrice=4999999999',
+  )
+  const top = HOUSENOW_PRICE_BANDS.at(-1)
+  assert.equal(housenowSearchUrl('can-ho-chung-cu', null, top), 'https://www.housenow.com.vn/can-ho-chung-cu/ha-noi?minPrice=30000000000')
+  assert.equal(housenowSearchUrl('ban-nha-dat'), 'https://www.housenow.com.vn/ban-nha-dat/ha-noi')
 })

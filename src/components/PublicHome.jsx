@@ -25,7 +25,8 @@ import {
 import BrandMark from './BrandMark.jsx'
 import PublicListingCard from './PublicListingCard.jsx'
 import { EXTERNAL_SYSTEMS } from '../demo/appCatalog.js'
-import { isActivePublicListing, summarizeMarket } from '../demo/publicMarket.js'
+import { housenowSearchUrl, isActivePublicListing, summarizeHousenowMarket } from '../demo/publicMarket.js'
+import { HOUSENOW_CAPTURED_AT, HOUSENOW_DISTRICTS, HOUSENOW_SITE, HOUSENOW_TYPES } from '../demo/housenowMarketData.js'
 import { ARTICLE_AUTHOR, ARTICLE_CATEGORIES, ARTICLE_DATE, PUBLIC_ARTICLES, findArticle } from '../demo/publicArticles.js'
 import '../styles/public-home.css'
 
@@ -113,57 +114,69 @@ function SectionHeading({ id, eyebrow, title, children }) {
   )
 }
 
-function HeroPreview({ listing }) {
-  if (!listing) {
-    return (
-      <aside className="landing-portal-panel landing-home-preview" aria-label="Xem trước hồ sơ công khai" data-testid="hero-preview">
-        <div className="landing-v5-empty">
-          <TreeStructure aria-hidden="true" />
-          <h3>Chưa có Tin bán công khai để xem trước</h3>
-          <p>Hồ sơ xem trước sẽ hiện khi có Tin bán đang chào bán.</p>
-        </div>
-      </aside>
-    )
+function categoryLabel(categoryId) {
+  return ARTICLE_CATEGORIES.find(({ id }) => id === categoryId)?.label ?? 'Thông tin'
+}
+
+function ArticleMedia({ article, large = false }) {
+  if (article.image) {
+    return <img className="landing-home-article-card__image" src={article.image.src} alt={article.image.alt} loading="lazy" />
   }
-  const timeline = [
-    { label: 'Hồ sơ Bất động sản', detail: `${listing.propertyId ?? 'Chưa cấp NPID'} · định danh giữ nguyên qua mọi lần bán` },
-    { label: `Tin bán phát hành trên ${listing.source.name}`, detail: `${listing.listingId} · phiên bản ${listing.source.version}` },
-    { label: 'HNRE nhận bản ghi nguồn', detail: listing.source.updatedAt },
-    { label: listing.status ?? 'Chưa rõ trạng thái', detail: 'Trạng thái Tin bán hiện tại', current: true },
-  ]
+  const Icon = article.category === 'thi-truong' ? ChartBar : article.category === 'khu-vuc' ? MapPin : Newspaper
   return (
-    <aside className="landing-portal-panel landing-home-preview" aria-labelledby="landing-home-preview-title" data-testid="hero-preview">
-      <header className="landing-home-preview__header">
-        <span className="landing-v5-listing-kind">Xem trước hồ sơ công khai</span>
-        <ShieldCheck weight="duotone" aria-label="Dữ liệu công khai có nguồn" />
+    <span className={`landing-home-article-card__placeholder${large ? ' is-large' : ''}`} aria-hidden="true">
+      <Icon weight="duotone" />
+    </span>
+  )
+}
+
+function ArticleCard({ article, featured = false }) {
+  return (
+    <a className={`landing-home-article-card${featured ? ' is-featured' : ''}`} href={`#/kien-thuc/${article.id}`} data-testid={`article-${article.id}`}>
+      <ArticleMedia article={article} large={featured} />
+      <span className="landing-home-article-card__body">
+        <span className="landing-home-article-card__tags">
+          <span className="landing-portal-sample">{categoryLabel(article.category)}</span>
+          <span className="landing-portal-sample is-external">Nội dung minh họa</span>
+        </span>
+        <strong>{article.title}</strong>
+        <span className="landing-home-article-card__summary">{article.summary}</span>
+        <span className="landing-home-article-card__meta">{ARTICLE_AUTHOR} · {formatDate(ARTICLE_DATE)}</span>
+      </span>
+    </a>
+  )
+}
+
+/** News and guides, shown beside the hero copy. */
+function HeroNews() {
+  const [category, setCategory] = useState('all')
+  const articles = PUBLIC_ARTICLES.filter((article) => article.category !== 'thong-tin'
+    && (category === 'all' || article.category === category))
+  // Lead with an article that has an image; the rest follow in catalog order.
+  const featured = articles.find((article) => article.image) ?? articles[0]
+  const rest = articles.filter((article) => article !== featured)
+  return (
+    <aside id="muc-kien-thuc" className="landing-portal-panel landing-home-hero-news" aria-labelledby="landing-home-news-title" data-testid="home-news">
+      <header className="landing-home-hero-news__header">
+        <h2 id="landing-home-news-title"><Newspaper weight="duotone" aria-hidden="true" /> Tin tức và kiến thức</h2>
+        <span className="landing-portal-sample is-external">Bài do bản demo biên soạn</span>
       </header>
-      <h2 id="landing-home-preview-title">{listing.title}</h2>
-      <p className="landing-home-preview__location"><MapPin aria-hidden="true" /> {listing.location}</p>
-      <dl className="landing-v5-identifiers" aria-label="Định danh công khai">
-        <div><dt>NPID</dt><dd>{listing.propertyId ?? 'Chưa cấp'}</dd></div>
-        <div><dt>PLID</dt><dd>{listing.listingId}</dd></div>
-      </dl>
-      <dl className="landing-home-preview__facts">
-        <div><dt>Giá chào</dt><dd>{listing.askingPriceDisplay}</dd></div>
-        <div><dt>Diện tích</dt><dd>{listing.areaLabel ?? 'Chưa có'}</dd></div>
-        <div><dt>Loại hình</dt><dd>{listing.propertyType}</dd></div>
-      </dl>
-      <ol className="landing-home-timeline" aria-label="Tiến độ công khai của hồ sơ">
-        {timeline.map((item) => (
-          <li key={item.label} className={item.current ? 'is-current' : undefined}>
-            <strong>{item.label}</strong>
-            <span>{item.detail}</span>
-          </li>
+      <div className="landing-portal-filters" role="group" aria-label="Lọc theo nhóm nội dung">
+        {[{ id: 'all', label: 'Tất cả' }, ...ARTICLE_CATEGORIES].map((option) => (
+          <button key={option.id} type="button" aria-pressed={category === option.id} onClick={() => setCategory(option.id)} data-testid={`news-filter-${option.id}`}>
+            {option.label}
+          </button>
         ))}
-      </ol>
-      <a className="landing-home-link" href={listingsHash({ q: listing.listingId })}>
-        Xem Tin bán này trong Tra cứu <ArrowRight weight="bold" aria-hidden="true" />
-      </a>
+      </div>
+      {featured ? <ArticleCard article={featured} featured /> : null}
+      <div className="landing-home-news__list">
+        {rest.slice(0, 3).map((article) => <ArticleCard key={article.id} article={article} />)}
+      </div>
     </aside>
   )
 }
 
-function Hero({ listing, onNavigate, onExplore }) {
+function Hero({ onNavigate, onExplore }) {
   const [query, setQuery] = useState('')
   return (
     <section id="muc-gioi-thieu" className="landing-home-hero" aria-labelledby="landing-home-title">
@@ -203,7 +216,7 @@ function Hero({ listing, onNavigate, onExplore }) {
             </div>
           </form>
         </div>
-        <HeroPreview listing={listing} />
+        <HeroNews />
       </div>
     </section>
   )
@@ -249,138 +262,146 @@ function BarTooltip({ title, lines }) {
   )
 }
 
-function Market({ listings, onNavigate }) {
+const numberFormatter = new Intl.NumberFormat('vi-VN')
+const AREA_CHART_LIMIT = 10
+
+function Market({ onNavigate }) {
   const [district, setDistrict] = useState('all')
-  const [propertyType, setPropertyType] = useState('all')
-  const summary = useMemo(() => summarizeMarket(listings, { district, propertyType }), [district, listings, propertyType])
+  const [type, setType] = useState('all')
+  const [showAllAreas, setShowAllAreas] = useState(false)
+  const summary = useMemo(() => summarizeHousenowMarket({ district, type }), [district, type])
   const maxArea = Math.max(1, ...summary.areaGroups.map(({ count }) => count))
   const maxBand = Math.max(1, ...summary.priceBands.map(({ count }) => count))
-  const latestDate = formatDate(summary.latestUpdate)
-  const areaUnit = summary.areaGroupBy === 'ward' ? 'Phường/Xã' : 'Quận/Huyện'
-  const hasSupply = summary.districtOptions.length > 0
-  const filterLabel = [district !== 'all' ? district : 'Tất cả khu vực', propertyType !== 'all' ? propertyType : 'Tất cả loại hình'].join(' · ')
-
-  function openArea(label) {
-    onNavigate(listingsHash({
-      'trang-thai': 'dang-ban',
-      'khu-vuc': summary.areaGroupBy === 'ward' ? district : label,
-      phuong: summary.areaGroupBy === 'ward' ? label : null,
-      loai: propertyType,
-    }))
-  }
+  const capturedDate = formatDate(HOUSENOW_CAPTURED_AT)
+  const districtName = HOUSENOW_DISTRICTS.find(({ slug }) => slug === district)?.label
+  const typeName = HOUSENOW_TYPES.find(({ slug }) => slug === type)?.label
+  const filterLabel = [districtName ?? 'Toàn Hà Nội', typeName ?? 'Tất cả loại hình'].join(' · ')
+  const areaUnit = summary.groupBy === 'district' ? 'Quận/Huyện' : 'loại hình'
+  const areaGroups = showAllAreas ? summary.areaGroups : summary.areaGroups.slice(0, AREA_CHART_LIMIT)
+  // HouseNow pages hold one type; across all types the links open apartments, the largest group.
+  const bandType = type === 'all' ? HOUSENOW_TYPES[0].slug : type
+  const format = (value) => numberFormatter.format(value)
 
   return (
     <section id="muc-thi-truong" className="landing-home-section landing-home-market" aria-labelledby="landing-home-market-title">
       <div className="landing-v5-container">
-        <SectionHeading id="landing-home-market-title" eyebrow="Thị trường Hà Nội" title="Thị trường trên HNRE">
-          Số liệu đếm Tin bán công khai đang chào bán trên HNRE. Bất động sản chưa chào bán không được tính vào nguồn cung.
+        <SectionHeading id="landing-home-market-title" eyebrow="Thị trường Hà Nội" title="Nguồn cung đang rao bán tại Hà Nội">
+          Số tin đăng bán đang hiển thị trên HouseNow, đếm theo loại hình, Quận/Huyện và khoảng giá chào. Đây là tin rao, không phải giao dịch đã thực hiện.
         </SectionHeading>
 
         <div className="landing-portal-panel">
           <div className="landing-home-market__filters">
             <label className="landing-v5-ward-filter">
               <span>Khu vực</span>
-              <select value={district} onChange={(event) => setDistrict(event.target.value)} data-testid="market-district">
-                <option value="all">Tất cả Quận/Huyện</option>
-                {summary.districtOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+              <select value={district} onChange={(event) => { setDistrict(event.target.value); setShowAllAreas(false) }} data-testid="market-district">
+                <option value="all">Toàn Hà Nội</option>
+                {HOUSENOW_DISTRICTS.map((option) => <option key={option.slug} value={option.slug}>{option.label}</option>)}
               </select>
             </label>
             <div className="landing-portal-filters" role="group" aria-label="Lọc theo loại hình">
-              {[{ id: 'all', label: 'Tất cả loại hình' }, ...summary.typeOptions.map((option) => ({ id: option, label: option }))].map((option) => (
-                <button key={option.id} type="button" aria-pressed={propertyType === option.id} onClick={() => setPropertyType(option.id)} data-testid={`market-type-${option.id === 'all' ? 'all' : option.id}`}>
+              {[{ slug: 'all', label: 'Tất cả loại hình' }, ...HOUSENOW_TYPES].map((option) => (
+                <button key={option.slug} type="button" aria-pressed={type === option.slug} onClick={() => setType(option.slug)} data-testid={`market-type-${option.slug}`}>
                   {option.label}
                 </button>
               ))}
             </div>
-            <span className="landing-portal-sample is-external">Dữ liệu minh họa (demo)</span>
           </div>
 
           <dl className="landing-home-metrics" data-testid="market-metrics">
             <div>
-              <dt>Tin bán công khai đang bán</dt>
-              <dd data-testid="metric-active">{summary.total}</dd>
-              <small>Có PLID và trạng thái Đang bán</small>
+              <dt>Tin đăng bán đang hiển thị</dt>
+              <dd data-testid="metric-active">{format(summary.total)}</dd>
+              <small>{filterLabel}</small>
             </div>
             <div>
-              <dt>Khu vực có Tin bán</dt>
+              <dt>Quận/Huyện có tin đăng</dt>
               <dd data-testid="metric-areas">{summary.districtCount}</dd>
-              <small>{summary.districtCount} Quận/Huyện · {summary.wardCount} Phường/Xã</small>
+              <small>{summary.typeCount} loại hình có tin</small>
             </div>
             <div>
-              <dt>Loại hình đang có</dt>
-              <dd data-testid="metric-types">{summary.typeCount}</dd>
-              <small>{propertyType !== 'all' ? propertyType : summary.typeOptions.join(', ') || 'Chưa có'}</small>
+              <dt>Khoảng giá nhiều tin nhất</dt>
+              <dd className="is-date" data-testid="metric-top-band">{summary.topBand.count ? summary.topBand.label : 'Chưa có'}</dd>
+              <small>{summary.topBand.count ? `${percent(summary.topBand.count, summary.chartedCount)}% số tin có Quận/Huyện` : 'Chưa có tin phù hợp'}</small>
             </div>
             <div>
-              <dt>Cập nhật dữ liệu gần nhất</dt>
-              <dd className="is-date" data-testid="metric-updated">{latestDate ?? 'Chưa có'}</dd>
-              <small>{summary.latestUpdate ? `Lúc ${formatTime(summary.latestUpdate)} · giờ Hà Nội` : 'Chưa có thời điểm nhận dữ liệu'}</small>
+              <dt>Thời điểm lấy số liệu</dt>
+              <dd className="is-date" data-testid="metric-updated">{capturedDate}</dd>
+              <small>Lúc {formatTime(HOUSENOW_CAPTURED_AT)} · giờ Hà Nội</small>
             </div>
           </dl>
 
-          {!hasSupply ? (
+          {summary.total === 0 ? (
             <div className="landing-v5-empty" data-testid="market-empty">
               <ChartBar aria-hidden="true" />
-              <h3>Chưa có Tin bán công khai đang bán</h3>
-              <p>Biểu đồ sẽ hiện khi có Tin bán đủ điều kiện công khai.</p>
-            </div>
-          ) : summary.total === 0 ? (
-            <div className="landing-v5-empty" data-testid="market-empty">
-              <ChartBar aria-hidden="true" />
-              <h3>Chưa có Tin bán phù hợp bộ lọc</h3>
-              <p>{filterLabel} chưa có Tin bán đang chào bán.</p>
-              <button type="button" onClick={() => { setDistrict('all'); setPropertyType('all') }}>Bỏ bộ lọc</button>
+              <h3>Chưa có tin đăng phù hợp bộ lọc</h3>
+              <p>{filterLabel} chưa có tin đăng bán trên HouseNow tại thời điểm lấy số liệu.</p>
+              <button type="button" onClick={() => { setDistrict('all'); setType('all') }}>Bỏ bộ lọc</button>
             </div>
           ) : (
             <div className="landing-home-charts">
               <figure className="landing-home-chart" aria-labelledby="chart-area-title">
                 <figcaption>
-                  <strong id="chart-area-title">Số Tin bán theo {areaUnit}</strong>
-                  <span>{filterLabel} · {summary.total} Tin bán. Bấm vào một cột để mở danh sách.</span>
+                  <strong id="chart-area-title">Số tin đăng theo {areaUnit}</strong>
+                  <span>{filterLabel}. Bấm vào một cột để xem các tin trên HouseNow.</span>
                 </figcaption>
                 <ul className="landing-home-hbars" data-testid="chart-area">
-                  {summary.areaGroups.map(({ label, count }) => (
-                    <li key={label}>
-                      <button
-                        type="button"
-                        onClick={() => openArea(label)}
-                        aria-label={`${label}: ${count} Tin bán, ${percent(count, summary.total)}% của ${summary.total} Tin bán. Mở danh sách.`}
-                        data-testid={`chart-area-${label}`}
-                      >
-                        <span className="landing-home-hbars__label">{label}</span>
-                        <span className="landing-home-hbars__track"><span style={{ width: `${(count / maxArea) * 100}%` }} /></span>
-                        <span className="landing-home-hbars__value">{count}</span>
-                        <BarTooltip title={`${label} · ${areaUnit}`} lines={[`${count} Tin bán đang bán`, `${percent(count, summary.total)}% số Tin bán đang lọc`, `Số mẫu: ${summary.total} Tin bán`]} />
-                      </button>
-                    </li>
-                  ))}
+                  {areaGroups.map(({ slug, label, count }) => {
+                    const href = summary.groupBy === 'district'
+                      ? housenowSearchUrl(bandType, slug)
+                      : housenowSearchUrl(slug, district)
+                    return (
+                      <li key={slug}>
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`${label}: ${format(count)} tin đăng, ${percent(count, summary.chartedCount)}%. Mở trên HouseNow.`}
+                          data-testid={`chart-area-${slug}`}
+                        >
+                          <span className="landing-home-hbars__label">{label}</span>
+                          <span className="landing-home-hbars__track"><span style={{ width: `${(count / maxArea) * 100}%` }} /></span>
+                          <span className="landing-home-hbars__value">{format(count)}</span>
+                          <BarTooltip title={`${label} · ${areaUnit}`} lines={[`${format(count)} tin đăng bán`, `${percent(count, summary.chartedCount)}% số tin đang lọc`, `Số mẫu: ${format(summary.chartedCount)} tin`]} />
+                        </a>
+                      </li>
+                    )
+                  })}
                 </ul>
+                {summary.areaGroups.length > AREA_CHART_LIMIT ? (
+                  <button type="button" className="landing-home-link" onClick={() => setShowAllAreas(!showAllAreas)} aria-expanded={showAllAreas} data-testid="chart-area-toggle">
+                    {showAllAreas ? `Thu gọn về ${AREA_CHART_LIMIT} ${areaUnit}` : `Xem đủ ${summary.areaGroups.length} ${areaUnit}`}
+                  </button>
+                ) : null}
               </figure>
 
               <figure className="landing-home-chart" aria-labelledby="chart-price-title">
                 <figcaption>
-                  <strong id="chart-price-title">Phân bố Tin bán theo khoảng giá chào</strong>
-                  <span>Đơn vị: số Tin bán; giá chào tính bằng tỷ đồng. {summary.pricedCount} Tin bán có giá.</span>
+                  <strong id="chart-price-title">Phân bố tin đăng theo khoảng giá chào</strong>
+                  <span>Đơn vị: số tin đăng; giá chào tính bằng tỷ đồng. Mẫu: {format(summary.chartedCount)} tin.</span>
                 </figcaption>
                 <div className="landing-home-vbars" data-testid="chart-price">
-                  <span className="landing-home-vbars__axis" aria-hidden="true">Số Tin bán</span>
-                  {summary.priceBands.map((band) => (
-                    <button
-                      key={band.id}
-                      type="button"
-                      disabled={!band.count}
-                      onClick={() => onNavigate(listingsHash({ 'trang-thai': 'dang-ban', 'khu-vuc': district, loai: propertyType, gia: band.id }))}
-                      aria-label={`Giá chào ${band.label}: ${band.count} Tin bán, ${percent(band.count, summary.pricedCount)}% của ${summary.pricedCount} Tin bán có giá.${band.count ? ' Mở danh sách.' : ''}`}
-                      data-testid={`chart-price-${band.id}`}
-                    >
-                      <span className="landing-home-vbars__value">{band.count}</span>
-                      <span className="landing-home-vbars__track"><span style={{ height: `${(band.count / maxBand) * 100}%` }} /></span>
-                      <span className="landing-home-vbars__label">{band.label}</span>
-                      <BarTooltip title={`Giá chào ${band.label} đồng`} lines={[`${band.count} Tin bán`, `${percent(band.count, summary.pricedCount)}% số Tin bán có giá`, `Số mẫu: ${summary.pricedCount} Tin bán có giá`]} />
-                    </button>
-                  ))}
+                  <span className="landing-home-vbars__axis" aria-hidden="true">Số tin</span>
+                  {summary.priceBands.map((band) => {
+                    const share = percent(band.count, summary.chartedCount)
+                    const body = (
+                      <>
+                        <span className="landing-home-vbars__value">{format(band.count)}</span>
+                        <span className="landing-home-vbars__track"><span style={{ height: `${(band.count / maxBand) * 100}%` }} /></span>
+                        <span className="landing-home-vbars__label">{band.label}</span>
+                        <BarTooltip title={`Giá chào ${band.label} đồng`} lines={[`${format(band.count)} tin đăng`, `${share}% số tin đang lọc`, `Số mẫu: ${format(summary.chartedCount)} tin`]} />
+                      </>
+                    )
+                    const label = `Giá chào ${band.label}: ${format(band.count)} tin đăng, ${share}%.`
+                    return band.count ? (
+                      <a key={band.id} href={housenowSearchUrl(bandType, district === 'all' ? null : district, band)} target="_blank" rel="noreferrer" aria-label={`${label} Mở trên HouseNow.`} data-testid={`chart-price-${band.id}`}>
+                        {body}
+                      </a>
+                    ) : (
+                      <span key={band.id} className="is-empty" role="img" aria-label={label} data-testid={`chart-price-${band.id}`}>{body}</span>
+                    )
+                  })}
                 </div>
-                {summary.missingPriceCount ? <p className="landing-home-chart__note">{summary.missingPriceCount} Tin bán chưa có giá chào nên không tính vào biểu đồ này.</p> : null}
+                {type === 'all' ? <p className="landing-home-chart__note">Với “Tất cả loại hình”, các cột mở danh sách căn hộ chung cư trên HouseNow; chọn một loại hình để mở đúng loại đó.</p> : null}
               </figure>
             </div>
           )}
@@ -388,10 +409,14 @@ function Market({ listings, onNavigate }) {
           <p className="landing-home-source" data-testid="market-source">
             <Info weight="fill" aria-hidden="true" />
             <span>
-              Nguồn: Tin bán công khai trên HNRE, dữ liệu HouseNow trong ảnh chụp cấu hình sẵn của bản demo.
-              {latestDate ? ` Kỳ dữ liệu: ảnh chụp ngày ${latestDate}.` : ''} HNRE chưa có chuỗi dữ liệu theo thời gian nên chưa hiển thị xu hướng hay lịch sử giá.
+              Nguồn: số kết quả tìm kiếm công khai trên <a href={`${HOUSENOW_SITE}/can-ho-chung-cu/ha-noi`} target="_blank" rel="noreferrer">HouseNow</a>, lấy ngày {capturedDate}.
+              {summary.untaggedCount > 0 ? ` ${format(summary.untaggedCount)} tin chưa gắn Quận/Huyện nên chỉ tính vào tổng, không vào biểu đồ.` : ''}
+              {' '}Khu vực theo địa giới Quận/Huyện HouseNow đang dùng. Một bất động sản có thể được rao ở nhiều tin. Chưa có chuỗi số liệu theo thời gian nên chưa hiển thị xu hướng giá.
             </span>
           </p>
+          <button type="button" className="landing-home-link" onClick={() => onNavigate(ACTIVE_LISTINGS_HASH)} data-testid="market-hnre-listings">
+            Xem Tin bán đang chào trên HNRE <ArrowRight weight="bold" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </section>
@@ -490,70 +515,6 @@ function Services({ appCount, onLogin, onIntro, onNavigate }) {
   )
 }
 
-function categoryLabel(categoryId) {
-  return ARTICLE_CATEGORIES.find(({ id }) => id === categoryId)?.label ?? 'Thông tin'
-}
-
-function ArticleMedia({ article, large = false }) {
-  if (article.image) {
-    return <img className="landing-home-article-card__image" src={article.image.src} alt={article.image.alt} loading="lazy" />
-  }
-  const Icon = article.category === 'thi-truong' ? ChartBar : article.category === 'khu-vuc' ? MapPin : Newspaper
-  return (
-    <span className={`landing-home-article-card__placeholder${large ? ' is-large' : ''}`} aria-hidden="true">
-      <Icon weight="duotone" />
-    </span>
-  )
-}
-
-function ArticleCard({ article, featured = false }) {
-  return (
-    <a className={`landing-home-article-card${featured ? ' is-featured' : ''}`} href={`#/kien-thuc/${article.id}`} data-testid={`article-${article.id}`}>
-      <ArticleMedia article={article} large={featured} />
-      <span className="landing-home-article-card__body">
-        <span className="landing-home-article-card__tags">
-          <span className="landing-portal-sample">{categoryLabel(article.category)}</span>
-          <span className="landing-portal-sample is-external">Nội dung minh họa</span>
-        </span>
-        <strong>{article.title}</strong>
-        <span className="landing-home-article-card__summary">{article.summary}</span>
-        <span className="landing-home-article-card__meta">{ARTICLE_AUTHOR} · {formatDate(ARTICLE_DATE)}</span>
-      </span>
-    </a>
-  )
-}
-
-function Knowledge() {
-  const [category, setCategory] = useState('all')
-  const articles = PUBLIC_ARTICLES.filter((article) => article.category !== 'thong-tin'
-    && (category === 'all' || article.category === category))
-  // Lead with an article that has an image; the rest follow in catalog order.
-  const featured = articles.find((article) => article.image) ?? articles[0]
-  const rest = articles.filter((article) => article !== featured)
-  return (
-    <section id="muc-kien-thuc" className="landing-home-section" aria-labelledby="landing-home-news-title">
-      <div className="landing-v5-container">
-        <SectionHeading id="landing-home-news-title" eyebrow="Tin tức và kiến thức" title="Kiến thức về giao dịch trên HNRE">
-          Bài hướng dẫn do bản demo HNRE biên soạn để minh họa; không phải tin thời sự hay văn bản chính sách.
-        </SectionHeading>
-        <div className="landing-portal-filters" role="group" aria-label="Lọc theo nhóm nội dung">
-          {[{ id: 'all', label: 'Tất cả' }, ...ARTICLE_CATEGORIES].map((option) => (
-            <button key={option.id} type="button" aria-pressed={category === option.id} onClick={() => setCategory(option.id)} data-testid={`news-filter-${option.id}`}>
-              {option.label}
-            </button>
-          ))}
-        </div>
-        <div className="landing-home-news" data-testid="home-news">
-          {featured ? <ArticleCard article={featured} featured /> : null}
-          <div className="landing-home-news__list">
-            {rest.slice(0, 3).map((article) => <ArticleCard key={article.id} article={article} />)}
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
 function FinalCta({ onNavigate, onLogin }) {
   return (
     <section className="landing-home-final" aria-labelledby="landing-home-final-title">
@@ -582,16 +543,14 @@ export function PublicHome({ listings, appCount, onNavigate, onLogin, onIntro })
   return (
     <>
       <Hero
-        listing={featured[0] ?? null}
         onNavigate={onNavigate}
         onExplore={() => document.getElementById('muc-danh-cho-ban')?.scrollIntoView({ block: 'start' })}
       />
       <Personas onNavigate={onNavigate} onLogin={onLogin} />
-      <Market listings={listings} onNavigate={onNavigate} />
+      <Market onNavigate={onNavigate} />
       <FeaturedListings listings={featured} onNavigate={onNavigate} />
       <Journey />
       <Services appCount={appCount} onLogin={onLogin} onIntro={onIntro} onNavigate={onNavigate} />
-      <Knowledge />
       <FinalCta onNavigate={onNavigate} onLogin={onLogin} />
     </>
   )
