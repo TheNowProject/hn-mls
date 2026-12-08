@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
-  ArrowRight,
-  Bell,
   BookmarkSimple,
   CalendarCheck,
   ChartBar,
   FileText,
   FolderOpen,
-  GitDiff,
   MagnifyingGlass,
   Scales,
 } from '@phosphor-icons/react'
@@ -31,21 +28,19 @@ import {
   setNeeds,
   toggleCompare,
   toggleSaved,
-  transactionProgress,
 } from '../../demo/personalDashboard.js'
 import {
   AppointmentList,
   DashboardOverview,
-  DealCard,
+  TrackedDeal,
   SampleDeal,
   EmptyState,
   ListingCard,
   StatusPill,
 } from './DashboardParts.jsx'
-import { areaArticle, districtSlug, formatArea, formatBillions, formatDate, formatDateTime, formatLocation, formatMillionsPerM2, formatMoney } from './dashboardFormat.js'
+import { areaArticle, districtSlug, formatArea, formatBillions, formatDateTime, formatLocation, formatMillionsPerM2, formatMoney } from './dashboardFormat.js'
 
 
-const ICONS = { search: MagnifyingGlass, saved: BookmarkSimple, compare: GitDiff, calendar: CalendarCheck, folder: FolderOpen, file: FileText, chart: ChartBar, bell: Bell }
 const RESPONSIBLE = 'Môi giới phụ trách Tin bán'
 
 function nowIso() {
@@ -330,6 +325,7 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
           {needs ? <>Nhu cầu: {needsSummary(needs).districts} · {needsSummary(needs).types} · {needsSummary(needs).budget}</> : 'Chưa thiết lập nhu cầu.'}{' '}
           <button type="button" className="dash-link" onClick={() => go('nhu-cau')} data-testid="dash-edit-needs">{needs ? 'Cập nhật nhu cầu' : 'Thiết lập nhu cầu'}</button>
         </p>
+        {data.compare.length ? <p className="dash-result-meta"><button type="button" className="dash-link" onClick={() => go('so-sanh')} data-testid="dash-open-compare">Xem so sánh ({data.compare.length} Tin bán)</button></p> : null}
         <p className="dash-result-meta" role="status" data-testid="dash-listing-count">{items.length} Tin bán{scope.length ? ` · ${scope.join(' · ')}` : ''}</p>
         {items.length ? (
           <div className="dash-listing-grid">{items.map((listing) => <ListingCard key={listing.id} {...listingProps(listing)} />)}</div>
@@ -448,7 +444,7 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
           <EmptyState icon={FileText} title="Chưa có tài liệu được chia sẻ" action={transactions.length ? <button type="button" className="dash-button" onClick={() => go('giao-dich')}>Xem hồ sơ giao dịch</button> : <button type="button" className="dash-button" onClick={() => go('tin-ban')}>Tra cứu Tin bán</button>} testId="dash-documents-empty">
             HNRE chưa nhận tài liệu nào được chia sẻ cho Người mua. Hợp đồng công chứng do Môi giới khai báo không hiển thị trong phạm vi tài khoản này.
           </EmptyState>
-        ) : transactions.length ? transactions.map(({ caseId, projection }) => <BuyerDeal key={caseId} caseId={caseId} projection={projection} onNavigate={onNavigate} />) : (
+        ) : transactions.length ? transactions.map(({ caseId, projection }) => <TrackedDeal key={caseId} caseId={caseId} roleId="buyer" projection={projection} onNavigate={onNavigate} />) : (
           <EmptyState icon={FolderOpen} title="Chưa có giao dịch" action={<button type="button" className="dash-button" onClick={() => go('tin-ban')}>Tra cứu Tin bán</button>} testId="dash-transactions-empty">
             Hồ sơ giao dịch hiển thị khi Môi giới khai báo giao dịch đã công chứng có tài khoản là bên mua.
           </EmptyState>
@@ -500,16 +496,11 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
     })),
   ]
 
-  const apps = [
-    { id: 'tra-cuu', icon: 'search', name: 'Tra cứu Tin bán', description: `${inventory.length} Tin bán đang chào có PLID và giá chào.`, open: () => go('tin-ban') },
-    { id: 'tin-da-luu', icon: 'saved', name: 'Tin đã lưu', description: 'Theo dõi giá và trạng thái của Tin bán đã lưu.', badge: data.saved.length || null, open: () => go('da-luu') },
-    { id: 'so-sanh', icon: 'compare', name: 'So sánh bất động sản', description: 'Đặt 2–4 Tin bán cạnh nhau theo giá, diện tích, loại hình.', badge: data.compare.length || null, open: () => go('so-sanh') },
-    { id: 'lich-xem', icon: 'calendar', name: 'Lịch xem', description: 'Đề nghị, xác nhận và hủy lịch xem nhà.', badge: upcoming.length || null, open: () => go('lich-xem') },
-    { id: 'giao-dich', icon: 'folder', name: 'Hồ sơ giao dịch của tôi', description: 'Tiến độ giao dịch mà bạn là bên mua.', open: () => go('giao-dich') },
-    { id: 'tai-lieu', icon: 'file', name: 'Tài liệu được chia sẻ', description: 'Tài liệu các bên chia sẻ trong hồ sơ giao dịch.', open: () => go('tai-lieu') },
-    { id: 'bao-cao', icon: 'chart', name: 'Báo cáo NCTT được chia sẻ', description: 'Báo cáo nghiên cứu thị trường Môi giới gửi bạn.', open: () => go('bao-cao') },
-    { id: 'thong-bao', icon: 'bell', name: 'Thông báo', description: 'Thông báo về hồ sơ và giao dịch của tài khoản.', open: () => onNavigate('#/vai-tro/buyer/thong-bao') },
-  ]
+  const apps = {
+    'tra-cuu': { open: () => go('tin-ban') },
+    'bao-cao': { open: () => go('bao-cao') },
+    'giao-dich': { badge: transactions.length || null, open: () => go('giao-dich') },
+  }
 
   const savedListings = savedChanges.filter(({ current }) => current).map(({ current }) => current)
   const awaiting = upcoming.filter(({ status }) => status === APPOINTMENT_STATUSES.requested)
@@ -531,10 +522,9 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
         completed: { value: completed.length, hint: `${transactions.length - completed.length} đang xử lý`, onOpen: () => go('giao-dich') },
       }}
       apps={apps}
-      icons={ICONS}
       listings={{
         meta: `${data.saved.length} tin đã lưu · ${savedListings.length} đang bán`,
-        items: savedListings.map((listing) => buyerListingItem(listing, data.saved.find(({ listingId }) => listingId === listing.id), listingProps(listing))),
+        items: savedListings.map((listing) => buyerListingItem(listing, listingProps(listing), upcoming.find(({ listingId }) => listingId === listing.id))),
         more: { label: `Xem tất cả tin đã lưu (${data.saved.length})`, open: () => go('da-luu') },
         empty: {
           icon: BookmarkSimple,
@@ -546,7 +536,7 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
       deals={{
         meta: `${transactions.length} giao dịch`,
         content: transactions.length
-          ? transactions.map(({ caseId, projection }) => <BuyerDeal key={caseId} caseId={caseId} projection={projection} onNavigate={onNavigate} />)
+          ? transactions.map(({ caseId, projection }) => <TrackedDeal key={caseId} caseId={caseId} roleId="buyer" projection={projection} onNavigate={onNavigate} />)
           : <SampleDeal viewer="buyer" />,
       }}
       articles={articles}
@@ -555,10 +545,11 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
   )
 }
 
-/** “Tin bán của tôi” card data for one saved public Tin bán, in the layout the Người bán also uses. */
-function buyerListingItem(listing, saved, props) {
+/** “Tin bán của tôi” card data for one saved public Tin bán, in the same form the Người bán sees. */
+function buyerListingItem(listing, props, viewing) {
   return {
-    testId: `dash-listing-${listing.id}`,
+    id: listing.id,
+    propertyId: listing.propertyId ?? 'Chưa có NPID',
     type: listing.propertyType,
     status: listing.status,
     statusTone: 'success',
@@ -568,20 +559,10 @@ function buyerListingItem(listing, saved, props) {
     location: listing.location,
     askingPrice: listing.askingPrice?.value,
     area: listing.area,
-    facts: [
-      { label: 'PLID', value: listing.id, mono: true },
-      { label: 'Môi giới', value: representativeOfListing(listing.id) ?? 'Liên hệ qua HNRE' },
-      { label: 'Kênh đăng', value: listing.provenance?.source ?? 'Chưa xác định' },
-      { label: 'Đã lưu', value: saved?.savedAt ? formatDate(saved.savedAt) : '—' },
-    ],
-    footer: listing.propertyId ?? listing.provenance?.sourceVersion ?? '',
-    actions: (
-      <>
-        <button type="button" className="dash-icon-toggle is-on" aria-pressed="true" onClick={props.onToggleSave} data-testid={`dash-save-${listing.id}`}><BookmarkSimple weight="fill" aria-hidden="true" /> Đã lưu</button>
-        <button type="button" className={`dash-icon-toggle${props.compared ? ' is-on' : ''}`} aria-pressed={props.compared} disabled={!props.compared && props.compareFull} onClick={props.onToggleCompare} data-testid={`dash-compare-${listing.id}`}><Scales aria-hidden="true" /> {props.compared ? 'Đang so sánh' : 'So sánh'}</button>
-        <button type="button" className="dash-button" onClick={props.onOpen}>Chi tiết <ArrowRight weight="bold" aria-hidden="true" /></button>
-      </>
-    ),
+    plid: listing.id,
+    broker: representativeOfListing(listing.id) ?? 'Liên hệ qua HNRE',
+    channel: listing.provenance?.source ?? 'Chưa xác định',
+    next: { label: 'Tiếp theo', value: viewing ? `Lịch xem ${formatDateTime(viewing.scheduledAt)} · ${viewing.status}` : 'Đề nghị lịch xem' },
   }
 }
 
@@ -591,26 +572,3 @@ function representativeOfListing(listingId) {
   return rep ? `${rep.maskedName} · ${rep.organization}` : null
 }
 
-function representativeOf(caseId) {
-  return V5_CASES.find((item) => item.caseId === caseId)?.representation.parties.representative ?? null
-}
-
-function BuyerDeal({ caseId, projection, onNavigate }) {
-  const progress = transactionProgress(caseId, projection)
-  const completed = Boolean(projection.transaction.completedAt)
-  const listing = projection.listing
-  const rep = representativeOf(caseId)
-  return (
-    <DealCard
-      testId={`dash-transaction-${projection.transaction.id}`}
-      property={{ label: projection.property.label, type: listing?.propertyType, listingStatus: listing?.status, location: projection.property.location ?? listing?.location, askingPrice: listing?.askingPrice?.value, area: listing?.area, ids: [projection.property.id, listing?.id, projection.transaction.id] }}
-      broker={{ name: rep?.maskedName ?? 'Môi giới phụ trách giao dịch', organization: rep?.organization }}
-      platform={{ name: listing?.provenance?.source ?? 'HouseNow', detail: listing?.provenance?.sourceKey }}
-      status={projection.transaction.status}
-      statusTone={completed ? 'success' : 'warning'}
-      steps={progress.steps}
-      next={progress.next ? `${progress.next.label} · ${progress.next.owner}` : completed ? 'Nhận Giấy chứng nhận tại VPĐKĐĐ · Người mua' : 'Chờ cập nhật từ cơ quan xử lý'}
-      action={<button type="button" className="dash-button" onClick={() => onNavigate(`#/vai-tro/buyer/ho-so/${projection.transaction.id}`)} data-testid={`dash-open-dossier-${projection.transaction.id}`}>Mở hồ sơ giao dịch <ArrowRight aria-hidden="true" /></button>}
-    />
-  )
-}

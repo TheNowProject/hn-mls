@@ -19,7 +19,8 @@ test('mỗi tài khoản đăng nhập đúng vai trò, giữ phiên khi refresh
       // Người mua and Người bán land on “Tổng quan của tôi” and keep it across a refresh.
       await expect(page.getByTestId('personal-dashboard')).toHaveAttribute('data-role', roleId)
       await expect(page.getByTestId('dash-account')).toContainText(account.roleLabel)
-      await expect(page.locator('[data-testid^="dash-app-"]')).toHaveCount(8)
+      // Both roles see the same three apps.
+      await expect(page.locator('[data-testid^="dash-app-"]')).toHaveText([/Tra cứu Tin bán/, /Báo cáo NCTT được chia sẻ/, /Hồ sơ giao dịch của tôi/])
       await page.reload()
       await expect(page).toHaveURL(/#\/tong-quan$/)
       await expect(page.getByTestId('dash-account')).toContainText(account.name)
@@ -158,7 +159,8 @@ test('Tổng quan của tôi: chặn vai trò khác, giữ đích đến sau đ�
   await page.getByTestId('dash-back').click()
   await expect(page.getByTestId('dash-task-new-matches')).toHaveCount(0)
   // Saved Tin bán show as the shared “Tin bán của tôi” cards.
-  await expect(page.getByTestId('dash-my-listings').locator('[data-testid^="dash-listing-PLID"]')).toHaveCount(1)
+  await expect(page.getByTestId('dash-my-listings').locator('[data-testid^="dash-listing-card-"]')).toHaveCount(1)
+  await expect(page.getByTestId('dash-broker-PLID-HN-00210')).toHaveText('Liên hệ qua HNRE')
 
   await page.reload()
   await expect(page.getByTestId('dash-metric-properties')).toContainText('1')
@@ -216,7 +218,8 @@ test('Người bán mở việc cần xác nhận từ tổng quan, phản hồi
   await expect(page.getByTestId('dash-metric-selling')).toContainText('1')
   await expect(page.getByTestId('dash-metric-pending')).toContainText('1')
   await expect(page.getByTestId('dash-plid-NPID-HN-10421')).toHaveText('PLID-HN-00208')
-  await page.getByTestId('dash-app-lich-xem').click()
+  await page.getByTestId('dash-metric-pending').click()
+  await page.getByTestId('dash-confirmations').getByRole('button', { name: 'Phản hồi' }).click()
   await page.getByRole('button', { name: 'Đồng ý lịch' }).click()
   await expect(page.locator('.dash-appointments')).toContainText('Đã xác nhận')
 
@@ -383,10 +386,10 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await expect(page).toHaveURL(/#\/$/)
   await expect(page.locator('.landing-portal-tile[href]')).toHaveCount(0)
 
-  // For Người bán, the portal's workspace entry opens “Tổng quan của tôi”, whose apps reach the property list.
+  // For Người bán, the portal's workspace entry opens “Tổng quan của tôi”, whose metric reaches the property list.
   await page.getByTestId('app-tile-living-registry').click()
   await expect(page).toHaveURL(/#\/tong-quan$/)
-  await page.getByTestId('dash-app-bat-dong-san').click()
+  await page.getByTestId('dash-metric-properties').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/bat-dong-san$/)
   await expect(page.getByTestId('property-row-NPID-HN-10421')).toBeVisible()
 })

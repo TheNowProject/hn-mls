@@ -5,15 +5,18 @@ import {
   Buildings,
   CalendarCheck,
   CalendarX,
+  ChartBar,
   CheckCircle,
   Circle,
   Database,
+  FolderOpen,
   HouseLine,
   Info,
+  MagnifyingGlass,
   MapPin,
   Scales,
 } from '@phosphor-icons/react'
-import { APPOINTMENT_STATUSES } from '../../demo/personalDashboard.js'
+import { APPOINTMENT_STATUSES, transactionProgress } from '../../demo/personalDashboard.js'
 import { V5_CASES } from '../../demo/v5Cases.js'
 import { appointmentTone, formatArea, formatBillions, formatDate, formatDateTime, formatLocation, maskName } from './dashboardFormat.js'
 
@@ -47,11 +50,11 @@ export function EmptyState({ icon: Icon = Info, title, children, action = null, 
   )
 }
 
-export function AppGrid({ apps, icons, onOpen }) {
+export function AppGrid({ apps, onOpen }) {
   return (
     <ul className="landing-portal-grid dash-app-grid">
       {apps.map((app) => {
-        const Icon = icons[app.icon]
+        const { Icon } = app
         return (
           <li key={app.id}>
             <button type="button" className="landing-portal-tile" onClick={() => onOpen(app)} data-testid={`dash-app-${app.id}`}>
@@ -269,8 +272,14 @@ export function DealCard({ property, broker, platform, status, statusTone = 'war
  */
 export function MyListingCard({ item }) {
   const TypeIcon = item.type === 'Căn hộ chung cư' ? Buildings : HouseLine
+  const facts = [
+    { label: 'PLID', value: item.plid ?? 'Chưa cấp', mono: true, testId: `dash-plid-${item.id}` },
+    { label: 'Môi giới', value: item.broker, testId: `dash-broker-${item.id}` },
+    { label: 'Kênh đăng', value: item.channel },
+    item.next,
+  ]
   return (
-    <article className="dash-listing" data-testid={item.testId}>
+    <article className="dash-listing" data-testid={`dash-listing-card-${item.id}`}>
       <div className="dash-listing__media" aria-label="Chưa có ảnh từ nguồn">
         <TypeIcon weight="duotone" aria-hidden="true" />
         <small>Chưa có ảnh từ nguồn</small>
@@ -285,16 +294,53 @@ export function MyListingCard({ item }) {
           <span>{formatArea(item.area) ?? ''}</span>
         </div>
         <dl className="dash-card-facts">
-          {item.facts.map((fact) => (
+          {facts.map((fact) => (
             <div key={fact.label}><dt>{fact.label}</dt><dd className={fact.mono ? 'landing-portal-mono' : undefined} data-testid={fact.testId}>{fact.value}</dd></div>
           ))}
         </dl>
-        <small className="dash-listing__source landing-portal-mono">{item.footer}</small>
-        {item.actions ? <div className="dash-listing__actions">{item.actions}</div> : null}
+        <small className="dash-listing__source landing-portal-mono">{item.propertyId}</small>
+        <div className="dash-listing__actions">
+          <button type="button" className="dash-button" onClick={item.onOpen}>Chi tiết <ArrowRight weight="bold" aria-hidden="true" /></button>
+        </div>
       </div>
     </article>
   )
 }
+
+/**
+ * One tracked deal, the same card for both roles. Người mua projections hide the representation
+ * and HouseNow distribution, so their broker and platform come from the case fixture and the
+ * Tin bán provenance instead.
+ */
+export function TrackedDeal({ caseId, roleId, projection, onNavigate }) {
+  const progress = transactionProgress(caseId, projection)
+  const listing = projection.listing
+  const rep = projection.representation?.parties?.representative ?? V5_CASES.find((item) => item.caseId === caseId)?.representation.parties.representative
+  const distribution = projection.houseNowDistribution
+  const platform = distribution
+    ? { name: distribution.status === 'Đã phát hành' ? 'HouseNow' : 'Chưa phát hành', detail: distribution.externalListingId }
+    : { name: listing?.provenance?.source ?? 'Chưa phát hành', detail: listing?.provenance?.sourceKey }
+  return (
+    <DealCard
+      testId={`dash-transaction-${projection.transaction.id}`}
+      property={{ label: projection.property.label, type: listing?.propertyType, listingStatus: listing?.status, location: projection.property.location ?? listing?.location, askingPrice: listing?.askingPrice?.value, area: listing?.area, ids: [projection.property.id, listing?.id, projection.transaction.id] }}
+      broker={{ name: rep?.maskedName ?? 'Chưa xác lập', organization: rep?.organization }}
+      platform={platform}
+      status={projection.transaction.status}
+      statusTone={projection.transaction.completedAt ? 'success' : 'warning'}
+      steps={progress.steps}
+      next={progress.next ? `${progress.next.label} · ${progress.next.owner}` : 'Đã hoàn thành sang tên'}
+      action={<button type="button" className="dash-button" onClick={() => onNavigate(`#/vai-tro/${roleId}/ho-so/${projection.transaction.id}`)} data-testid={`dash-open-dossier-${projection.transaction.id}`}>Mở hồ sơ giao dịch <ArrowRight aria-hidden="true" /></button>}
+    />
+  )
+}
+
+/** “Ứng dụng của tôi”: the same three apps for both roles; each role supplies where they open. */
+const APPS = [
+  { id: 'tra-cuu', Icon: MagnifyingGlass, name: 'Tra cứu Tin bán', description: 'Tin bán đang chào có PLID và giá chào.' },
+  { id: 'bao-cao', Icon: ChartBar, name: 'Báo cáo NCTT được chia sẻ', description: 'Báo cáo nghiên cứu thị trường Môi giới chia sẻ với bạn.' },
+  { id: 'giao-dich', Icon: FolderOpen, name: 'Hồ sơ giao dịch của tôi', description: 'Tiến độ Thuế và VPĐKĐĐ của giao dịch.' },
+]
 
 const METRICS = [
   { key: 'properties', label: 'Bất động sản của tôi' },
@@ -308,7 +354,7 @@ const METRICS = [
  * “Tin bán của tôi” cards and tracked deals in the main column, with reports, news and guides
  * beside them. Sections, labels and card layout are fixed here; each role supplies only data.
  */
-export function DashboardOverview({ eyebrow, account, context, tasks, emptyTasks, metrics, apps, icons, listings, deals, articles, onOpenArticle }) {
+export function DashboardOverview({ eyebrow, account, context, tasks, emptyTasks, metrics, apps, listings, deals, articles, onOpenArticle }) {
   return (
     <>
       <section className="dash-greeting" data-testid="dash-greeting">
@@ -329,14 +375,14 @@ export function DashboardOverview({ eyebrow, account, context, tasks, emptyTasks
             {METRICS.map(({ key, label }) => <Metric key={key} label={label} {...metrics[key]} testId={`dash-metric-${key}`} />)}
           </div>
 
-          <Panel id="dash-apps" title="Ứng dụng của tôi" meta={`${apps.length} ứng dụng`} testId="dash-apps">
-            <AppGrid apps={apps} icons={icons} onOpen={(app) => app.open()} />
+          <Panel id="dash-apps" title="Ứng dụng của tôi" meta={`${APPS.length} ứng dụng`} testId="dash-apps">
+            <AppGrid apps={APPS.map((app) => ({ ...app, ...apps[app.id] }))} onOpen={(app) => app.open()} />
           </Panel>
 
           <Panel id="dash-listings" title="Tin bán của tôi" meta={listings.meta} testId="dash-my-listings">
             {listings.items.length ? (
               <>
-                <div className="dash-card-row">{listings.items.slice(0, 3).map((item) => <MyListingCard key={item.testId} item={item} />)}</div>
+                <div className="dash-card-row">{listings.items.slice(0, 3).map((item) => <MyListingCard key={item.id} item={item} />)}</div>
                 <button type="button" className="dash-button" onClick={listings.more.open} data-testid="dash-my-listings-all">{listings.more.label} <ArrowRight aria-hidden="true" /></button>
               </>
             ) : (

@@ -2,14 +2,11 @@ import { useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  Bell,
   CalendarCheck,
   ChartBar,
   FolderOpen,
   HouseLine,
   NotePencil,
-  ShareNetwork,
-  ShieldCheck,
   Signpost,
 } from '@phosphor-icons/react'
 import { LISTING_SHARING_GROUPS } from '../../demo/v5Data.js'
@@ -28,7 +25,7 @@ import {
 import {
   AppointmentList,
   DashboardOverview,
-  DealCard,
+  TrackedDeal,
   EmptyState,
   Panel,
   SampleDeal,
@@ -39,7 +36,6 @@ import {
 import { areaArticle, formatBillions, formatDate, formatDateTime, formatMoney } from './dashboardFormat.js'
 
 
-const ICONS = { house: HouseLine, signpost: Signpost, shield: ShieldCheck, share: ShareNetwork, chart: ChartBar, calendar: CalendarCheck, folder: FolderOpen, bell: Bell }
 
 function nowIso() {
   return new Date().toISOString()
@@ -353,16 +349,11 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
     ...requestedViewings.map((item) => ({ id: `viewing-${item.id}`, title: 'Lịch xem cần phản hồi', detail: `Người mua đề nghị xem lúc ${formatDateTime(item.scheduledAt)}.`, record: `${item.title} · ${item.listingId}`, at: item.requestedAt, cta: 'Phản hồi', tone: 'warning', open: () => go('lich-xem') })),
   ]
 
-  const apps = [
-    { id: 'bat-dong-san', icon: 'house', name: 'Bất động sản của tôi', description: 'Danh sách hồ sơ Bất động sản liên kết với tài khoản.', open: () => onNavigate('#/vai-tro/seller/bat-dong-san') },
-    { id: 'tin-ban', icon: 'signpost', name: 'Tin bán của tôi', description: 'Giá chào, kênh đăng, phạm vi chia sẻ và yêu cầu chỉnh sửa.', open: () => go('tin-ban-cua-toi') },
-    { id: 'dai-dien', icon: 'shield', name: 'Xác nhận quyền đại diện', description: 'Đọc đề nghị của Môi giới và tự xác nhận.', badge: confirmations.filter(({ kind }) => kind === 'representation').length || null, open: () => go('xac-nhan?loai=dai-dien') },
-    { id: 'chia-se', icon: 'share', name: 'Xác nhận thông tin chia sẻ', description: 'Chọn nhóm dữ liệu Tin bán được chia sẻ.', badge: confirmations.filter(({ kind }) => kind === 'sharing').length || null, open: () => go('xac-nhan?loai=chia-se') },
-    { id: 'bao-cao', icon: 'chart', name: 'Báo cáo NCTT được chia sẻ', description: 'Đọc báo cáo Môi giới xuất bản cho tài sản của bạn.', badge: allReports.length || null, open: () => go('bao-cao') },
-    { id: 'lich-xem', icon: 'calendar', name: 'Lịch xem', description: 'Phản hồi đề nghị xem nhà của Người mua.', badge: requestedViewings.length || null, open: () => go('lich-xem') },
-    { id: 'giao-dich', icon: 'folder', name: 'Hồ sơ giao dịch của tôi', description: 'Tiến độ Thuế và VPĐKĐĐ của giao dịch.', open: () => go('giao-dich') },
-    { id: 'thong-bao', icon: 'bell', name: 'Thông báo', description: 'Thông báo về hồ sơ, Tin bán và giao dịch.', open: () => onNavigate('#/vai-tro/seller/thong-bao') },
-  ]
+  const apps = {
+    'tra-cuu': { open: () => onNavigate('#/tin-ban') },
+    'bao-cao': { badge: allReports.length || null, open: () => go('bao-cao') },
+    'giao-dich': { badge: transactions.length || null, open: () => go('giao-dich') },
+  }
 
   const listingCases = [...cases].sort((left, right) => Number(Boolean(right.projection.listing)) - Number(Boolean(left.projection.listing)))
   const stage = cases.some(({ projection }) => projection.transaction?.id) ? 'giai-doan-ho-so' : cases.some(({ projection }) => projection.listing) ? 'chuan-bi-tin-ban' : 'quyen-dai-dien'
@@ -389,7 +380,6 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
         completed: { value: completed.length, hint: `${processing.length} đang xử lý`, onOpen: () => go('giao-dich') },
       }}
       apps={apps}
-      icons={ICONS}
       listings={{
         meta: `${cases.length} hồ sơ · ${activeListings.length} đang bán`,
         items: listingCases.map(({ projection }) => sellerListingItem(projection, {
@@ -401,7 +391,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
       deals={{
         meta: `${transactions.length} giao dịch`,
         content: transactions.length
-          ? transactions.map(({ caseId, projection }) => <SellerDeal key={caseId} caseId={caseId} projection={projection} onNavigate={onNavigate} />)
+          ? transactions.map(({ caseId, projection }) => <TrackedDeal key={caseId} caseId={caseId} roleId="seller" projection={projection} onNavigate={onNavigate} />)
           : <SampleDeal viewer="seller" />,
       }}
       articles={articles}
@@ -430,9 +420,9 @@ function reportArticle(entry) {
 /** “Tin bán của tôi” card data for one linked property; managing it happens in the full view. */
 function sellerListingItem(projection, { pending, onOpen }) {
   const listing = projection.listing
-  const id = projection.property.id
   return {
-    testId: `dash-listing-card-${id}`,
+    id: projection.property.id,
+    propertyId: projection.property.id,
     type: listing?.propertyType,
     status: listing?.status ?? 'Chưa có Tin bán',
     statusTone: isPublished(projection) ? 'success' : listing ? 'warning' : 'neutral',
@@ -442,37 +432,13 @@ function sellerListingItem(projection, { pending, onOpen }) {
     location: projection.property.location,
     askingPrice: listing?.askingPrice?.value,
     area: listing?.area,
-    facts: [
-      { label: 'PLID', value: listing?.id ?? 'Chưa cấp', mono: true, testId: `dash-plid-${id}` },
-      { label: 'Môi giới', value: brokerLabel(projection.representation), testId: `dash-broker-${id}` },
-      { label: 'Kênh đăng', value: isPublished(projection) ? 'HouseNow' : 'Chưa phát hành' },
-      projection.transaction?.id
-        ? { label: 'Giao dịch', value: projection.transaction.status }
-        : { label: 'Tiếp theo', value: nextListingStep(projection).label },
-    ],
-    footer: id,
-    actions: <button type="button" className="dash-button" onClick={onOpen}>Chi tiết <ArrowRight weight="bold" aria-hidden="true" /></button>,
+    plid: listing?.id,
+    broker: brokerLabel(projection.representation),
+    channel: isPublished(projection) ? 'HouseNow' : 'Chưa phát hành',
+    next: projection.transaction?.id
+      ? { label: 'Giao dịch', value: projection.transaction.status }
+      : { label: 'Tiếp theo', value: nextListingStep(projection).label },
   }
-}
-
-function SellerDeal({ caseId, projection, onNavigate }) {
-  const progress = transactionProgress(caseId, projection)
-  const listing = projection.listing
-  const rep = projection.representation?.parties?.representative
-  const distribution = projection.houseNowDistribution
-  return (
-    <DealCard
-      testId={`dash-transaction-${projection.transaction.id}`}
-      property={{ label: projection.property.label, type: listing?.propertyType, listingStatus: listing?.status, location: projection.property.location, askingPrice: listing?.askingPrice?.value, area: listing?.area, ids: [projection.property.id, listing?.id, projection.transaction.id] }}
-      broker={{ name: rep?.maskedName ?? 'Chưa xác lập', organization: rep?.organization }}
-      platform={{ name: distribution?.status === 'Đã phát hành' ? 'HouseNow' : 'Chưa phát hành', detail: distribution?.externalListingId }}
-      status={projection.transaction.status}
-      statusTone={projection.transaction.completedAt ? 'success' : 'warning'}
-      steps={progress.steps}
-      next={progress.next ? `${progress.next.label} · ${progress.next.owner}` : 'Đã hoàn thành sang tên'}
-      action={<button type="button" className="dash-button" onClick={() => onNavigate(`#/vai-tro/seller/ho-so/${projection.transaction.id}`)}>Mở hồ sơ giao dịch <ArrowRight aria-hidden="true" /></button>}
-    />
-  )
 }
 
 function ReportCard({ entry }) {
