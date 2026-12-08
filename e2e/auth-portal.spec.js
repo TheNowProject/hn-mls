@@ -289,6 +289,13 @@ test('landing công khai: số liệu HouseNow lọc theo khu vực và loại h
   await page.getByTestId('remove-filter-gia').click()
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(2)
 
+  // The public service opens properties open for registration, with no listings mixed in.
+  await page.goto('/')
+  await page.getByTestId('service-sales-right').click()
+  await expect(page).toHaveURL(/#\/tin-ban\?trang-thai=co-the-dang-ky$/)
+  await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid^="registrable-NPID-"]').first()).toBeVisible()
+
   // A gated service sends the visitor to sign in and then opens that service for their role.
   await page.goto('/')
   await page.getByTestId('service-notifications').click()

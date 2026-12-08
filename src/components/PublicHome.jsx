@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Bell,
   Buildings,
-  CalendarCheck,
   ChartBar,
   ChartLineUp,
   CheckCircle,
@@ -19,6 +18,7 @@ import {
   Newspaper,
   Path,
   ShieldCheck,
+  Signature,
   SignIn,
   TreeStructure,
 } from '@phosphor-icons/react'
@@ -41,7 +41,7 @@ const PERSONAS = Object.freeze([
   {
     id: 'buyer',
     icon: MagnifyingGlass,
-    title: 'Tôi muốn mua',
+    title: 'Tôi là người mua nhà',
     points: ['Tìm Tin bán đang chào bán.', 'Xem thông tin và nguồn dữ liệu của từng Tin bán.', 'Kết nối Môi giới, đề nghị lịch xem.'],
     cta: 'Tìm Tin bán',
     action: { href: ACTIVE_LISTINGS_HASH },
@@ -49,7 +49,7 @@ const PERSONAS = Object.freeze([
   {
     id: 'seller',
     icon: House,
-    title: 'Tôi muốn bán',
+    title: 'Tôi là người bán nhà',
     points: ['Theo dõi hồ sơ Bất động sản của bạn.', 'Xác nhận quyền đại diện và thông tin được chia sẻ.', 'Theo dõi Tin bán và tiến độ giao dịch.'],
     cta: 'Đăng nhập để theo dõi hồ sơ',
     action: { login: RETURN_WORKSPACE },
@@ -75,7 +75,7 @@ const SERVICES = Object.freeze([
   { id: 'living-registry', icon: TreeStructure, name: 'Hồ sơ Bất động sản', description: 'Xem một hồ sơ nối Bất động sản, Tin bán và Giao dịch của bạn.', access: 'Cần đăng nhập', login: RETURN_WORKSPACE },
   { id: 'property-history', icon: ClockCounterClockwise, name: 'Lịch sử thông tin được phép xem', description: 'Xem lịch sử chuyển nhượng và thế chấp theo đúng phạm vi tài khoản.', access: 'Cần đăng nhập', login: RETURN_WORKSPACE },
   { id: 'nctt-report', icon: ChartLineUp, name: 'Báo cáo nghiên cứu thị trường', description: 'Môi giới lập báo cáo NCTT từ Tin bán được đại diện để tư vấn giá.', access: 'Dành cho Môi giới', login: '#/vai-tro/agent/cma' },
-  { id: 'showings', icon: CalendarCheck, name: 'Lịch xem bất động sản', description: 'Điều phối lịch xem và phản hồi sau buổi xem.', access: 'Bản giới thiệu', intro: true },
+  { id: 'sales-right', icon: Signature, name: 'Đăng ký quyền bán', description: 'Môi giới tìm Bất động sản có thể đăng ký và gửi yêu cầu đại diện cho Người bán.', access: 'Xem công khai', href: '#/tin-ban?trang-thai=co-the-dang-ky' },
   { id: 'transaction-dossier', icon: FolderOpen, name: 'Hồ sơ giao dịch', description: 'Theo dõi một hồ sơ cho mỗi giao dịch, mở theo phạm vi của bạn.', access: 'Cần đăng nhập', login: RETURN_WORKSPACE },
   { id: 'notifications', icon: Bell, name: 'Thông báo và việc cần làm', description: 'Nhận yêu cầu xác nhận, nghĩa vụ Thuế và việc cần làm tiếp theo.', access: 'Cần đăng nhập', login: RETURN_NOTIFICATIONS },
 ])
@@ -486,21 +486,16 @@ function Journey() {
             </li>
           ))}
         </ol>
-        <div className="landing-home-center">
-          <a className="landing-portal-more" href={TUTORIAL_URL} data-testid="journey-tutorial">
-            Xem hướng dẫn hành trình <ArrowRight weight="bold" aria-hidden="true" />
-          </a>
-        </div>
       </div>
     </section>
   )
 }
 
-function Services({ appCount, onLogin, onIntro, onNavigate }) {
+function Services({ onLogin, onNavigate }) {
   return (
     <section id="muc-dich-vu" className="landing-home-section" aria-labelledby="landing-home-services-title">
       <div className="landing-v5-container">
-        <SectionHeading id="landing-home-services-title" eyebrow="Dịch vụ nổi bật" title="Dịch vụ trên HNRE">
+        <SectionHeading id="landing-home-services-title" eyebrow="Dịch vụ nổi bật" title="Dịch vụ tiêu biểu">
           Các dịch vụ cần đăng nhập sẽ mở tiếp đúng nơi bạn chọn sau khi đăng nhập.
         </SectionHeading>
         <ul className="landing-portal-grid landing-home-services">
@@ -511,23 +506,18 @@ function Services({ appCount, onLogin, onIntro, onNavigate }) {
                 <button
                   type="button"
                   className="landing-portal-tile"
-                  onClick={() => (service.intro ? onIntro() : onLogin(service.login))}
+                  onClick={() => (service.href ? onNavigate(service.href) : onLogin(service.login))}
                   data-testid={`service-${service.id}`}
                 >
                   <span className="landing-portal-tile__icon" aria-hidden="true"><Icon weight="duotone" /></span>
                   <strong>{service.name}</strong>
                   <small>{service.description}</small>
-                  <span className={`landing-portal-sample${service.intro ? ' is-external' : ''}`}>{service.access}</span>
+                  <span className="landing-portal-sample">{service.access}</span>
                 </button>
               </li>
             )
           })}
         </ul>
-        <div className="landing-home-center">
-          <button type="button" className="landing-home-secondary" onClick={() => onNavigate('#/ung-dung')} data-testid="services-portal">
-            Xem đủ {appCount} ứng dụng cho Môi giới và hội viên <ArrowRight weight="bold" aria-hidden="true" />
-          </button>
-        </div>
       </div>
     </section>
   )
@@ -543,10 +533,10 @@ function FinalCta({ onNavigate, onLogin }) {
         </div>
         <div className="landing-home-actions">
           <button type="button" className="landing-portal-primary" onClick={() => onNavigate(ACTIVE_LISTINGS_HASH)} data-testid="final-buy">
-            <MagnifyingGlass weight="bold" aria-hidden="true" /> Tôi muốn mua
+            <MagnifyingGlass weight="bold" aria-hidden="true" /> Tôi là người mua nhà
           </button>
           <button type="button" className="landing-home-secondary is-inverse" onClick={() => onLogin(RETURN_WORKSPACE)} data-testid="final-sell">
-            <House weight="bold" aria-hidden="true" /> Tôi muốn bán
+            <House weight="bold" aria-hidden="true" /> Tôi là người bán nhà
           </button>
         </div>
       </div>
@@ -555,7 +545,7 @@ function FinalCta({ onNavigate, onLogin }) {
 }
 
 /** Sections of the signed-out landing page, top to bottom below the header. */
-export function PublicHome({ listings, appCount, onNavigate, onLogin, onIntro }) {
+export function PublicHome({ listings, onNavigate, onLogin }) {
   const activeListings = useMemo(() => listings.filter(isActivePublicListing), [listings])
   const featured = activeListings.slice(0, FEATURED_LISTING_LIMIT)
   return (
@@ -568,7 +558,7 @@ export function PublicHome({ listings, appCount, onNavigate, onLogin, onIntro })
       <Market onNavigate={onNavigate} />
       <FeaturedListings listings={featured} onNavigate={onNavigate} />
       <Journey />
-      <Services appCount={appCount} onLogin={onLogin} onIntro={onIntro} onNavigate={onNavigate} />
+      <Services onLogin={onLogin} onNavigate={onNavigate} />
       <FinalCta onNavigate={onNavigate} onLogin={onLogin} />
     </>
   )

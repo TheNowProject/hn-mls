@@ -102,7 +102,6 @@ const LISTING_STATUS_FILTERS = Object.freeze([
   { id: 'active', label: 'Đang bán' },
   { id: 'registrable', label: 'Có thể đăng ký' },
 ])
-const APP_COUNT = APP_GROUPS.reduce((total, group) => total + group.apps.length, 0)
 // Filters a landing-page link can set on Tin bán; each shows as a removable chip.
 const LISTING_URL_FILTERS = Object.freeze([
   { key: 'khu-vuc', label: 'Quận/Huyện', format: (value) => value },
@@ -318,8 +317,8 @@ export function LandingPage({
   const showAppSearch = Boolean(account) || view === 'portal'
 
   // Signed-out visitors are asked to sign in; signed-in members see the introduction notice.
-  function showIntroNotice(text = INTRO_NOTICE, { introOnly = false } = {}) {
-    const next = account || introOnly
+  function showIntroNotice(text = INTRO_NOTICE) {
+    const next = account
       ? { text, needsLogin: false }
       : { text: LOGIN_REQUIRED_NOTICE, needsLogin: true }
     setIntroNotice(null)
@@ -584,10 +583,8 @@ export function LandingPage({
         ) : isPublicHome ? (
           <PublicHome
             listings={publicListings}
-            appCount={APP_COUNT}
             onNavigate={onNavigate}
             onLogin={onLogin}
-            onIntro={() => showIntroNotice(INTRO_NOTICE, { introOnly: true })}
           />
         ) : view === 'article' ? (
           <ArticleView articleId={articleId} />
