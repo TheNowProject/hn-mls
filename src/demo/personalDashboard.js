@@ -4,7 +4,7 @@ import { LISTING_SHARING_GROUPS, PUBLIC_LISTINGS, REGISTRABLE_PROPERTIES } from 
 import { V5_CASES } from './v5Cases.js'
 
 // Personal data behind “Tổng quan của tôi” for Người mua and Người bán accounts: buyer needs,
-// saved and compared Tin bán, viewing appointments, and the Người bán's listing correction
+// saved and compared Tin bán, and the Người bán's listing correction
 // requests. It is kept beside the V5 journey state, never inside it: nothing here changes a
 // Property, Listing, Representation or Transaction. Listings, properties and transactions are
 // always read from the journey projections passed in.
@@ -12,12 +12,6 @@ import { V5_CASES } from './v5Cases.js'
 export const DASHBOARD_STORAGE_KEY = 'hnre:personal-dashboard:2026-12:v1'
 export const COMPARE_LIMIT = 4
 export const PROPERTY_TYPES = Object.freeze(['Căn hộ chung cư', 'Nhà ở riêng lẻ'])
-export const APPOINTMENT_STATUSES = Object.freeze({
-  requested: 'Đề nghị',
-  confirmed: 'Đã xác nhận',
-  declined: 'Đã từ chối',
-  cancelled: 'Đã hủy',
-})
 export const CORRECTION_PENDING = 'Chờ Sàn xử lý'
 
 const BILLION = 1_000_000_000
@@ -37,9 +31,9 @@ export const KNOWN_DISTRICTS = Object.freeze([...new Set([
   ...REGISTRABLE_PROPERTIES.map(({ location }) => location.district),
 ])].sort((left, right) => left.localeCompare(right, 'vi')))
 
-/** @returns {{ version: 1, accounts: Record<string, any>, appointments: any[], correctionRequests: any[] }} */
+/** @returns {{ version: 1, accounts: Record<string, any>, correctionRequests: any[] }} */
 export function emptyDashboardStore() {
-  return { version: 1, accounts: {}, appointments: [], correctionRequests: [] }
+  return { version: 1, accounts: {}, correctionRequests: [] }
 }
 
 /**
@@ -53,7 +47,6 @@ export function restoreDashboardStore(raw) {
     const value = JSON.parse(raw)
     if (value?.version !== 1
       || !value.accounts || typeof value.accounts !== 'object'
-      || !Array.isArray(value.appointments)
       || !Array.isArray(value.correctionRequests)) throw new Error('shape')
     return { store: value, error: null }
   } catch {
@@ -128,58 +121,6 @@ function nextId(prefix, items) {
   return `${prefix}-${String(items.length + 1).padStart(4, '0')}`
 }
 
-const isOpenAppointment = ({ status }) => status === APPOINTMENT_STATUSES.requested || status === APPOINTMENT_STATUSES.confirmed
-
-/**
- * A Người mua proposes a viewing for a public Tin bán. One open request per buyer and Tin bán;
- * the time must be in the future.
- */
-export function requestViewing(store, { username, buyerName, listing, scheduledAt, note = '', now }) {
-  if (!listing?.id || !scheduledAt || Number.isNaN(Date.parse(scheduledAt)) || Date.parse(scheduledAt) <= Date.parse(now)) return store
-  if (store.appointments.some((item) => item.buyer === username && item.listingId === listing.id && isOpenAppointment(item))) return store
-  return {
-    ...store,
-    appointments: [...store.appointments, {
-      id: nextId('LX-HN', store.appointments),
-      listingId: listing.id,
-      propertyId: listing.propertyId,
-      title: listing.title,
-      buyer: username,
-      buyerName,
-      scheduledAt,
-      note: String(note).trim().slice(0, 200),
-      status: APPOINTMENT_STATUSES.requested,
-      requestedAt: now,
-      history: [{ status: APPOINTMENT_STATUSES.requested, by: 'buyer', at: now }],
-    }],
-  }
-}
-
-function updateAppointment(store, id, guard, status, by, now) {
-  const target = store.appointments.find((item) => item.id === id)
-  if (!target || !guard(target)) return store
-  return {
-    ...store,
-    appointments: store.appointments.map((item) => (item.id !== id ? item : {
-      ...item,
-      status,
-      history: [...item.history, { status, by, at: now }],
-    })),
-  }
-}
-
-/** The requesting Người mua cancels an open viewing. */
-export function cancelViewing(store, { id, username, now }) {
-  return updateAppointment(store, id, (item) => item.buyer === username && isOpenAppointment(item), APPOINTMENT_STATUSES.cancelled, 'buyer', now)
-}
-
-/** The Người bán answers a requested viewing on one of their own published Tin bán. */
-export function respondViewing(store, { id, decision, sellerListingIds, now }) {
-  const status = decision === 'confirm' ? APPOINTMENT_STATUSES.confirmed : decision === 'decline' ? APPOINTMENT_STATUSES.declined : null
-  if (!status) return store
-  return updateAppointment(store, id, (item) => item.status === APPOINTMENT_STATUSES.requested && sellerListingIds.includes(item.listingId), status, 'seller', now)
-}
-
 /**
  * The Người bán asks the Sàn to change the asking price of their own Tin bán. Same rules as the
  * marketplace correction flow: a different positive price, a 3–160 character reason, and one open
@@ -231,10 +172,6 @@ export function buyerInventory(publicListings) {
 export function newMatches(listings, data) {
   const seen = new Set(data.seenMatches)
   return listings.filter((listing) => matchesNeeds(listing, data.needs) && !seen.has(listing.id))
-}
-
-export function isUpcoming(appointment, now) {
-  return isOpenAppointment(appointment) && Date.parse(appointment.scheduledAt) >= Date.parse(now)
 }
 
 const PROCESSING_SOURCE_LABELS = Object.freeze({ tax: 'Cơ quan Thuế', landRegistry: 'VPĐKĐĐ' })

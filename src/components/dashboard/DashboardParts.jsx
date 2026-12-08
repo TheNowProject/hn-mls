@@ -3,8 +3,6 @@ import {
   BookmarkSimple,
   BookOpenText,
   Buildings,
-  CalendarCheck,
-  CalendarX,
   ChartBar,
   CheckCircle,
   Circle,
@@ -16,9 +14,9 @@ import {
   MapPin,
   Scales,
 } from '@phosphor-icons/react'
-import { APPOINTMENT_STATUSES, transactionProgress } from '../../demo/personalDashboard.js'
+import { transactionProgress } from '../../demo/personalDashboard.js'
 import { V5_CASES } from '../../demo/v5Cases.js'
-import { appointmentTone, formatArea, formatBillions, formatDate, formatDateTime, formatLocation, maskName } from './dashboardFormat.js'
+import { formatArea, formatBillions, formatDate, formatDateTime, formatLocation } from './dashboardFormat.js'
 
 // Shared building blocks of “Tổng quan của tôi”. They reuse the application portal's panel,
 // tile, filter and button classes so new blocks share its look.
@@ -57,9 +55,10 @@ export function AppGrid({ apps, onOpen }) {
         const { Icon } = app
         return (
           <li key={app.id}>
-            <button type="button" className="landing-portal-tile" onClick={() => onOpen(app)} data-testid={`dash-app-${app.id}`}>
+            <button type="button" className="landing-portal-tile dash-app-tile" onClick={() => onOpen(app)} data-testid={`dash-app-${app.id}`}>
               <span className="landing-portal-tile__icon" aria-hidden="true"><Icon weight="duotone" /></span>
-              <strong>{app.name}{app.badge ? <span className="dash-tile-badge">{app.badge}</span> : null}</strong>
+              {app.badge ? <span className="dash-tile-badge" aria-label={`${app.badge} mục`}>{app.badge}</span> : null}
+              <strong>{app.name}</strong>
               <small>{app.description}</small>
             </button>
           </li>
@@ -119,49 +118,6 @@ export function Steps({ steps, testId }) {
 
 export function StatusPill({ children, tone = 'neutral' }) {
   return <span className={`dash-pill is-${tone}`}>{children}</span>
-}
-
-/**
- * Appointments in the account's scope, shared by both dashboards. `viewer` decides which
- * counterpart is shown and which actions are available.
- */
-export function AppointmentList({ appointments, viewer, responsibleFor, onCancel, onRespond, onOpenListing, compact = false }) {
-  if (!appointments.length) return null
-  return (
-    <ul className={`dash-appointments${compact ? ' is-compact' : ''}`}>
-      {appointments.map((item) => (
-        <li key={item.id} data-testid={`dash-appointment-${item.id}`}>
-          <div className="dash-appointments__when">
-            {item.status === APPOINTMENT_STATUSES.cancelled || item.status === APPOINTMENT_STATUSES.declined
-              ? <CalendarX aria-hidden="true" /> : <CalendarCheck aria-hidden="true" />}
-            <strong>{formatDateTime(item.scheduledAt)}</strong>
-          </div>
-          <div className="dash-appointments__body">
-            <button type="button" className="dash-link" onClick={() => onOpenListing(item)}>{item.title}</button>
-            <small className="landing-portal-mono">{item.listingId} · {item.id}</small>
-            <StatusPill tone={appointmentTone(item.status)}>{item.status}</StatusPill>
-            {compact ? null : (
-              <dl className="dash-facts">
-                <div><dt>Người phụ trách</dt><dd>{responsibleFor(item)}</dd></div>
-                {viewer === 'seller' ? <div><dt>Người mua</dt><dd>{maskName(item.buyerName)}</dd></div> : null}
-                <div><dt>Liên hệ</dt><dd>Chưa được chia sẻ trong bản demo</dd></div>
-                {item.note ? <div><dt>Ghi chú</dt><dd>{item.note}</dd></div> : null}
-              </dl>
-            )}
-            {!compact && viewer === 'buyer' && onCancel && (item.status === APPOINTMENT_STATUSES.requested || item.status === APPOINTMENT_STATUSES.confirmed) ? (
-              <button type="button" className="dash-button is-quiet" onClick={() => onCancel(item)} data-testid={`dash-cancel-${item.id}`}>Hủy lịch</button>
-            ) : null}
-            {!compact && viewer === 'seller' && onRespond && item.status === APPOINTMENT_STATUSES.requested ? (
-              <span className="dash-actions">
-                <button type="button" className="landing-portal-primary" onClick={() => onRespond(item, 'confirm')} data-testid={`dash-confirm-${item.id}`}>Đồng ý lịch</button>
-                <button type="button" className="dash-button is-quiet" onClick={() => onRespond(item, 'decline')} data-testid={`dash-decline-${item.id}`}>Từ chối</button>
-              </span>
-            ) : null}
-          </div>
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 /** A public Tin bán card for the buyer: only fields of the public projection. */
@@ -279,7 +235,7 @@ export function MyListingCard({ item }) {
     item.next,
   ]
   return (
-    <article className="dash-listing" data-testid={`dash-listing-card-${item.id}`}>
+    <article className={`dash-listing${item.update ? ' is-updated' : ''}`} data-testid={`dash-listing-card-${item.id}`}>
       <div className="dash-listing__media" aria-label="Chưa có ảnh từ nguồn">
         <TypeIcon weight="duotone" aria-hidden="true" />
         <small>Chưa có ảnh từ nguồn</small>
@@ -287,6 +243,7 @@ export function MyListingCard({ item }) {
       </div>
       <div className="dash-listing__body">
         <span className="dash-eyebrow"><StatusPill tone={item.statusTone}>{item.status}</StatusPill></span>
+        {item.update ? <p className="dash-listing__update" data-testid={`dash-listing-update-${item.id}`}><Info weight="fill" aria-hidden="true" /> {item.update}</p> : null}
         <h3><button type="button" className="dash-link" onClick={item.onOpen}>{item.title}</button></h3>
         <p><MapPin aria-hidden="true" /> {formatLocation(item.location)}</p>
         <div className="dash-listing__price">

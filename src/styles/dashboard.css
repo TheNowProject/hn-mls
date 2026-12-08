@@ -242,11 +242,31 @@
   color: var(--patina);
 }
 
+.dash-app-tile {
+  position: relative;
+}
+
+.landing-portal-grid.dash-app-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 34rem) {
+  .landing-portal-grid.dash-app-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dash-app-tile strong {
+    padding-right: 1.8rem;
+  }
+}
+
 .dash-tile-badge {
-  display: inline-grid;
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  display: grid;
   min-width: 1.25rem;
   height: 1.25rem;
-  margin-left: 0.4rem;
   place-items: center;
   padding-inline: 0.3rem;
   border-radius: var(--radius-pill);
@@ -478,6 +498,26 @@
 .dash-listing__media small {
   color: var(--color-ink-muted);
   font-size: 0.66rem;
+}
+
+.dash-listing.is-updated {
+  border-color: var(--coral-signal);
+  box-shadow: 0 0 0 1px var(--coral-signal);
+}
+
+.dash-listing p.dash-listing__update {
+  align-items: flex-start;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--coral-signal) 12%, transparent);
+  color: var(--ledger-ink);
+  font-weight: 600;
+}
+
+.dash-listing__update svg {
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--coral-signal);
 }
 
 .dash-listing__new {
@@ -890,6 +930,10 @@
 
 .dash-card-row .dash-listing__body {
   grid-template-rows: auto auto auto auto auto 1fr auto;
+}
+
+.dash-card-row .dash-listing.is-updated .dash-listing__body {
+  grid-template-rows: auto auto auto auto auto auto 1fr auto;
 }
 
 .dash-card-row .dash-listing__actions {

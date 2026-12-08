@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
   BookmarkSimple,
-  CalendarCheck,
   ChartBar,
   FileText,
   FolderOpen,
@@ -12,25 +11,20 @@ import {
 import { V5_CASES } from '../../demo/v5Cases.js'
 import { guidesFor } from '../../demo/dashboardGuides.js'
 import {
-  APPOINTMENT_STATUSES,
   COMPARE_LIMIT,
   KNOWN_DISTRICTS,
   PRICE_BUCKETS,
   PROPERTY_TYPES,
   buyerCases,
-  cancelViewing,
-  isUpcoming,
   markMatchesSeen,
   matchesNeeds,
   newMatches,
   openWorkItems,
-  requestViewing,
   setNeeds,
   toggleCompare,
   toggleSaved,
 } from '../../demo/personalDashboard.js'
 import {
-  AppointmentList,
   DashboardOverview,
   TrackedDeal,
   SampleDeal,
@@ -40,8 +34,6 @@ import {
 } from './DashboardParts.jsx'
 import { areaArticle, districtSlug, formatArea, formatBillions, formatDateTime, formatLocation, formatMillionsPerM2, formatMoney } from './dashboardFormat.js'
 
-
-const RESPONSIBLE = 'Môi giới phụ trách Tin bán'
 
 function nowIso() {
   return new Date().toISOString()
@@ -152,29 +144,6 @@ function NeedsForm({ needs, onSave, onCancel }) {
   )
 }
 
-function ViewingForm({ listing, onSubmit }) {
-  const [when, setWhen] = useState('')
-  const [note, setNote] = useState('')
-  const [error, setError] = useState('')
-  function submit(event) {
-    event.preventDefault()
-    const scheduledAt = when ? new Date(when).toISOString() : ''
-    if (!scheduledAt || Date.parse(scheduledAt) <= Date.now()) {
-      setError('Chọn thời gian xem trong tương lai.')
-      return
-    }
-    if (!onSubmit({ listing, scheduledAt, note })) setError('Bạn đã có lịch xem đang mở cho Tin bán này.')
-  }
-  return (
-    <form className="dash-form" onSubmit={submit} data-testid="dash-viewing-form">
-      <label><span>Thời gian mong muốn</span><input type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} required data-testid="dash-viewing-time" /></label>
-      <label><span>Ghi chú cho người phụ trách (tùy chọn)</span><textarea rows="2" maxLength="200" value={note} onChange={(event) => setNote(event.target.value)} /></label>
-      {error ? <p className="dash-form__error" role="alert">{error}</p> : null}
-      <button type="submit" className="landing-portal-primary" data-testid="dash-viewing-submit"><CalendarCheck aria-hidden="true" /> Gửi đề nghị lịch xem</button>
-    </form>
-  )
-}
-
 function ViewHeader({ title, lede, onBack, children }) {
   return (
     <header className="dash-view-header">
@@ -186,7 +155,7 @@ function ViewHeader({ title, lede, onBack, children }) {
   )
 }
 
-export default function BuyerDashboard({ account, store, data, update, go, onNavigate, caseProjections, inventory, reports, segments, params }) {
+export default function BuyerDashboard({ account, data, update, go, onNavigate, caseProjections, inventory, reports, segments, params }) {
   const [seenAtMount] = useState(() => new Set(data.seenMatches))
   // Opening the matching list marks its Tin bán as seen, which is what “Tin mới phù hợp” counts.
   const viewingMatches = segments[0] === 'tin-ban' && !segments[1] && params.get('phu-hop') === '1'
@@ -195,13 +164,9 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
     const ids = inventory.filter((listing) => matchesNeeds(listing, data.needs)).map(({ id }) => id)
     update((current) => markMatchesSeen(current, account.username, ids))
   }, [viewingMatches, data.needs, inventory, account.username]) // eslint-disable-line react-hooks/exhaustive-deps
-  const now = nowIso()
   const needs = data.needs
   const savedIds = new Set(data.saved.map(({ listingId }) => listingId))
   const unseen = needs ? newMatches(inventory, data) : []
-  const myAppointments = store.appointments.filter(({ buyer }) => buyer === account.username)
-    .sort((left, right) => Date.parse(left.scheduledAt) - Date.parse(right.scheduledAt))
-  const upcoming = myAppointments.filter((item) => isUpcoming(item, now))
   const transactions = buyerCases(caseProjections)
   const savedChanges = data.saved.map((entry) => {
     const current = inventory.find(({ id }) => id === entry.listingId)
@@ -223,21 +188,6 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
     onToggleSave: () => update((current) => toggleSaved(current, account.username, listing, nowIso()), savedIds.has(listing.id) ? 'Đã bỏ lưu Tin bán.' : 'Đã lưu Tin bán.'),
     onToggleCompare: () => update((current) => toggleCompare(current, account.username, listing.id), data.compare.includes(listing.id) ? 'Đã bỏ khỏi danh sách so sánh.' : 'Đã thêm vào danh sách so sánh.'),
   })
-
-  function submitViewing({ listing, scheduledAt, note }) {
-    return update((current) => requestViewing(current, { username: account.username, buyerName: account.displayName, listing, scheduledAt, note, now: nowIso() }), 'Đã gửi đề nghị lịch xem.')
-  }
-
-  const appointmentList = (items, compact = false) => (
-    <AppointmentList
-      appointments={items}
-      viewer="buyer"
-      compact={compact}
-      responsibleFor={() => RESPONSIBLE}
-      onOpenListing={(item) => go(`tin-ban/${item.listingId}`)}
-      onCancel={(item) => update((current) => cancelViewing(current, { id: item.id, username: account.username, now: nowIso() }), 'Đã hủy lịch xem.')}
-    />
-  )
 
   // ---------- sub views ----------
 
@@ -273,8 +223,6 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
         </div>
       )
     }
-    const openForListing = myAppointments.filter(({ listingId }) => listingId === listing.id)
-    const hasOpen = openForListing.some(({ status }) => status === APPOINTMENT_STATUSES.requested || status === APPOINTMENT_STATUSES.confirmed)
     const unit = listing.area?.value ? listing.askingPrice.value / listing.area.value : null
     return (
       <div className="dash-view">
@@ -299,11 +247,10 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
             </div>
             <p className="dash-muted">Trang chỉ hiển thị trường dữ liệu công khai của Tin bán. Ảnh, mô tả và thông tin liên hệ chưa được nguồn chia sẻ.</p>
           </section>
-          <aside className="landing-portal-panel dash-panel">
-            <header className="landing-portal-panel__header"><h2>Lịch xem</h2></header>
-            {openForListing.length ? appointmentList(openForListing) : null}
-            {hasOpen ? <p className="dash-muted">Bạn đã có lịch xem đang mở cho Tin bán này.</p> : <ViewingForm listing={listing} onSubmit={submitViewing} />}
-            <p className="dash-muted">Người phụ trách: {RESPONSIBLE} ({listing.provenance?.source}). Thông tin liên hệ chỉ hiển thị khi được cho phép.</p>
+          <aside className="landing-portal-panel dash-panel" data-testid="dash-listing-next">
+            <header className="landing-portal-panel__header"><h2>Bước tiếp theo</h2></header>
+            <p>{buyerNextStep(listing, transactions).value}</p>
+            <p className="dash-muted">Môi giới phụ trách: {representativeOfListing(listing.id) ?? 'liên hệ qua HNRE'} ({listing.provenance?.source}). Khi hợp đồng được công chứng, Môi giới khai báo giao dịch và hồ sơ hiển thị trong “Hồ sơ giao dịch của tôi”.</p>
           </aside>
         </div>
       </div>
@@ -423,19 +370,6 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
     )
   }
 
-  if (view === 'lich-xem') {
-    return (
-      <div className="dash-view">
-        <ViewHeader title="Lịch xem" lede="Các đề nghị xem nhà của tài khoản; thay đổi ghi vào cùng bản ghi lịch mà Người bán nhìn thấy." onBack={() => go()} />
-        {myAppointments.length ? <section className="landing-portal-panel dash-panel">{appointmentList([...myAppointments].reverse())}</section> : (
-          <EmptyState icon={CalendarCheck} title="Chưa có lịch xem" action={<button type="button" className="dash-button" onClick={() => go('tin-ban')}>Tìm Tin bán để đặt lịch</button>} testId="dash-appointments-empty">
-            Mở một Tin bán và gửi đề nghị thời gian xem.
-          </EmptyState>
-        )}
-      </div>
-    )
-  }
-
   if (view === 'giao-dich' || view === 'tai-lieu') {
     return (
       <div className="dash-view">
@@ -478,12 +412,6 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
       tone: 'warning',
       open: () => onNavigate(`#/vai-tro/buyer/ho-so/${projection.transaction.id}`),
     }))),
-    ...myAppointments.filter(({ status }) => status === APPOINTMENT_STATUSES.declined).map((item) => ({
-      id: `declined-${item.id}`, title: 'Lịch xem bị từ chối', detail: 'Đề nghị một thời gian khác nếu bạn vẫn quan tâm.', record: `${item.title} · ${item.listingId}`, at: item.scheduledAt, cta: 'Đề nghị lại', tone: 'warning', open: () => go(`tin-ban/${item.listingId}`),
-    })),
-    ...upcoming.filter(({ status }) => status === APPOINTMENT_STATUSES.confirmed).map((item) => ({
-      id: `confirmed-${item.id}`, title: 'Lịch xem đã được xác nhận', detail: 'Kiểm tra thời gian và chuẩn bị câu hỏi cho buổi xem.', record: `${item.title} · ${item.listingId}`, at: item.scheduledAt, cta: 'Xem lịch', tone: 'success', open: () => go('lich-xem'),
-    })),
     ...(unseen.length ? [{ id: 'new-matches', title: `${unseen.length} Tin bán mới phù hợp nhu cầu`, detail: 'Tin bán đang chào phù hợp khu vực, loại hình và ngân sách mà bạn chưa xem.', cta: 'Xem Tin bán', tone: 'info', open: () => go('tin-ban?phu-hop=1') }] : []),
     ...savedChanges.filter(({ priceChanged, unavailable }) => priceChanged || unavailable).map((entry) => ({
       id: `saved-${entry.listingId}`,
@@ -503,7 +431,7 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
   }
 
   const savedListings = savedChanges.filter(({ current }) => current).map(({ current }) => current)
-  const awaiting = upcoming.filter(({ status }) => status === APPOINTMENT_STATUSES.requested)
+  const openItems = transactions.flatMap(({ projection }) => openWorkItems(projection))
   const completed = transactions.filter(({ projection }) => projection.transaction.completedAt)
   const firstDistrict = needs?.districts[0]
   const articles = [firstDistrict ? areaArticle(firstDistrict, inventory) : null, ...guidesFor('buyer')]
@@ -514,17 +442,17 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
       account={account}
       context={`Ngữ cảnh: Tìm mua · ${account.memberCode}`}
       tasks={tasks}
-      emptyTasks="Bạn không có lịch xem, phản hồi hay việc giao dịch nào cần xử lý."
+      emptyTasks="Bạn không có yêu cầu hay việc giao dịch nào cần xử lý."
       metrics={{
         properties: { value: data.saved.length, hint: 'Tin bán bạn đã lưu để theo dõi', onOpen: () => go('da-luu') },
         selling: { value: savedListings.length, hint: 'Tin đã lưu còn đang chào bán', onOpen: () => go('da-luu') },
-        pending: { value: awaiting.length, hint: 'Lịch xem chờ Người bán xác nhận', onOpen: () => go('lich-xem') },
+        pending: { value: openItems.length, hint: 'Việc trong hồ sơ giao dịch chờ bạn', onOpen: () => go('giao-dich') },
         completed: { value: completed.length, hint: `${transactions.length - completed.length} đang xử lý`, onOpen: () => go('giao-dich') },
       }}
       apps={apps}
       listings={{
         meta: `${data.saved.length} tin đã lưu · ${savedListings.length} đang bán`,
-        items: savedListings.map((listing) => buyerListingItem(listing, listingProps(listing), upcoming.find(({ listingId }) => listingId === listing.id))),
+        items: savedListings.map((listing) => buyerListingItem(listing, listingProps(listing), transactions, savedChanges.find(({ listingId }) => listingId === listing.id))),
         more: { label: `Xem tất cả tin đã lưu (${data.saved.length})`, open: () => go('da-luu') },
         empty: {
           icon: BookmarkSimple,
@@ -546,7 +474,7 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
 }
 
 /** “Tin bán của tôi” card data for one saved public Tin bán, in the same form the Người bán sees. */
-function buyerListingItem(listing, props, viewing) {
+function buyerListingItem(listing, props, transactions, saved) {
   return {
     id: listing.id,
     propertyId: listing.propertyId ?? 'Chưa có NPID',
@@ -554,6 +482,7 @@ function buyerListingItem(listing, props, viewing) {
     status: listing.status,
     statusTone: 'success',
     badge: props.isNew ? 'Mới phù hợp' : null,
+    update: saved?.priceChanged ? `Giá chào thay đổi: ${formatBillions(saved.askingPrice)} → ${formatBillions(listing.askingPrice.value)}` : null,
     title: listing.title,
     onOpen: props.onOpen,
     location: listing.location,
@@ -562,8 +491,19 @@ function buyerListingItem(listing, props, viewing) {
     plid: listing.id,
     broker: representativeOfListing(listing.id) ?? 'Liên hệ qua HNRE',
     channel: listing.provenance?.source ?? 'Chưa xác định',
-    next: { label: 'Tiếp theo', value: viewing ? `Lịch xem ${formatDateTime(viewing.scheduledAt)} · ${viewing.status}` : 'Đề nghị lịch xem' },
+    next: buyerNextStep(listing, transactions),
   }
+}
+
+/**
+ * Where a public Tin bán stands for this Người mua in the V5 flow: once the Môi giới declares
+ * the notarized contract, the buyer's transaction status; before that, the declaration itself.
+ */
+function buyerNextStep(listing, transactions) {
+  const own = transactions.find(({ projection }) => projection.listing?.id === listing.id)
+  return own
+    ? { label: 'Giao dịch', value: own.projection.transaction.status }
+    : { label: 'Tiếp theo', value: 'Môi giới khai báo giao dịch đã công chứng' }
 }
 
 /** Masked broker of a case-owned Tin bán; static public Tin bán carry no broker identity. */

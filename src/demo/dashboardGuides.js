@@ -9,18 +9,6 @@ export const GUIDE_DATE = '2026-12-01'
 
 export const DASHBOARD_GUIDES = Object.freeze([
   {
-    id: 'xem-nha',
-    audience: 'buyer',
-    type: 'Hướng dẫn',
-    title: 'Đề nghị lịch xem nhà qua HNRE',
-    summary: 'Chọn Tin bán có PLID, đề nghị thời gian và theo dõi phản hồi trong mục Lịch xem.',
-    body: [
-      'Chỉ Tin bán đang chào bán, có PLID và giá chào mới nhận đề nghị lịch xem. Bất động sản đang mời đăng ký quyền bán chưa phải Tin bán dành cho người mua.',
-      'Sau khi gửi, lịch ở trạng thái “Đề nghị”. Người bán hoặc Môi giới phụ trách xác nhận hay từ chối; mọi thay đổi hiển thị ở cả hai phía từ cùng một bản ghi lịch.',
-      'Thông tin liên hệ chỉ hiển thị khi bên phụ trách cho phép. Trong bản demo, HNRE chưa chia sẻ số điện thoại của Môi giới.',
-    ],
-  },
-  {
     id: 'doc-ho-so',
     audience: 'buyer',
     type: 'Hướng dẫn',

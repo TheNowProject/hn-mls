@@ -1,5 +1,3 @@
-import { APPOINTMENT_STATUSES } from '../../demo/personalDashboard.js'
-
 // Route constants and display formatters shared by the “Tổng quan của tôi” components.
 
 export const DASHBOARD_HASH = '#/tong-quan'
@@ -61,12 +59,6 @@ export function normalizeText(value) {
 
 export function districtSlug(district) {
   return `khu-vuc-${normalizeText(district).replace(/[^a-z0-9]+/g, '-')}`
-}
-
-export function appointmentTone(status) {
-  if (status === APPOINTMENT_STATUSES.confirmed) return 'success'
-  if (status === APPOINTMENT_STATUSES.requested) return 'warning'
-  return 'neutral'
 }
 
 /** A market summary for one district, computed from the public Tin bán, presented like a guide. */

@@ -185,7 +185,7 @@ test('Tổng quan của tôi: chặn vai trò khác, giữ đích đến sau đ�
   await expect(page.getByTestId('personal-dashboard')).not.toContainText('PLID-HN-00210')
 })
 
-test('Người bán mở việc cần xác nhận từ tổng quan, phản hồi lịch xem và gửi yêu cầu chỉnh sửa giá', async ({ page }) => {
+test('Người bán mở việc cần xác nhận từ tổng quan, thấy Tin bán có cập nhật và gửi yêu cầu chỉnh sửa giá', async ({ page }) => {
   await signIn(page, 'agent')
   await openRepresentationRegistration(page)
   await page.getByTestId('request-seller-confirmation').click()
@@ -194,7 +194,9 @@ test('Người bán mở việc cần xác nhận từ tổng quan, phản hồi
   // The task opens the dossier; nothing is confirmed from the dashboard itself.
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metric-pending')).toContainText('1')
-  await expect(page.getByTestId('dash-broker-NPID-HN-10421')).toContainText('chờ bạn xác nhận')
+  await expect(page.getByTestId('dash-broker-NPID-HN-10421')).not.toContainText('chờ')
+  await expect(page.getByTestId('dash-listing-card-NPID-HN-10421')).toHaveClass(/is-updated/)
+  await expect(page.getByTestId('dash-listing-update-NPID-HN-10421')).toContainText('Có yêu cầu xác nhận quyền đại diện')
   await page.getByTestId('dash-tasks').getByRole('button', { name: /Xem và xác nhận/ }).click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/NPID-HN-10421$/)
   await expect(page.getByTestId('confirm-representation')).toBeVisible()
@@ -207,21 +209,10 @@ test('Người bán mở việc cần xác nhận từ tổng quan, phản hồi
   await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-10421')
   await page.getByTestId('publish-to-housenow').click()
 
-  // Người mua requests a viewing of the published Tin bán.
-  await signIn(page, 'buyer')
-  await page.goto('/#/tong-quan/tin-ban/PLID-HN-00208')
-  await page.getByTestId('dash-viewing-time').fill('2099-01-12T09:30')
-  await page.getByTestId('dash-viewing-submit').click()
-  await expect(page.getByTestId('dash-viewing-form')).toHaveCount(0)
-
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metric-selling')).toContainText('1')
-  await expect(page.getByTestId('dash-metric-pending')).toContainText('1')
+  await expect(page.getByTestId('dash-metric-pending')).toContainText('0')
   await expect(page.getByTestId('dash-plid-NPID-HN-10421')).toHaveText('PLID-HN-00208')
-  await page.getByTestId('dash-metric-pending').click()
-  await page.getByTestId('dash-confirmations').getByRole('button', { name: 'Phản hồi' }).click()
-  await page.getByRole('button', { name: 'Đồng ý lịch' }).click()
-  await expect(page.locator('.dash-appointments')).toContainText('Đã xác nhận')
 
   // A correction request stays pending at the Sàn; the source asking price does not change.
   await page.goto('/#/tong-quan/tin-ban-cua-toi')
@@ -233,8 +224,10 @@ test('Người bán mở việc cần xác nhận từ tổng quan, phản hồi
   await expect(page.getByTestId('dash-my-listing-NPID-HN-10421')).toContainText('18.600.000.000')
   await expect(page.getByTestId('dash-request-correction-PLID-HN-00208')).toHaveCount(0)
 
+  await page.goto('/#/tong-quan')
+  await expect(page.getByTestId('dash-listing-card-NPID-HN-10421')).toHaveClass(/is-updated/)
+
   await signIn(page, 'buyer')
-  await expect(page.getByTestId('dash-tasks')).toContainText('Lịch xem đã được xác nhận')
   await page.goto('/#/tin-ban')
   await expect(page.getByTestId('public-listing-PLID-HN-00208')).toContainText('18.600.000.000')
 })

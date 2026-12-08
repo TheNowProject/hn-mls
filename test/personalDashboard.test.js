@@ -4,16 +4,12 @@ import { PUBLIC_LISTINGS } from '../src/demo/v5Data.js'
 import { V5_CASES } from '../src/demo/v5Cases.js'
 import { journeyForCase } from '../src/demo/v5Journey.js'
 import {
-  APPOINTMENT_STATUSES,
   CORRECTION_PENDING,
   accountData,
   buyerInventory,
-  cancelViewing,
   emptyDashboardStore,
   newMatches,
   requestListingCorrection,
-  requestViewing,
-  respondViewing,
   restoreDashboardStore,
   sellerCases,
   setNeeds,
@@ -21,7 +17,6 @@ import {
 } from '../src/demo/personalDashboard.js'
 
 const NOW = '2026-12-08T09:00:00.000Z'
-const LATER = '2027-01-12T02:30:00.000Z'
 const [primaryListing, apartment, longBien] = PUBLIC_LISTINGS
 
 test('buyer inventory keeps only offered Tin bán with a PLID and an asking price', () => {
@@ -48,22 +43,6 @@ test('comparison holds at most four Tin bán', () => {
   let store = emptyDashboardStore()
   for (const listing of PUBLIC_LISTINGS) store = toggleCompare(store, 'nguoimua', listing.id)
   assert.equal(accountData(store, 'nguoimua').compare.length, 4)
-})
-
-test('viewings: one open request per Tin bán, only the owning Người bán answers, buyer cancels own', () => {
-  let store = requestViewing(emptyDashboardStore(), { username: 'nguoimua', buyerName: 'Nguyễn Hoàng Mai', listing: primaryListing, scheduledAt: LATER, now: NOW })
-  assert.equal(store.appointments.length, 1)
-  assert.equal(requestViewing(store, { username: 'nguoimua', buyerName: 'x', listing: primaryListing, scheduledAt: LATER, now: NOW }), store)
-  assert.equal(requestViewing(store, { username: 'nguoimua', buyerName: 'x', listing: longBien, scheduledAt: '2026-01-01T00:00:00.000Z', now: NOW }), store)
-
-  const [{ id }] = store.appointments
-  assert.equal(respondViewing(store, { id, decision: 'confirm', sellerListingIds: [longBien.id], now: NOW }), store)
-  assert.equal(cancelViewing(store, { id, username: 'other-buyer', now: NOW }), store)
-
-  store = respondViewing(store, { id, decision: 'confirm', sellerListingIds: [primaryListing.id], now: NOW })
-  assert.equal(store.appointments[0].status, APPOINTMENT_STATUSES.confirmed)
-  store = cancelViewing(store, { id, username: 'nguoimua', now: NOW })
-  assert.deepEqual(store.appointments[0].history.map(({ status }) => status), ['Đề nghị', 'Đã xác nhận', 'Đã hủy'])
 })
 
 test('a correction request stays pending and never changes the Tin bán', () => {

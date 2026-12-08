@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarCheck,
   ChartBar,
   FolderOpen,
   HouseLine,
@@ -12,18 +11,15 @@ import {
 import { LISTING_SHARING_GROUPS } from '../../demo/v5Data.js'
 import { guidesFor } from '../../demo/dashboardGuides.js'
 import {
-  APPOINTMENT_STATUSES,
   CORRECTION_PENDING,
   openWorkItems,
   requestListingCorrection,
-  respondViewing,
   sellerCases,
   sharedReports,
   sharingGroupLabels,
   transactionProgress,
 } from '../../demo/personalDashboard.js'
 import {
-  AppointmentList,
   DashboardOverview,
   TrackedDeal,
   EmptyState,
@@ -44,8 +40,7 @@ function nowIso() {
 function brokerLabel(representation) {
   const rep = representation?.parties?.representative
   if (!rep) return 'Chưa xác lập'
-  if (representation.status === 'Đã xác nhận') return `${rep.maskedName} · ${rep.organization}`
-  if (representation.status === 'Chờ xác nhận') return `Đề nghị từ ${rep.maskedName} · ${rep.organization} (chờ bạn xác nhận)`
+  if (representation.status === 'Đã xác nhận' || representation.status === 'Chờ xác nhận') return `${rep.maskedName} · ${rep.organization}`
   return 'Chưa xác lập'
 }
 
@@ -193,13 +188,8 @@ function ListingRow({ projection, corrections, onNavigate, onSubmitCorrection })
 }
 
 export default function SellerDashboard({ account, store, update, go, onNavigate, caseProjections, inventory, reports, segments, params }) {
-  const now = nowIso()
   const cases = sellerCases(caseProjections)
   const propertyIds = cases.map(({ projection }) => projection.property.id)
-  const listingIds = cases.map(({ projection }) => (isPublished(projection) ? projection.listing.id : null)).filter(Boolean)
-  const appointments = store.appointments.filter(({ listingId }) => listingIds.includes(listingId))
-    .sort((left, right) => Date.parse(left.scheduledAt) - Date.parse(right.scheduledAt))
-  const requestedViewings = appointments.filter(({ status, scheduledAt }) => status === APPOINTMENT_STATUSES.requested && Date.parse(scheduledAt) >= Date.parse(now))
   const corrections = store.correctionRequests.filter(({ propertyId }) => propertyIds.includes(propertyId))
   const allReports = sharedReports(reports, propertyIds)
   const activeListings = cases.filter(({ projection }) => isPublished(projection) && !projection.transaction?.completedAt)
@@ -210,15 +200,6 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
     .filter(({ kind }) => kind !== 'transaction')
     .map((item) => ({ ...item, projection })))
 
-  const respond = (item, decision) => update((current) => respondViewing(current, { id: item.id, decision, sellerListingIds: listingIds, now: nowIso() }), decision === 'confirm' ? 'Đã đồng ý lịch xem.' : 'Đã từ chối lịch xem.')
-  const brokerFor = (item) => {
-    const match = cases.find(({ projection }) => projection.listing?.id === item.listingId)
-    return match ? brokerLabel(match.projection.representation) : 'Môi giới phụ trách'
-  }
-  const appointmentList = (items, compact = false) => (
-    <AppointmentList appointments={items} viewer="seller" compact={compact} responsibleFor={brokerFor} onRespond={respond}
-      onOpenListing={(item) => { const match = cases.find(({ projection }) => projection.listing?.id === item.listingId); if (match) onNavigate(dossierHash(match.projection)) }} />
-  )
   const submitCorrection = (listing, { proposedValue, reason }) => update(
     (current) => requestListingCorrection(current, { username: account.username, listing, proposedValue, reason, now: nowIso() }),
     'Đã gửi yêu cầu chỉnh sửa đến Sàn.',
@@ -255,11 +236,10 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
     return (
       <div className="dash-view">
         <ViewHeader title={title} lede="Đọc chi tiết và tự xác nhận trong hồ sơ. Trang tổng quan không xác nhận thay bạn." onBack={() => go()} />
-        <Panel title="Đang chờ bạn" meta={`${items.length + (kind ? 0 : requestedViewings.length)} yêu cầu`} testId="dash-confirmations">
+        <Panel title="Đang chờ bạn" meta={`${items.length} yêu cầu`} testId="dash-confirmations">
           <TaskList
             tasks={[
               ...items.map((item) => ({ id: item.id, title: item.title, detail: item.detail, record: `${item.projection.property.label} · ${item.projection.property.id}`, at: item.createdAt, cta: 'Xem và xác nhận', tone: 'warning', open: () => onNavigate(dossierHash(item.projection)) })),
-              ...(kind ? [] : requestedViewings.map((item) => ({ id: `viewing-${item.id}`, title: 'Lịch xem cần phản hồi', detail: `Người mua đề nghị xem lúc ${formatDateTime(item.scheduledAt)}.`, record: `${item.title} · ${item.listingId}`, cta: 'Phản hồi', tone: 'warning', open: () => go('lich-xem') }))),
             ]}
             onOpen={(task) => task.open()}
             emptyText="Không có yêu cầu nào đang chờ bạn xác nhận."
@@ -280,19 +260,6 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
             ) : <p className="dash-muted">Chưa có xác nhận nào.</p>}
           </Panel>
         ) : null}
-      </div>
-    )
-  }
-
-  if (view === 'lich-xem') {
-    return (
-      <div className="dash-view">
-        <ViewHeader title="Lịch xem" lede="Đề nghị xem nhà cho Tin bán đã phát hành của bạn. Bạn đồng ý hoặc từ chối; Người mua thấy cùng trạng thái." onBack={() => go()} />
-        {appointments.length ? <section className="landing-portal-panel dash-panel">{appointmentList([...appointments].reverse())}</section> : (
-          <EmptyState icon={CalendarCheck} title="Chưa có lịch xem" testId="dash-appointments-empty" action={<button type="button" className="dash-button" onClick={() => go('tin-ban-cua-toi')}>Xem Tin bán của tôi</button>}>
-            {listingIds.length ? 'Chưa có Người mua đề nghị lịch xem cho Tin bán của bạn.' : 'Lịch xem mở khi Tin bán đã được phát hành lên HouseNow.'}
-          </EmptyState>
-        )}
       </div>
     )
   }
@@ -346,7 +313,6 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
       tone: 'warning',
       open: () => onNavigate(dossierHash(projection)),
     }))),
-    ...requestedViewings.map((item) => ({ id: `viewing-${item.id}`, title: 'Lịch xem cần phản hồi', detail: `Người mua đề nghị xem lúc ${formatDateTime(item.scheduledAt)}.`, record: `${item.title} · ${item.listingId}`, at: item.requestedAt, cta: 'Phản hồi', tone: 'warning', open: () => go('lich-xem') })),
   ]
 
   const apps = {
@@ -372,11 +338,11 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
       account={account}
       context={`Ngữ cảnh: Quản lý bán · ${account.memberCode}`}
       tasks={tasks}
-      emptyTasks="Không có đề nghị, lịch xem hay việc giao dịch nào chờ bạn."
+      emptyTasks="Không có yêu cầu xác nhận hay việc giao dịch nào chờ bạn."
       metrics={{
         properties: { value: cases.length, hint: 'Hồ sơ liên kết với tài khoản', onOpen: () => onNavigate('#/vai-tro/seller/bat-dong-san') },
         selling: { value: activeListings.length, hint: 'Tin bán đã phát hành lên HouseNow', onOpen: () => go('tin-ban-cua-toi?trang-thai=hoat-dong') },
-        pending: { value: confirmations.length + requestedViewings.length, hint: `${confirmations.length} hồ sơ · ${requestedViewings.length} lịch xem`, onOpen: () => go('xac-nhan') },
+        pending: { value: confirmations.length, hint: 'Quyền đại diện và thông tin chia sẻ', onOpen: () => go('xac-nhan') },
         completed: { value: completed.length, hint: `${processing.length} đang xử lý`, onOpen: () => go('giao-dich') },
       }}
       apps={apps}
@@ -384,6 +350,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
         meta: `${cases.length} hồ sơ · ${activeListings.length} đang bán`,
         items: listingCases.map(({ projection }) => sellerListingItem(projection, {
           pending: corrections.some(({ listingId, status }) => listingId === projection.listing?.id && status === CORRECTION_PENDING),
+          update: projection.notifications?.filter(({ readAt }) => !readAt).at(-1)?.title ?? null,
           onOpen: () => go('tin-ban-cua-toi'),
         })),
         more: { label: `Quản lý Tin bán của tôi (${cases.length} hồ sơ)`, open: () => go('tin-ban-cua-toi') },
@@ -418,7 +385,7 @@ function reportArticle(entry) {
 }
 
 /** “Tin bán của tôi” card data for one linked property; managing it happens in the full view. */
-function sellerListingItem(projection, { pending, onOpen }) {
+function sellerListingItem(projection, { pending, update, onOpen }) {
   const listing = projection.listing
   return {
     id: projection.property.id,
@@ -427,6 +394,7 @@ function sellerListingItem(projection, { pending, onOpen }) {
     status: listing?.status ?? 'Chưa có Tin bán',
     statusTone: isPublished(projection) ? 'success' : listing ? 'warning' : 'neutral',
     badge: pending ? 'Chờ Sàn xử lý' : null,
+    update: update ?? (pending ? 'Yêu cầu chỉnh sửa giá đang chờ Sàn xử lý' : null),
     title: projection.property.label,
     onOpen,
     location: projection.property.location,
