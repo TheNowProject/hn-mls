@@ -203,7 +203,7 @@ test('đăng xuất rồi đăng nhập vai trò khác tiếp tục cùng hành 
 })
 
 test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đăng nhập', async ({ page }) => {
-  await page.getByTestId('nav-agents').click()
+  await page.getByRole('link', { name: 'Cổng ứng dụng' }).click()
   await expect(page).toHaveURL(/#\/ung-dung$/)
   await expect(page.getByText('Mở tài khoản demo')).toHaveCount(0)
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(0)
@@ -304,12 +304,19 @@ test('landing công khai trên mobile thu gọn điều hướng và mở bài k
   await expect(page.getByTestId('public-nav')).toBeHidden()
   await page.getByTestId('menu-toggle').click()
   await expect(page.getByTestId('menu-toggle')).toHaveAttribute('aria-expanded', 'true')
-  await page.getByTestId('nav-market').click()
+  await expect(page.getByTestId('nav-market')).toHaveCount(0)
+  await expect(page.getByTestId('nav-agents')).toHaveCount(0)
+  await page.getByTestId('nav-guide').click()
   await expect(page.getByTestId('public-nav')).toBeHidden()
-  await expect(page.getByTestId('market-metrics')).toBeInViewport()
+  await expect(page.locator('#landing-home-journey-title')).toBeInViewport()
 
-  await expect(page.getByTestId('article-npid-plid-ptid')).toHaveCount(0)
+  // The hero lists one lead article and two more; the rest sit behind "Xem thêm".
+  await expect(page.getByTestId('home-news').locator('[data-testid^="article-"]')).toHaveCount(3)
+  await page.getByTestId('news-more').click()
+  await expect(page).toHaveURL(/#\/kien-thuc$/)
+  await expect(page.getByTestId('article-list').locator('[data-testid^="article-"]')).toHaveCount(7)
   await page.getByTestId('news-filter-huong-dan').click()
+  await expect(page.getByTestId('article-list').locator('[data-testid^="article-"]')).toHaveCount(3)
   await page.getByTestId('article-npid-plid-ptid').click()
   await expect(page).toHaveURL(/#\/kien-thuc\/npid-plid-ptid$/)
   await expect(page.getByTestId('article-view')).toContainText('Nội dung minh họa')

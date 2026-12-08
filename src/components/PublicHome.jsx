@@ -102,12 +102,12 @@ function percent(count, total) {
   return total ? Math.round((count / total) * 100) : 0
 }
 
-function SectionHeading({ id, eyebrow, title, children }) {
+function SectionHeading({ id, eyebrow, title, as: Heading = 'h2', children }) {
   return (
     <div className="landing-home-heading">
       <div>
         <p className="landing-v5-eyebrow"><span /> {eyebrow}</p>
-        <h2 id={id}>{title}</h2>
+        <Heading id={id}>{title}</Heading>
       </div>
       {children ? <p>{children}</p> : null}
     </div>
@@ -147,20 +147,39 @@ function ArticleCard({ article, featured = false }) {
   )
 }
 
-/** News and guides, shown beside the hero copy. */
+const NEWS_ARTICLES = PUBLIC_ARTICLES.filter((article) => article.category !== 'thong-tin')
+const HERO_NEWS_COUNT = 3
+
+/** The latest news and guides beside the hero copy: one lead article and two more. */
 function HeroNews() {
-  const [category, setCategory] = useState('all')
-  const articles = PUBLIC_ARTICLES.filter((article) => article.category !== 'thong-tin'
-    && (category === 'all' || article.category === category))
-  // Lead with an article that has an image; the rest follow in catalog order.
-  const featured = articles.find((article) => article.image) ?? articles[0]
-  const rest = articles.filter((article) => article !== featured)
+  const [featured, ...rest] = NEWS_ARTICLES.slice(0, HERO_NEWS_COUNT)
   return (
     <aside id="muc-kien-thuc" className="landing-portal-panel landing-home-hero-news" aria-labelledby="landing-home-news-title" data-testid="home-news">
       <header className="landing-home-hero-news__header">
         <h2 id="landing-home-news-title"><Newspaper weight="duotone" aria-hidden="true" /> Tin tức và kiến thức</h2>
         <span className="landing-portal-sample is-external">Bài do bản demo biên soạn</span>
       </header>
+      <ArticleCard article={featured} featured />
+      <div className="landing-home-news__list">
+        {rest.map((article) => <ArticleCard key={article.id} article={article} />)}
+      </div>
+      <a className="landing-home-link landing-home-hero-news__more" href="#/kien-thuc" data-testid="news-more">
+        Xem thêm tin tức <ArrowRight weight="bold" aria-hidden="true" />
+      </a>
+    </aside>
+  )
+}
+
+/** Every news article and guide, filterable by category. */
+export function ArticleList() {
+  const [category, setCategory] = useState('all')
+  const articles = NEWS_ARTICLES.filter((article) => category === 'all' || article.category === category)
+  return (
+    <div className="landing-v5-container landing-home-article-list" data-testid="article-list">
+      <a className="landing-home-link" href="#/"><ArrowLeft weight="bold" aria-hidden="true" /> Trang chủ</a>
+      <SectionHeading id="landing-article-list-title" eyebrow="Bài do bản demo biên soạn" title="Tin tức và kiến thức" as="h1">
+        Các bài do bản demo HNRE biên soạn để giải thích cách đọc dữ liệu và hành trình giao dịch. Không phải tin thời sự hay văn bản chính sách.
+      </SectionHeading>
       <div className="landing-portal-filters" role="group" aria-label="Lọc theo nhóm nội dung">
         {[{ id: 'all', label: 'Tất cả' }, ...ARTICLE_CATEGORIES].map((option) => (
           <button key={option.id} type="button" aria-pressed={category === option.id} onClick={() => setCategory(option.id)} data-testid={`news-filter-${option.id}`}>
@@ -168,11 +187,10 @@ function HeroNews() {
           </button>
         ))}
       </div>
-      {featured ? <ArticleCard article={featured} featured /> : null}
-      <div className="landing-home-news__list">
-        {rest.slice(0, 3).map((article) => <ArticleCard key={article.id} article={article} />)}
+      <div className="landing-home-article-list__grid">
+        {articles.map((article) => <ArticleCard key={article.id} article={article} featured />)}
       </div>
-    </aside>
+    </div>
   )
 }
 
@@ -561,7 +579,7 @@ export function ArticleView({ articleId }) {
   if (!article) return null
   return (
     <div className="landing-v5-container landing-home-article-view">
-      <a className="landing-home-link" href="#/?muc=kien-thuc"><ArrowLeft weight="bold" aria-hidden="true" /> Tin tức và kiến thức</a>
+      <a className="landing-home-link" href="#/kien-thuc"><ArrowLeft weight="bold" aria-hidden="true" /> Tin tức và kiến thức</a>
       <article className="landing-portal-panel" aria-labelledby="landing-article-title" data-testid="article-view">
         <p className="landing-v5-eyebrow"><span /> {categoryLabel(article.category)}</p>
         <h1 id="landing-article-title">{article.title}</h1>

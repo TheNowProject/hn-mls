@@ -248,6 +248,10 @@ button.landing-home-link {
   min-height: 4.5rem;
 }
 
+.landing-home-hero-news__more {
+  justify-self: start;
+}
+
 /* Personas */
 .landing-home-personas {
   display: grid;
@@ -772,7 +776,6 @@ button.landing-home-link {
   min-height: 7rem;
   background: var(--color-surface-muted);
   object-fit: cover;
-  object-position: top left;
 }
 
 .landing-home-article-card.is-featured .landing-home-article-card__image,
@@ -834,6 +837,36 @@ button.landing-home-link {
   color: var(--color-ink-muted);
   font-family: var(--font-mono);
   font-size: 0.64rem;
+}
+
+.landing-home-article-list {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.75rem, 3vw, 2.75rem) 0 clamp(3rem, 6vw, 4.5rem);
+}
+
+.landing-home-article-list .landing-home-heading h1 {
+  margin: 0;
+  color: var(--registry-green);
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.landing-home-article-list__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem;
+}
+
+.landing-home-article-list__grid .landing-home-article-card__image {
+  height: 11rem;
+}
+
+.landing-home-article-list__grid .landing-home-article-card.is-featured strong {
+  font-size: var(--text-lg);
 }
 
 .landing-home-article-view {

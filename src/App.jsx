@@ -86,6 +86,7 @@ function parseRoute(rawHash) {
   if (hash === LOGIN_HASH) return { page: 'login', returnTo: query.tiep ?? null, valid: true }
   if (hash === LISTINGS_HASH) return { page: 'listings', query, valid: true }
   if (hash === PORTAL_HASH) return { page: 'portal', valid: true }
+  if (hash === '#/kien-thuc') return { page: 'articles', valid: true }
   const articleMatch = hash.match(/^#\/kien-thuc\/([a-z0-9-]+)$/)
   if (articleMatch) return findArticle(articleMatch[1]) ? { page: 'article', articleId: articleMatch[1], valid: true } : { page: 'landing', valid: false }
   if (queryString) return { page: 'landing', valid: false }
@@ -465,8 +466,9 @@ export default function App() {
     // Signed-out visitors get the public landing at `#/`; members keep the application portal there.
     const landingView = route.page === 'listings' ? 'listings'
       : route.page === 'article' ? 'article'
-        : route.page === 'portal' || account ? 'portal'
-          : 'home'
+        : route.page === 'articles' ? 'articles'
+          : route.page === 'portal' || account ? 'portal'
+            : 'home'
     return (
       <>
         <LandingPage

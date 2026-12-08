@@ -50,7 +50,7 @@ import BrandMark from './BrandMark.jsx'
 import '../styles/landing.css'
 import PublicListingCard from './PublicListingCard.jsx'
 import { normalizeText, toPublicListing } from '../demo/publicListings.js'
-import { ArticleView, PublicFooter, PublicHome } from './PublicHome.jsx'
+import { ArticleList, ArticleView, PublicFooter, PublicHome } from './PublicHome.jsx'
 import { PRICE_BANDS, isActivePublicListing, matchesMarketFilter } from '../demo/publicMarket.js'
 import { APP_GROUPS, EXTERNAL_SYSTEMS } from '../demo/appCatalog.js'
 
@@ -423,9 +423,7 @@ export function LandingPage({
               <a href="#/tin-ban" aria-current={isListingsView ? 'page' : undefined} onClick={() => setMenuOpen(false)} data-testid="nav-listings">
                 <MagnifyingGlass weight="bold" aria-hidden="true" /> Tra cứu bất động sản
               </a>
-              <a href="#/?muc=thi-truong" onClick={(event) => openSection(event, 'thi-truong')} data-testid="nav-market">Thị trường Hà Nội</a>
               <a href="#/?muc=hanh-trinh" onClick={(event) => openSection(event, 'hanh-trinh')} data-testid="nav-guide">Hướng dẫn</a>
-              <a href="#/ung-dung" aria-current={view === 'portal' ? 'page' : undefined} onClick={() => setMenuOpen(false)} data-testid="nav-agents">Dành cho môi giới</a>
             </nav>
           )}
           {showAppSearch ? (
@@ -593,6 +591,8 @@ export function LandingPage({
           />
         ) : view === 'article' ? (
           <ArticleView articleId={articleId} />
+        ) : view === 'articles' ? (
+          <ArticleList />
         ) : (
           <>
         <div className="landing-v5-container landing-portal-intro">
