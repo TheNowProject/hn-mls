@@ -11,7 +11,6 @@ import {
   cancelViewing,
   emptyDashboardStore,
   newMatches,
-  priceDistribution,
   requestListingCorrection,
   requestViewing,
   respondViewing,
@@ -43,12 +42,6 @@ test('needs reject unknown districts and inverted budgets; matches count only un
   // Bắc Từ Liêm (8.95 tỷ) fits; Long Biên (15.2 tỷ) is over budget.
   assert.deepEqual(newMatches(PUBLIC_LISTINGS, data).map(({ id }) => id), [apartment.id])
   assert.deepEqual(accountData(withNeeds, 'nguoiban').needs, null)
-})
-
-test('price distribution marks buckets that overlap the budget, including the boundary', () => {
-  const rows = priceDistribution(PUBLIC_LISTINGS, { districts: [], types: [], budgetMin: 7_000_000_000, budgetMax: 10_000_000_000 })
-  assert.deepEqual(rows.filter(({ inBudget }) => inBudget).map(({ id }) => id), ['7-10', '10-15'])
-  assert.equal(rows.reduce((sum, { count }) => sum + count, 0), PUBLIC_LISTINGS.length)
 })
 
 test('comparison holds at most four Tin bán', () => {

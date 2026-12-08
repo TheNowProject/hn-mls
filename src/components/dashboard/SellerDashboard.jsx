@@ -3,10 +3,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  Buildings,
   CalendarCheck,
   ChartBar,
   FolderOpen,
   HouseLine,
+  MapPin,
   NotePencil,
   ShareNetwork,
   ShieldCheck,
@@ -17,31 +19,26 @@ import { guidesFor } from '../../demo/dashboardGuides.js'
 import {
   APPOINTMENT_STATUSES,
   CORRECTION_PENDING,
-  appointmentsByWeek,
-  comparablePricePoints,
-  isUpcoming,
   openWorkItems,
   requestListingCorrection,
   respondViewing,
-  selectProperty,
   sellerCases,
   sharedReports,
   sharingGroupLabels,
   transactionProgress,
 } from '../../demo/personalDashboard.js'
 import {
-  AppGrid,
   AppointmentList,
-  ChartFrame,
+  DashboardOverview,
+  DealCard,
   EmptyState,
-  GuideCards,
-  Metric,
   Panel,
+  SampleDeal,
   StatusPill,
   Steps,
   TaskList,
 } from './DashboardParts.jsx'
-import { districtSlug, formatBillions, formatDate, formatDateTime, formatLocation, formatMillionsPerM2, formatMoney } from './dashboardFormat.js'
+import { areaArticle, formatArea, formatBillions, formatDate, formatDateTime, formatLocation, formatMoney } from './dashboardFormat.js'
 
 
 const ICONS = { house: HouseLine, signpost: Signpost, shield: ShieldCheck, share: ShareNetwork, chart: ChartBar, calendar: CalendarCheck, folder: FolderOpen, bell: Bell }
@@ -201,19 +198,14 @@ function ListingRow({ projection, corrections, onNavigate, onSubmitCorrection })
   )
 }
 
-export default function SellerDashboard({ account, store, data, update, go, onNavigate, caseProjections, reports, segments, params }) {
+export default function SellerDashboard({ account, store, update, go, onNavigate, caseProjections, inventory, reports, segments, params }) {
   const now = nowIso()
   const cases = sellerCases(caseProjections)
   const propertyIds = cases.map(({ projection }) => projection.property.id)
   const listingIds = cases.map(({ projection }) => (isPublished(projection) ? projection.listing.id : null)).filter(Boolean)
-  const selected = cases.find(({ projection }) => projection.property.id === data.selectedPropertyId)
-    ?? cases.find(({ projection }) => openWorkItems(projection).length)
-    ?? cases[0]
-    ?? null
   const appointments = store.appointments.filter(({ listingId }) => listingIds.includes(listingId))
     .sort((left, right) => Date.parse(left.scheduledAt) - Date.parse(right.scheduledAt))
   const requestedViewings = appointments.filter(({ status, scheduledAt }) => status === APPOINTMENT_STATUSES.requested && Date.parse(scheduledAt) >= Date.parse(now))
-  const upcoming = appointments.filter((item) => isUpcoming(item, now))
   const corrections = store.correctionRequests.filter(({ propertyId }) => propertyIds.includes(propertyId))
   const allReports = sharedReports(reports, propertyIds)
   const activeListings = cases.filter(({ projection }) => isPublished(projection) && !projection.transaction?.completedAt)
@@ -339,7 +331,7 @@ export default function SellerDashboard({ account, store, data, update, go, onNa
 
   // ---------- overview ----------
 
-  if (!selected) {
+  if (!cases.length) {
     return (
       <EmptyState icon={HouseLine} title="Chưa có Bất động sản liên kết" testId="dash-no-property">
         Tài khoản chưa được liên kết với hồ sơ Bất động sản nào. Môi giới gửi đề nghị quyền đại diện để liên kết hồ sơ; nhập mã NPID không tự xác nhận quyền sở hữu. Liên hệ bộ phận hỗ trợ HNRE nếu bạn cần liên kết hồ sơ.
@@ -347,15 +339,7 @@ export default function SellerDashboard({ account, store, data, update, go, onNa
     )
   }
 
-  const project = selected.projection
-  const selectedReports = sharedReports(reports, [project.property.id])
-  const latestReport = selectedReports[0] ?? null
-  const transactionStep = project.transaction?.id ? transactionProgress(selected.caseId, project) : null
-  const nextStep = transactionStep ? transactionStep.next : nextListingStep(project)
-  const selectedAppointments = appointments.filter(({ listingId }) => listingId === project.listing?.id)
-  const weeks = appointmentsByWeek(selectedAppointments)
-  const pricePoints = latestReport ? comparablePricePoints(latestReport.snapshot) : null
-
+  const latestReport = allReports[0] ?? null
   const tasks = [
     ...cases.flatMap(({ projection }) => openWorkItems(projection).map((item) => ({
       id: item.id,
@@ -381,148 +365,123 @@ export default function SellerDashboard({ account, store, data, update, go, onNa
     { id: 'thong-bao', icon: 'bell', name: 'Thông báo', description: 'Thông báo về hồ sơ, Tin bán và giao dịch.', open: () => onNavigate('#/vai-tro/seller/thong-bao') },
   ]
 
-  const district = project.property.location?.district
+  const listingCases = [...cases].sort((left, right) => Number(Boolean(right.projection.listing)) - Number(Boolean(left.projection.listing)))
+  const stage = cases.some(({ projection }) => projection.transaction?.id) ? 'giai-doan-ho-so' : cases.some(({ projection }) => projection.listing) ? 'chuan-bi-tin-ban' : 'quyen-dai-dien'
   const guides = guidesFor('seller')
-  const stageGuide = project.transaction?.id ? 'giai-doan-ho-so' : project.listing ? 'chuan-bi-tin-ban' : 'quyen-dai-dien'
-  const featured = guides.find(({ id }) => id === stageGuide)
-  const related = [
-    district ? { id: districtSlug(district), type: 'Dữ liệu thị trường', title: `Nguồn cung Tin bán tại ${district}`, summary: 'Tin bán đang chào ở khu vực có tài sản của bạn.', source: 'Tổng hợp từ Tin bán công khai trên HNRE', date: null, illustrative: true } : null,
-    ...guides.filter(({ id }) => id !== stageGuide),
-  ].filter(Boolean).slice(0, 3)
+  const district = cases[0].projection.property.location?.district
+  const articles = [
+    latestReport ? reportArticle(latestReport) : null,
+    guides.find(({ id }) => id === stage),
+    district ? areaArticle(district, inventory) : null,
+    ...guides.filter(({ id }) => id !== stage),
+  ]
 
   return (
-    <>
-      <section className="dash-greeting" data-testid="dash-greeting">
-        <div>
-          <p className="landing-v5-eyebrow"><span /> Tổng quan của tôi · Người bán</p>
-          <h1>Chào {account.displayName}</h1>
-          <p className="dash-greeting__context">Ngữ cảnh: Quản lý bán · {account.memberCode}</p>
-        </div>
-        <div className="dash-property-card" data-testid="dash-property">
-          {cases.length > 1 ? (
-            <label className="dash-select">
-              <span>Bất động sản ({cases.length})</span>
-              <select value={project.property.id} onChange={(event) => update((current) => selectProperty(current, account.username, event.target.value))} data-testid="dash-property-select">
-                {cases.map(({ projection }) => <option key={projection.property.id} value={projection.property.id}>{projection.property.label} · {projection.property.id}</option>)}
-              </select>
-            </label>
-          ) : null}
-          <strong>{project.property.label}</strong>
-          <small>{formatLocation(project.property.location)}</small>
-          <dl className="dash-facts is-grid">
-            <div><dt>NPID</dt><dd className="landing-portal-mono">{project.property.id}</dd></div>
-            <div><dt>PLID</dt><dd className="landing-portal-mono" data-testid="dash-property-plid">{project.listing?.id ?? 'Chưa cấp'}</dd></div>
-            <div><dt>Môi giới phụ trách</dt><dd data-testid="dash-property-broker">{brokerLabel(project.representation)}</dd></div>
-          </dl>
-        </div>
-      </section>
-
-      <div className="dash-layout">
-        <div className="dash-column">
-          <Panel id="dash-tasks" title="Việc cần xác nhận" meta={`${tasks.length} việc`} testId="dash-tasks">
-            <TaskList tasks={tasks} onOpen={(task) => task.open()} emptyText="Không có đề nghị, lịch xem hay việc giao dịch nào chờ bạn." />
-          </Panel>
-
-          <div className="dash-metrics" data-testid="dash-metrics">
-            <Metric label="Bất động sản liên kết" value={cases.length} hint="Mở danh sách Bất động sản" onOpen={() => onNavigate('#/vai-tro/seller/bat-dong-san')} testId="dash-metric-properties" />
-            <Metric label="Tin bán đang hoạt động" value={activeListings.length} hint="Đã phát hành, chưa hoàn tất giao dịch" onOpen={() => go('tin-ban-cua-toi?trang-thai=hoat-dong')} testId="dash-metric-listings" />
-            <Metric label="Yêu cầu chờ xác nhận" value={confirmations.length + requestedViewings.length} hint={`${confirmations.length} hồ sơ · ${requestedViewings.length} lịch xem`} onOpen={() => go('xac-nhan')} testId="dash-metric-pending" />
-            <Metric label="Hồ sơ giao dịch đang xử lý" value={processing.length} hint={`${transactions.length - processing.length} đã hoàn thành`} onOpen={() => go('giao-dich?trang-thai=dang-xu-ly')} testId="dash-metric-transactions" />
-          </div>
-
-          <Panel id="dash-apps" title="Ứng dụng của tôi" meta={`${apps.length} ứng dụng`} testId="dash-apps">
-            <AppGrid apps={apps} icons={ICONS} onOpen={(app) => app.open()} />
-          </Panel>
-
-          <Panel id="dash-listing" title="Tin bán của tôi" meta={project.property.label} testId="dash-selected-listing">
-            <ListingRow key={project.property.id} projection={project} corrections={corrections.filter(({ listingId }) => listingId === project.listing?.id)} onNavigate={onNavigate} onSubmitCorrection={submitCorrection} />
-            {cases.length > 1 ? <button type="button" className="dash-button" onClick={() => go('tin-ban-cua-toi')}>Tất cả Tin bán của tôi ({cases.length} hồ sơ) <ArrowRight aria-hidden="true" /></button> : null}
-          </Panel>
-
-          <Panel id="dash-progress" title="Tiến độ và báo cáo" testId="dash-progress">
-            <div className="dash-progress">
-              <div>
-                <h3 className="dash-subhead">Đại diện → Tin bán</h3>
-                <Steps steps={listingSteps(project)} testId="dash-listing-steps" />
-              </div>
-              <div>
-                <h3 className="dash-subhead">Giao dịch</h3>
-                {transactionStep ? <Steps steps={transactionStep.steps} testId="dash-transaction-steps" /> : <p className="dash-muted">Chưa có giao dịch. Hồ sơ giao dịch được tạo khi Môi giới khai báo hợp đồng đã công chứng.</p>}
-              </div>
+    <DashboardOverview
+      eyebrow="Tổng quan của tôi · Người bán"
+      account={account}
+      context={`Ngữ cảnh: Quản lý bán · ${account.memberCode}`}
+      tasks={tasks}
+      emptyTasks="Không có đề nghị, lịch xem hay việc giao dịch nào chờ bạn."
+      metrics={[
+        { label: 'Bất động sản liên kết', value: cases.length, hint: 'Mở danh sách Bất động sản', onOpen: () => onNavigate('#/vai-tro/seller/bat-dong-san'), testId: 'dash-metric-properties' },
+        { label: 'Tin bán đang hoạt động', value: activeListings.length, hint: 'Đã phát hành, chưa hoàn tất giao dịch', onOpen: () => go('tin-ban-cua-toi?trang-thai=hoat-dong'), testId: 'dash-metric-listings' },
+        { label: 'Yêu cầu chờ xác nhận', value: confirmations.length + requestedViewings.length, hint: `${confirmations.length} hồ sơ · ${requestedViewings.length} lịch xem`, onOpen: () => go('xac-nhan'), testId: 'dash-metric-pending' },
+        { label: 'Hồ sơ giao dịch đang xử lý', value: processing.length, hint: `${transactions.length - processing.length} đã hoàn thành`, onOpen: () => go('giao-dich?trang-thai=dang-xu-ly'), testId: 'dash-metric-transactions' },
+      ]}
+      apps={apps}
+      icons={ICONS}
+      listings={{
+        meta: `${cases.length} hồ sơ · ${activeListings.length} đang hoạt động`,
+        content: (
+          <>
+            <div className="dash-card-row">
+              {listingCases.slice(0, 3).map(({ caseId, projection }) => <SellerListingCard key={caseId} projection={projection} pending={corrections.some(({ listingId, status }) => listingId === projection.listing?.id && status === CORRECTION_PENDING)} onOpen={() => go('tin-ban-cua-toi')} />)}
             </div>
-            <dl className="dash-facts">
-              <div><dt>Mốc hiện tại</dt><dd data-testid="dash-current-step">{project.transaction?.status ?? (project.listing ? project.listing.status : project.representation?.status ?? 'Chưa gửi')}</dd></div>
-              <div><dt>Việc tiếp theo</dt><dd>{nextStep ? `${nextStep.label} · ${nextStep.owner}` : 'Đã hoàn thành sang tên'}</dd></div>
-            </dl>
-            <h3 className="dash-subhead">Báo cáo NCTT gần nhất</h3>
-            {latestReport ? <ReportCard entry={latestReport} /> : <p className="dash-muted" data-testid="dash-report-empty">Chưa có Báo cáo NCTT nào được xuất bản cho {project.property.label}.</p>}
-          </Panel>
-        </div>
+            <button type="button" className="dash-button" onClick={() => go('tin-ban-cua-toi')} data-testid="dash-my-listings-all">Quản lý Tin bán của tôi ({cases.length} hồ sơ) <ArrowRight aria-hidden="true" /></button>
+          </>
+        ),
+      }}
+      deals={{
+        meta: `${transactions.length} giao dịch`,
+        content: transactions.length
+          ? transactions.map(({ caseId, projection }) => <SellerDeal key={caseId} caseId={caseId} projection={projection} onNavigate={onNavigate} />)
+          : <SampleDeal viewer="seller" />,
+      }}
+      articles={articles}
+      onOpenArticle={(article) => (article.href ? onNavigate(article.href) : go(`huong-dan/${article.id}`))}
+    />
+  )
+}
 
-        <aside className="dash-column">
-          <Panel id="dash-appointments" title="Lịch hẹn" meta={`${upcoming.length} sắp tới`} testId="dash-appointments">
-            {upcoming.length ? appointmentList(upcoming.slice(0, 4), true) : (
-              <EmptyState icon={CalendarCheck} title="Chưa có lịch xem sắp tới">{listingIds.length ? 'Người mua đề nghị lịch xem từ Tin bán đã phát hành.' : 'Lịch xem mở khi Tin bán đã được phát hành.'}</EmptyState>
-            )}
-            {appointments.length ? <button type="button" className="dash-button" onClick={() => go('lich-xem')}>Tất cả lịch xem <ArrowRight aria-hidden="true" /></button> : null}
-          </Panel>
-          <Panel id="dash-contact" title="Người phụ trách" testId="dash-contact">
-            <dl className="dash-facts">
-              <div><dt>Môi giới</dt><dd>{brokerLabel(project.representation)}</dd></div>
-              <div><dt>Liên hệ</dt><dd>{project.representation?.status === 'Đã xác nhận' ? 'Qua thông báo HNRE; số điện thoại chưa được chia sẻ trong bản demo' : 'Hiển thị sau khi quyền đại diện được xác nhận'}</dd></div>
-              <div><dt>Hỗ trợ</dt><dd>Bộ phận Vận hành HNRE</dd></div>
-            </dl>
-          </Panel>
-        </aside>
+/** The latest published NCTT report as an item of “Báo cáo, tin tức và hướng dẫn”. */
+function reportArticle(entry) {
+  const { snapshot } = entry
+  const range = snapshot.range?.final
+  const rangeText = Number.isFinite(range?.low) && Number.isFinite(range?.high) ? `Khoảng giá đề xuất ${formatBillions(range.low)} – ${formatBillions(range.high)}` : 'Chưa có khoảng giá đề xuất'
+  return {
+    id: `bao-cao-${entry.reportId}`,
+    href: `#/cma/live/${entry.reportId}/v${entry.version}`,
+    type: `Báo cáo NCTT · v${entry.version}`,
+    title: snapshot.title,
+    summary: `${rangeText} · ${snapshot.comps.length} tin so sánh.`,
+    source: `${snapshot.agent.name} · ${snapshot.agent.organization}`,
+    date: entry.publishedAt,
+    thumbnail: '/assets/dashboard/doc-nctt.webp',
+  }
+}
+
+/** Overview card of one linked property and its Tin bán; managing it happens in “Tin bán của tôi”. */
+function SellerListingCard({ projection, pending, onOpen }) {
+  const listing = projection.listing
+  const TypeIcon = listing?.propertyType === 'Căn hộ chung cư' ? Buildings : HouseLine
+  const next = nextListingStep(projection)
+  return (
+    <article className="dash-listing" data-testid={`dash-listing-card-${projection.property.id}`}>
+      <div className="dash-listing__media" aria-label="Chưa có ảnh từ nguồn">
+        <TypeIcon weight="duotone" aria-hidden="true" />
+        <small>Chưa có ảnh từ nguồn</small>
+        {pending ? <span className="dash-listing__new">Chờ Sàn xử lý</span> : null}
       </div>
-
-      <Panel id="dash-market" title="Thị trường liên quan" eyebrow={project.property.label} className="dash-wide" testId="dash-market">
-        <div className="dash-charts">
-          {pricePoints && (pricePoints.points.length || pricePoints.subjectUnitPrice) ? (
-            <ChartFrame
-              title="Giá chào của tài sản so với nhóm tương đồng"
-              testId="dash-chart-comparables"
-              meta={[['Phạm vi', `Tin so sánh cùng loại hình trong ${latestReport.reportId} v${latestReport.version}`], ['Kỳ', `Dữ liệu tại ${formatDate(latestReport.snapshot.dataAsOf)}`], ['Đơn vị', 'Triệu đồng/m², chưa điều chỉnh'], ['Số mẫu', `${pricePoints.points.length} tin${pricePoints.excluded ? ` (loại ${pricePoints.excluded} tin khác loại hình hoặc thiếu diện tích)` : ''}`], ['Nguồn', `Báo cáo NCTT · ${latestReport.snapshot.agent.name}`], ['Cập nhật', formatDateTime(latestReport.publishedAt)]]}
-              note={pricePoints.points.some(({ illustrative }) => illustrative) ? 'Có tin so sánh là dữ liệu minh họa. Giá chào và giá giao dịch được đánh dấu riêng.' : 'Giá chào và giá giao dịch được đánh dấu riêng.'}
-            >
-              <UnitPriceStrip data={pricePoints} />
-            </ChartFrame>
-          ) : (
-            <EmptyState icon={ChartBar} title="Chưa đủ dữ liệu so sánh giá" testId="dash-chart-comparables-empty">
-              Biểu đồ dùng tin so sánh trong Báo cáo NCTT đã xuất bản cho tài sản này. Chưa có báo cáo có tin cùng loại hình kèm diện tích.
-            </EmptyState>
-          )}
-          {weeks.length ? (
-            <ChartFrame
-              title="Lịch xem theo tuần"
-              testId="dash-chart-viewings"
-              meta={[['Phạm vi', project.listing?.id ?? '—'], ['Kỳ', `${formatDate(weeks[0].weekStart)} – ${formatDate(weeks.at(-1).weekStart)}`], ['Đơn vị', 'Số đề nghị lịch xem theo tuần (thứ Hai)'], ['Số mẫu', `${selectedAppointments.length} đề nghị`], ['Nguồn', 'Lịch xem trên HNRE (trình duyệt này)'], ['Cập nhật', formatDateTime(now)]]}
-              note="Lượt xem trên kênh đăng chưa được HouseNow gửi về nên không hiển thị."
-            >
-              <ul className="dash-bars">
-                {weeks.map((week) => (
-                  <li key={week.weekStart}>
-                    <button type="button" onClick={() => go('lich-xem')}>
-                      <span className="dash-bars__label">Tuần {formatDate(week.weekStart)}</span>
-                      <span className="dash-bars__track"><span style={{ width: `${(week.total / Math.max(...weeks.map(({ total }) => total))) * 100}%` }} /></span>
-                      <span className="dash-bars__value">{week.total} · {week.confirmed} xác nhận</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </ChartFrame>
-          ) : (
-            <EmptyState icon={CalendarCheck} title="Chưa có dữ liệu lịch xem" testId="dash-chart-viewings-empty">
-              {isPublished(project) ? 'Chưa có Người mua đề nghị lịch xem cho Tin bán này.' : 'Biểu đồ hiển thị khi Tin bán đã phát hành và có đề nghị lịch xem.'} HNRE chưa nhận dữ liệu lượt xem từ kênh đăng.
-            </EmptyState>
-          )}
+      <div className="dash-listing__body">
+        <span className="dash-eyebrow"><StatusPill tone={isPublished(projection) ? 'success' : listing ? 'warning' : 'neutral'}>{listing?.status ?? 'Chưa có Tin bán'}</StatusPill></span>
+        <h3><button type="button" className="dash-link" onClick={onOpen}>{projection.property.label}</button></h3>
+        <p><MapPin aria-hidden="true" /> {formatLocation(projection.property.location)}</p>
+        <div className="dash-listing__price">
+          <strong>{formatBillions(listing?.askingPrice?.value) ?? 'Chưa có giá chào'}</strong>
+          <span>{formatArea(listing?.area) ?? ''}</span>
         </div>
-      </Panel>
+        <dl className="dash-card-facts">
+          <div><dt>PLID</dt><dd className="landing-portal-mono" data-testid={`dash-plid-${projection.property.id}`}>{listing?.id ?? 'Chưa cấp'}</dd></div>
+          <div><dt>Môi giới</dt><dd data-testid={`dash-broker-${projection.property.id}`}>{brokerLabel(projection.representation)}</dd></div>
+          <div><dt>Kênh đăng</dt><dd>{isPublished(projection) ? 'HouseNow' : 'Chưa phát hành'}</dd></div>
+          {projection.transaction?.id
+            ? <div><dt>Giao dịch</dt><dd>{projection.transaction.status}</dd></div>
+            : <div><dt>Tiếp theo</dt><dd>{next.label}</dd></div>}
+        </dl>
+        <small className="dash-listing__source landing-portal-mono">{projection.property.id}</small>
+      </div>
+    </article>
+  )
+}
 
-      <Panel id="dash-guides" title="Báo cáo, tin tức và hướng dẫn" className="dash-wide" testId="dash-guides">
-        <GuideCards featured={featured} related={related} onOpen={(guide) => go(`huong-dan/${guide.id}`)} />
-      </Panel>
-    </>
+function SellerDeal({ caseId, projection, onNavigate }) {
+  const progress = transactionProgress(caseId, projection)
+  const listing = projection.listing
+  const rep = projection.representation?.parties?.representative
+  const distribution = projection.houseNowDistribution
+  return (
+    <DealCard
+      testId={`dash-transaction-${projection.transaction.id}`}
+      property={{ label: projection.property.label, type: listing?.propertyType, listingStatus: listing?.status, location: projection.property.location, askingPrice: listing?.askingPrice?.value, area: listing?.area, ids: [projection.property.id, listing?.id, projection.transaction.id] }}
+      broker={{ name: rep?.maskedName ?? 'Chưa xác lập', organization: rep?.organization }}
+      platform={{ name: distribution?.status === 'Đã phát hành' ? 'HouseNow' : 'Chưa phát hành', detail: distribution?.externalListingId }}
+      status={projection.transaction.status}
+      statusTone={projection.transaction.completedAt ? 'success' : 'warning'}
+      steps={progress.steps}
+      next={progress.next ? `${progress.next.label} · ${progress.next.owner}` : 'Đã hoàn thành sang tên'}
+      action={<button type="button" className="dash-button" onClick={() => onNavigate(`#/vai-tro/seller/ho-so/${projection.transaction.id}`)}>Mở hồ sơ giao dịch <ArrowRight aria-hidden="true" /></button>}
+    />
   )
 }
 
@@ -547,30 +506,6 @@ function ReportCard({ entry }) {
       </div>
       <p className="dash-muted">Gửi phản hồi: bản demo chưa có kênh phản hồi báo cáo trong HNRE; trao đổi trực tiếp với Môi giới phụ trách.</p>
     </article>
-  )
-}
-
-/** One-dimensional ₫/m² strip: comparables as dots, the subject as a marker, the range as a band. */
-function UnitPriceStrip({ data }) {
-  const values = [...data.points.map(({ unitPrice }) => unitPrice), data.subjectUnitPrice, data.rangeUnit?.low, data.rangeUnit?.high].filter(Number.isFinite)
-  const min = Math.min(...values) * 0.95
-  const max = Math.max(...values) * 1.05
-  const x = (value) => `${((value - min) / (max - min || 1)) * 100}%`
-  return (
-    <div className="dash-strip" role="img" aria-label={`Đơn giá chào của tài sản ${formatMillionsPerM2(data.subjectUnitPrice) ?? 'chưa có'} so với ${data.points.length} tin so sánh`}>
-      <div className="dash-strip__axis">
-        {data.rangeUnit ? <span className="dash-strip__band" style={{ left: x(data.rangeUnit.low), width: `calc(${x(data.rangeUnit.high)} - ${x(data.rangeUnit.low)})` }} title="Khoảng giá đề xuất" /> : null}
-        {data.points.map((point) => <span key={point.id} className={`dash-strip__dot is-${point.kind}`} style={{ left: x(point.unitPrice) }} title={`${point.title}: ${formatMillionsPerM2(point.unitPrice)}`} />)}
-        {Number.isFinite(data.subjectUnitPrice) ? <span className="dash-strip__subject" style={{ left: x(data.subjectUnitPrice) }} title={`Tài sản của bạn: ${formatMillionsPerM2(data.subjectUnitPrice)}`} /> : null}
-      </div>
-      <div className="dash-strip__scale"><span>{formatMillionsPerM2(min)}</span><span>{formatMillionsPerM2(max)}</span></div>
-      <ul className="dash-strip__legend">
-        <li><span className="dash-strip__subject is-legend" /> Giá chào của bạn {formatMillionsPerM2(data.subjectUnitPrice) ?? '(chưa có)'}</li>
-        <li><span className="dash-strip__dot is-asking is-legend" /> Giá chào tin so sánh</li>
-        <li><span className="dash-strip__dot is-transaction is-legend" /> Giá giao dịch</li>
-        {data.rangeUnit ? <li><span className="dash-strip__band is-legend" /> Khoảng đề xuất {formatMillionsPerM2(data.rangeUnit.low)} – {formatMillionsPerM2(data.rangeUnit.high)}</li> : null}
-      </ul>
-    </div>
   )
 }
 

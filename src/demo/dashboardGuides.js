@@ -92,7 +92,7 @@ export const DASHBOARD_GUIDES = Object.freeze([
       'Giai đoạn xử lý: nghĩa vụ tài chính do Người bán thực hiện ngoài HNRE theo thông báo của Cơ quan Thuế; VPĐKĐĐ trả kết quả sang tên.',
     ],
   },
-].map((guide) => Object.freeze({ ...guide, source: GUIDE_SOURCE, date: GUIDE_DATE, illustrative: true })))
+].map((guide) => Object.freeze({ ...guide, source: GUIDE_SOURCE, date: GUIDE_DATE, illustrative: true, thumbnail: `/assets/dashboard/${guide.id}.webp` })))
 
 export function guidesFor(roleId) {
   return DASHBOARD_GUIDES.filter(({ audience }) => audience === 'all' || audience === roleId)

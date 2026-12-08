@@ -84,6 +84,7 @@ export function areaArticle(district, listings) {
     source: 'Tổng hợp từ Tin bán công khai trên HNRE · dữ liệu mô phỏng',
     date: updatedAt,
     illustrative: true,
+    thumbnail: '/assets/dashboard/thi-truong.webp',
     listings: items,
     body: [
       'Số liệu chỉ gồm Tin bán công khai đang chào bán, có PLID và giá chào. Đây là giá chào bán, không phải giá giao dịch.',

@@ -68,7 +68,6 @@ export function accountData(store, username) {
     saved: stored.saved ?? [],
     compare: stored.compare ?? [],
     seenMatches: stored.seenMatches ?? [],
-    selectedPropertyId: stored.selectedPropertyId ?? null,
   }
 }
 
@@ -123,10 +122,6 @@ export function markMatchesSeen(store, username, listingIds) {
   const { seenMatches } = accountData(store, username)
   const next = [...new Set([...seenMatches, ...listingIds])]
   return next.length === seenMatches.length ? store : withAccount(store, username, { seenMatches: next })
-}
-
-export function selectProperty(store, username, propertyId) {
-  return withAccount(store, username, { selectedPropertyId: propertyId })
 }
 
 function nextId(prefix, items) {
@@ -232,29 +227,6 @@ export function buyerInventory(publicListings) {
   return publicListings.filter((listing) => listing.id && listing.status === 'Đang bán' && Number.isFinite(listing.askingPrice?.value))
 }
 
-export function priceBucketFor(value) {
-  return PRICE_BUCKETS.find(({ min, max }) => value >= min && value < max) ?? null
-}
-
-/** Asking-price distribution of the given Tin bán; `inBudget` marks buckets overlapping the budget. */
-export function priceDistribution(listings, needs) {
-  return PRICE_BUCKETS.map((bucket) => ({
-    ...bucket,
-    count: listings.filter(({ askingPrice }) => askingPrice.value >= bucket.min && askingPrice.value < bucket.max).length,
-    inBudget: Boolean(needs && (needs.budgetMin !== null || needs.budgetMax !== null)
-      && (needs.budgetMax === null || bucket.min <= needs.budgetMax)
-      && (needs.budgetMin === null || bucket.max > needs.budgetMin)),
-  }))
-}
-
-/** Current supply per district, largest first. */
-export function supplyByDistrict(listings) {
-  const counts = new Map()
-  for (const { location } of listings) counts.set(location.district, (counts.get(location.district) ?? 0) + 1)
-  return [...counts].map(([district, count]) => ({ district, count }))
-    .sort((left, right) => right.count - left.count || left.district.localeCompare(right.district, 'vi'))
-}
-
 /** Unseen matches: Tin bán fitting the needs that the account has not opened in the matching list. */
 export function newMatches(listings, data) {
   const seen = new Set(data.seenMatches)
@@ -331,43 +303,4 @@ export function sharedReports(reports, propertyIds) {
     .filter((report) => propertyIds.includes(report.subjectPropertyId) && report.versions?.length)
     .map((report) => ({ reportId: report.id, ...report.versions.at(-1) }))
     .sort((left, right) => Date.parse(right.publishedAt) - Date.parse(left.publishedAt))
-}
-
-/** Points for the seller price chart: ₫/m² of same-type comparables with an area, plus the subject. */
-export function comparablePricePoints(snapshot) {
-  const subject = snapshot.subject
-  const subjectArea = subject.area?.value
-  const points = snapshot.comps
-    .filter((comp) => comp.propertyType === subject.propertyType && comp.area?.value > 0 && Number.isFinite(comp.price?.value))
-    .map((comp) => ({
-      id: comp.id,
-      title: comp.title,
-      kind: comp.price.type,
-      unitPrice: comp.price.value / comp.area.value,
-      illustrative: Boolean(comp.illustrative),
-    }))
-  const range = snapshot.range?.final
-  return {
-    points,
-    excluded: snapshot.comps.length - points.length,
-    subjectUnitPrice: subjectArea > 0 && Number.isFinite(subject.askingPrice) ? subject.askingPrice / subjectArea : null,
-    rangeUnit: subjectArea > 0 && Number.isFinite(range?.low) && Number.isFinite(range?.high)
-      ? { low: range.low / subjectArea, high: range.high / subjectArea }
-      : null,
-  }
-}
-
-/** Appointments per ISO week (Monday start, Asia/Ho_Chi_Minh), oldest first. */
-export function appointmentsByWeek(appointments) {
-  const weeks = new Map()
-  for (const item of appointments) {
-    const local = new Date(Date.parse(item.scheduledAt) + 7 * 3_600_000)
-    const day = (local.getUTCDay() + 6) % 7
-    const monday = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - day)).toISOString().slice(0, 10)
-    const week = weeks.get(monday) ?? { weekStart: monday, total: 0, confirmed: 0 }
-    week.total += 1
-    if (item.status === APPOINTMENT_STATUSES.confirmed) week.confirmed += 1
-    weeks.set(monday, week)
-  }
-  return [...weeks.values()].sort((left, right) => left.weekStart.localeCompare(right.weekStart))
 }

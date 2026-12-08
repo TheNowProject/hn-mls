@@ -33,6 +33,7 @@ function ArticleView({ article, onBack, onOpenListing }) {
       <button type="button" className="dash-back" onClick={onBack}><ArrowLeft aria-hidden="true" /> Tổng quan của tôi</button>
       <span className="dash-eyebrow">{article.type}{article.illustrative ? ' · Nội dung minh họa' : ''}</span>
       <h1>{article.title}</h1>
+      {article.thumbnail ? <img className="dash-article__hero" src={article.thumbnail} alt="" /> : null}
       <p className="dash-article__meta">{article.source}{article.date ? ` · ${formatDate(article.date)}` : ''}</p>
       <p className="dash-article__lede">{article.summary}</p>
       {article.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
@@ -40,7 +41,7 @@ function ArticleView({ article, onBack, onOpenListing }) {
         <ul className="dash-article__list">
           {article.listings.map((listing) => (
             <li key={listing.id}>
-              <button type="button" className="dash-link" onClick={() => onOpenListing(listing)}>{listing.title}</button>
+              {onOpenListing ? <button type="button" className="dash-link" onClick={() => onOpenListing(listing)}>{listing.title}</button> : <strong>{listing.title}</strong>}
               <span>{formatLocation(listing.location)} · {formatBillions(listing.askingPrice.value)} · <span className="landing-portal-mono">{listing.id}</span></span>
             </li>
           ))}
@@ -236,7 +237,7 @@ export default function PersonalDashboard({
       <main id="dash-main" className="landing-v5-container dash-main" tabIndex="-1">
         {error ? <p className="dash-alert" role="alert" data-testid="dash-store-error"><Info aria-hidden="true" /> {error}</p> : null}
         {isArticle ? (article
-          ? <ArticleView article={article} onBack={() => go()} onOpenListing={(listing) => go(`tin-ban/${listing.id}`)} />
+          ? <ArticleView article={article} onBack={() => go()} onOpenListing={role.id === 'buyer' ? (listing) => go(`tin-ban/${listing.id}`) : null} />
           : <EmptyState icon={LockKey} title="Không tìm thấy nội dung" action={<button type="button" className="dash-button" onClick={() => go()}>Về Tổng quan của tôi</button>}>Bài viết không tồn tại hoặc không dành cho tài khoản này.</EmptyState>)
           : role.id === 'buyer' ? <BuyerDashboard {...roleProps} /> : <SellerDashboard {...roleProps} />}
       </main>

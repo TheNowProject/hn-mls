@@ -131,26 +131,33 @@ test('Tổng quan của tôi: chặn vai trò khác, giữ đích đến sau đ�
 
   // A new buyer has no needs: “Tin mới phù hợp” says so instead of showing 0.
   await page.getByTestId('dash-back').click()
+  await expect(page.getByTestId('dash-tasks')).toContainText('Yêu cầu cần xử lý')
   await expect(page.getByTestId('dash-metric-new')).toContainText('Chưa có nhu cầu')
-  await page.getByTestId('dash-edit-needs').click()
+  // Without a transaction the tracked deal is a labelled example and the metric stays 0.
+  await expect(page.getByTestId('dash-metric-transactions')).toContainText('0')
+  await expect(page.getByTestId('dash-transaction-sample')).toContainText('Ví dụ minh họa')
+  await expect(page.getByTestId('dash-transaction-sample-platform')).toContainText('HouseNow')
+  await page.getByTestId('dash-metric-new').click()
   await page.getByTestId('dash-need-district-khu-vuc-long-bien').click()
   await page.getByTestId('dash-need-district-khu-vuc-ha-dong').click()
   await page.getByTestId('dash-need-type-nha-rieng').click()
   await page.getByTestId('dash-need-max').fill('16')
   await page.getByTestId('dash-needs-save').click()
-  await expect(page.getByTestId('dash-needs')).toContainText('Long Biên, Hà Đông')
   await expect(page.getByTestId('dash-metric-new')).toContainText('2')
-  // Registrable properties without PLID or asking price are never buyer suggestions.
-  await expect(page.getByTestId('dash-suggestions')).not.toContainText('NPID-HN-10511')
-  await expect(page.locator('[data-testid^="dash-listing-"]')).toHaveCount(2)
 
+  await page.getByTestId('dash-metric-new').click()
+  await expect(page.getByTestId('dash-needs')).toContainText('Long Biên, Hà Đông')
+  await expect(page.getByTestId('dash-listing-count')).toContainText('2 Tin bán · Phù hợp nhu cầu')
+  // Registrable properties without PLID or asking price are never buyer listings.
+  await expect(page.locator('.dash-view')).not.toContainText('NPID-HN-10511')
+  await expect(page.locator('[data-testid^="dash-listing-PLID"]')).toHaveCount(2)
   await page.getByTestId('dash-save-PLID-HN-00210').click()
   await page.getByTestId('dash-compare-PLID-HN-00210').click()
   await page.getByTestId('dash-compare-PLID-HN-00212').click()
-  await page.getByTestId('dash-metric-new').click()
-  await expect(page.getByTestId('dash-listing-count')).toContainText('2 Tin bán · Phù hợp nhu cầu')
   await page.getByTestId('dash-back').click()
   await expect(page.getByTestId('dash-metric-new')).toContainText('0')
+  // Saved Tin bán show as cards under “Tin bán của tôi”.
+  await expect(page.getByTestId('dash-my-listings').locator('[data-testid^="dash-listing-PLID"]')).toHaveCount(1)
 
   await page.reload()
   await expect(page.getByTestId('dash-metric-saved')).toContainText('1')
@@ -169,7 +176,7 @@ test('Tổng quan của tôi: chặn vai trò khác, giữ đích đến sau đ�
   // The buyer's saved data is not shown to the Người bán.
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metric-properties')).toContainText('1')
-  await expect(page.getByTestId('dash-property-plid')).toHaveText('Chưa cấp')
+  await expect(page.getByTestId('dash-plid-NPID-HN-10421')).toHaveText('Chưa cấp')
   await expect(page.getByTestId('personal-dashboard')).not.toContainText('PLID-HN-00210')
 })
 
@@ -182,7 +189,7 @@ test('Người bán mở việc cần xác nhận từ tổng quan, phản hồi
   // The task opens the dossier; nothing is confirmed from the dashboard itself.
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metric-pending')).toContainText('1')
-  await expect(page.getByTestId('dash-property-broker')).toContainText('chờ bạn xác nhận')
+  await expect(page.getByTestId('dash-broker-NPID-HN-10421')).toContainText('chờ bạn xác nhận')
   await page.getByTestId('dash-tasks').getByRole('button', { name: /Xem và xác nhận/ }).click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/NPID-HN-10421$/)
   await expect(page.getByTestId('confirm-representation')).toBeVisible()
@@ -205,7 +212,7 @@ test('Người bán mở việc cần xác nhận từ tổng quan, phản hồi
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metric-listings')).toContainText('1')
   await expect(page.getByTestId('dash-metric-pending')).toContainText('1')
-  await expect(page.getByTestId('dash-property-plid')).toHaveText('PLID-HN-00208')
+  await expect(page.getByTestId('dash-plid-NPID-HN-10421')).toHaveText('PLID-HN-00208')
   await page.getByTestId('dash-app-lich-xem').click()
   await page.getByRole('button', { name: 'Đồng ý lịch' }).click()
   await expect(page.locator('.dash-appointments')).toContainText('Đã xác nhận')

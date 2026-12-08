@@ -10,12 +10,9 @@ import {
   FolderOpen,
   GitDiff,
   MagnifyingGlass,
-  NotePencil,
   Scales,
-  Target,
-  UserCircle,
 } from '@phosphor-icons/react'
-import { MARKET_DATA_AS_OF } from '../../demo/marketRecords.js'
+import { V5_CASES } from '../../demo/v5Cases.js'
 import { guidesFor } from '../../demo/dashboardGuides.js'
 import {
   APPOINTMENT_STATUSES,
@@ -30,29 +27,22 @@ import {
   matchesNeeds,
   newMatches,
   openWorkItems,
-  priceDistribution,
   requestViewing,
   setNeeds,
-  supplyByDistrict,
   toggleCompare,
   toggleSaved,
   transactionProgress,
 } from '../../demo/personalDashboard.js'
 import {
-  AppGrid,
   AppointmentList,
-  BarChart,
-  ChartFrame,
+  DashboardOverview,
+  DealCard,
+  SampleDeal,
   EmptyState,
-  GuideCards,
   ListingCard,
-  Metric,
-  Panel,
-  Steps,
   StatusPill,
-  TaskList,
 } from './DashboardParts.jsx'
-import { districtSlug, formatArea, formatBillions, formatDate, formatDateTime, formatLocation, formatMillionsPerM2, formatMoney } from './dashboardFormat.js'
+import { areaArticle, districtSlug, formatArea, formatBillions, formatDateTime, formatLocation, formatMillionsPerM2, formatMoney } from './dashboardFormat.js'
 
 
 const ICONS = { search: MagnifyingGlass, saved: BookmarkSimple, compare: GitDiff, calendar: CalendarCheck, folder: FolderOpen, file: FileText, chart: ChartBar, bell: Bell }
@@ -202,7 +192,6 @@ function ViewHeader({ title, lede, onBack, children }) {
 }
 
 export default function BuyerDashboard({ account, store, data, update, go, onNavigate, caseProjections, inventory, reports, segments, params }) {
-  const [editingNeeds, setEditingNeeds] = useState(false)
   const [seenAtMount] = useState(() => new Set(data.seenMatches))
   // Opening the matching list marks its Tin bán as seen, which is what “Tin mới phù hợp” counts.
   const viewingMatches = segments[0] === 'tin-ban' && !segments[1] && params.get('phu-hop') === '1'
@@ -213,9 +202,7 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
   }, [viewingMatches, data.needs, inventory, account.username]) // eslint-disable-line react-hooks/exhaustive-deps
   const now = nowIso()
   const needs = data.needs
-  const summary = needsSummary(needs)
   const savedIds = new Set(data.saved.map(({ listingId }) => listingId))
-  const matches = needs ? inventory.filter((listing) => matchesNeeds(listing, needs)) : []
   const unseen = needs ? newMatches(inventory, data) : []
   const myAppointments = store.appointments.filter(({ buyer }) => buyer === account.username)
     .sort((left, right) => Date.parse(left.scheduledAt) - Date.parse(right.scheduledAt))
@@ -261,17 +248,16 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
 
   const view = segments[0] ?? ''
 
-  if (view === 'nhu-cau' || editingNeeds) {
+  if (view === 'nhu-cau') {
     return (
       <div className="dash-view">
-        <ViewHeader title="Cập nhật nhu cầu" lede="Khu vực, loại hình và ngân sách dùng để lọc Tin bán gợi ý trên trang tổng quan." onBack={() => { setEditingNeeds(false); go() }} />
+        <ViewHeader title="Cập nhật nhu cầu" lede="Khu vực, loại hình và ngân sách dùng để lọc Tin bán phù hợp và đếm Tin mới phù hợp." onBack={() => go()} />
         <section className="landing-portal-panel dash-panel">
           <NeedsForm
             needs={needs}
-            onCancel={() => { setEditingNeeds(false); go() }}
+            onCancel={() => go()}
             onSave={(next) => {
               update((current) => setNeeds(current, account.username, next), 'Đã lưu nhu cầu tìm mua.')
-              setEditingNeeds(false)
               go()
             }}
           />
@@ -340,6 +326,10 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
             {PRICE_BUCKETS.map((bucket) => <button key={bucket.id} type="button" aria-pressed={params.get('gia') === bucket.id} onClick={() => go(`tin-ban?gia=${bucket.id}`)}>{bucket.label}</button>)}
           </div>
         </ViewHeader>
+        <p className="dash-result-meta" data-testid="dash-needs">
+          {needs ? <>Nhu cầu: {needsSummary(needs).districts} · {needsSummary(needs).types} · {needsSummary(needs).budget}</> : 'Chưa thiết lập nhu cầu.'}{' '}
+          <button type="button" className="dash-link" onClick={() => go('nhu-cau')} data-testid="dash-edit-needs">{needs ? 'Cập nhật nhu cầu' : 'Thiết lập nhu cầu'}</button>
+        </p>
         <p className="dash-result-meta" role="status" data-testid="dash-listing-count">{items.length} Tin bán{scope.length ? ` · ${scope.join(' · ')}` : ''}</p>
         {items.length ? (
           <div className="dash-listing-grid">{items.map((listing) => <ListingCard key={listing.id} {...listingProps(listing)} />)}</div>
@@ -458,7 +448,7 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
           <EmptyState icon={FileText} title="Chưa có tài liệu được chia sẻ" action={transactions.length ? <button type="button" className="dash-button" onClick={() => go('giao-dich')}>Xem hồ sơ giao dịch</button> : <button type="button" className="dash-button" onClick={() => go('tin-ban')}>Tra cứu Tin bán</button>} testId="dash-documents-empty">
             HNRE chưa nhận tài liệu nào được chia sẻ cho Người mua. Hợp đồng công chứng do Môi giới khai báo không hiển thị trong phạm vi tài khoản này.
           </EmptyState>
-        ) : transactions.length ? transactions.map(({ caseId, projection }) => <TransactionCard key={caseId} caseId={caseId} projection={projection} onNavigate={onNavigate} />) : (
+        ) : transactions.length ? transactions.map(({ caseId, projection }) => <BuyerDeal key={caseId} caseId={caseId} projection={projection} onNavigate={onNavigate} />) : (
           <EmptyState icon={FolderOpen} title="Chưa có giao dịch" action={<button type="button" className="dash-button" onClick={() => go('tin-ban')}>Tra cứu Tin bán</button>} testId="dash-transactions-empty">
             Hồ sơ giao dịch hiển thị khi Môi giới khai báo giao dịch đã công chứng có tài khoản là bên mua.
           </EmptyState>
@@ -521,161 +511,70 @@ export default function BuyerDashboard({ account, store, data, update, go, onNav
     { id: 'thong-bao', icon: 'bell', name: 'Thông báo', description: 'Thông báo về hồ sơ và giao dịch của tài khoản.', open: () => onNavigate('#/vai-tro/buyer/thong-bao') },
   ]
 
-  // Chart scope: the districts and types the buyer looks for, else every public Tin bán.
-  const chartScope = needs ? inventory.filter((listing) => (!needs.districts.length || needs.districts.includes(listing.location.district))
-    && (!needs.types.length || needs.types.includes(listing.propertyType))) : inventory
-  const scopeLabel = needs ? `${summary.districts} · ${summary.types}` : 'Toàn bộ Tin bán công khai'
-  const distribution = priceDistribution(chartScope, needs)
-  const supply = supplyByDistrict(needs?.types.length ? inventory.filter(({ propertyType }) => needs.types.includes(propertyType)) : inventory)
-  const latestUpdate = inventory.map(({ provenance }) => provenance?.retrievedAt).filter(Boolean).sort().at(-1)
-  const suggestions = needs ? matches : inventory
+  const savedListings = savedChanges.filter(({ current }) => current).map(({ current }) => current)
   const firstDistrict = needs?.districts[0]
-  const guides = guidesFor('buyer')
-  const featured = firstDistrict ? { id: districtSlug(firstDistrict), type: 'Dữ liệu thị trường', title: `Nguồn cung Tin bán tại ${firstDistrict}`, summary: `Tin bán đang chào tại khu vực bạn đang tìm, tổng hợp từ dữ liệu công khai trên HNRE.`, source: 'Tổng hợp từ Tin bán công khai trên HNRE', date: latestUpdate, illustrative: true } : guides[0]
-  const related = (firstDistrict ? guides : guides.slice(1)).slice(0, 3)
+  const articles = [firstDistrict ? areaArticle(firstDistrict, inventory) : null, ...guidesFor('buyer')]
 
   return (
-    <>
-      <section className="dash-greeting" data-testid="dash-greeting">
-        <div>
-          <p className="landing-v5-eyebrow"><span /> Tổng quan của tôi · Người mua</p>
-          <h1>Chào {account.displayName}</h1>
-          <p className="dash-greeting__context">Ngữ cảnh: Tìm mua · {account.memberCode}</p>
-        </div>
-        {summary ? (
-          <dl className="dash-needs" data-testid="dash-needs">
-            <div><dt>Khu vực</dt><dd>{summary.districts}</dd></div>
-            <div><dt>Loại hình</dt><dd>{summary.types}</dd></div>
-            <div><dt>Ngân sách</dt><dd>{summary.budget}</dd></div>
-            <button type="button" className="dash-button" onClick={() => setEditingNeeds(true)} data-testid="dash-edit-needs"><NotePencil aria-hidden="true" /> Cập nhật nhu cầu</button>
-          </dl>
+    <DashboardOverview
+      eyebrow="Tổng quan của tôi · Người mua"
+      account={account}
+      context={`Ngữ cảnh: Tìm mua · ${account.memberCode}`}
+      tasks={tasks}
+      emptyTasks="Bạn không có lịch xem, phản hồi hay việc giao dịch nào cần xử lý."
+      metrics={[
+        { label: 'Tin đã lưu', value: data.saved.length, hint: data.saved.length ? 'Mở danh sách tin đã lưu' : 'Chưa lưu tin nào', onOpen: () => go('da-luu'), testId: 'dash-metric-saved' },
+        { label: 'Tin mới phù hợp', value: needs ? unseen.length : null, missing: 'Chưa có nhu cầu', hint: needs ? 'Chưa xem kể từ lần mở gần nhất' : 'Thiết lập nhu cầu để tính', onOpen: () => (needs ? go('tin-ban?phu-hop=1') : go('nhu-cau')), testId: 'dash-metric-new' },
+        { label: 'Lịch xem sắp tới', value: upcoming.length, hint: `${upcoming.filter(({ status }) => status === APPOINTMENT_STATUSES.confirmed).length} đã xác nhận`, onOpen: () => go('lich-xem'), testId: 'dash-metric-viewings' },
+        { label: 'Giao dịch đang theo dõi', value: transactions.length, hint: `${transactions.filter(({ projection }) => projection.transaction.completedAt).length} đã hoàn thành sang tên`, onOpen: () => go('giao-dich'), testId: 'dash-metric-transactions' },
+      ]}
+      apps={apps}
+      icons={ICONS}
+      listings={{
+        meta: `${data.saved.length} tin đã lưu`,
+        content: savedListings.length ? (
+          <>
+            <div className="dash-card-row">{savedListings.slice(0, 3).map((listing) => <ListingCard key={listing.id} {...listingProps(listing)} />)}</div>
+            {data.saved.length > 3 ? <button type="button" className="dash-button" onClick={() => go('da-luu')}>Xem tất cả {data.saved.length} tin đã lưu <ArrowRight aria-hidden="true" /></button> : null}
+          </>
         ) : (
-          <div className="dash-needs is-empty" data-testid="dash-needs-empty">
-            <Target weight="duotone" aria-hidden="true" />
-            <p><strong>Chưa thiết lập nhu cầu.</strong> Chọn khu vực, loại hình và ngân sách để HNRE lọc Tin bán gợi ý cho bạn.</p>
-            <button type="button" className="landing-portal-primary" onClick={() => setEditingNeeds(true)} data-testid="dash-edit-needs">Thiết lập nhu cầu</button>
-          </div>
-        )}
-      </section>
-
-      <div className="dash-layout">
-        <div className="dash-column">
-          <Panel id="dash-tasks" title="Việc cần xử lý" meta={`${tasks.length} việc`} testId="dash-tasks">
-            <TaskList tasks={tasks} onOpen={(task) => task.open()} emptyText="Bạn không có lịch xem, phản hồi hay việc giao dịch nào cần xử lý." />
-          </Panel>
-
-          <div className="dash-metrics" data-testid="dash-metrics">
-            <Metric label="Tin đã lưu" value={data.saved.length} hint={data.saved.length ? 'Mở danh sách tin đã lưu' : 'Chưa lưu tin nào'} onOpen={() => go('da-luu')} testId="dash-metric-saved" />
-            <Metric label="Tin mới phù hợp" value={needs ? unseen.length : null} missing="Chưa có nhu cầu" hint={needs ? 'Chưa xem kể từ lần mở gần nhất' : 'Thiết lập nhu cầu để tính'} onOpen={() => (needs ? go('tin-ban?phu-hop=1') : go('nhu-cau'))} testId="dash-metric-new" />
-            <Metric label="Lịch xem sắp tới" value={upcoming.length} hint={`${upcoming.filter(({ status }) => status === APPOINTMENT_STATUSES.confirmed).length} đã xác nhận`} onOpen={() => go('lich-xem')} testId="dash-metric-viewings" />
-            <Metric label="Giao dịch đang theo dõi" value={transactions.length} hint={`${transactions.filter(({ projection }) => projection.transaction.completedAt).length} đã hoàn thành sang tên`} onOpen={() => go('giao-dich')} testId="dash-metric-transactions" />
-          </div>
-
-          <Panel id="dash-apps" title="Ứng dụng của tôi" meta={`${apps.length} ứng dụng`} testId="dash-apps">
-            <AppGrid apps={apps} icons={ICONS} onOpen={(app) => app.open()} />
-          </Panel>
-
-          <Panel id="dash-listings" title={needs ? 'Tin bán phù hợp nhu cầu' : 'Tin bán đang chào'} meta={`${suggestions.length} Tin bán`} testId="dash-suggestions">
-            {suggestions.length ? (
-              <div className="dash-listing-grid">{suggestions.slice(0, 4).map((listing) => <ListingCard key={listing.id} {...listingProps(listing)} />)}</div>
-            ) : (
-              <EmptyState icon={MagnifyingGlass} title="Chưa có Tin bán phù hợp" action={<button type="button" className="dash-button" onClick={() => setEditingNeeds(true)}>Mở rộng nhu cầu</button>} testId="dash-suggestions-empty">
-                Không có Tin bán đang chào khớp {summary?.districts} · {summary?.types} · {summary?.budget}.
-              </EmptyState>
-            )}
-            {suggestions.length > 4 ? <button type="button" className="dash-button" onClick={() => go(needs ? 'tin-ban?phu-hop=1' : 'tin-ban')}>Xem tất cả {suggestions.length} Tin bán <ArrowRight aria-hidden="true" /></button> : null}
-            <h3 className="dash-subhead">Tin đã lưu</h3>
-            {savedChanges.length ? (
-              <ul className="dash-rows is-compact">
-                {savedChanges.slice(0, 4).map((entry) => (
-                  <li key={entry.listingId}>
-                    <button type="button" className="dash-link" onClick={() => (entry.current ? go(`tin-ban/${entry.listingId}`) : go('da-luu'))}>{entry.current?.title ?? entry.title}</button>
-                    {entry.unavailable ? <StatusPill>Không còn công khai</StatusPill> : entry.priceChanged ? <StatusPill tone="warning">Giá đổi</StatusPill> : <span>{formatBillions(entry.current.askingPrice.value)}</span>}
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="dash-muted">Chưa lưu Tin bán nào. Bấm “Lưu tin” trên một Tin bán để theo dõi thay đổi giá.</p>}
-          </Panel>
-
-          <Panel id="dash-transactions" title="Giao dịch đang theo dõi" meta={`${transactions.length} giao dịch`} testId="dash-transactions">
-            {transactions.length ? transactions.map(({ caseId, projection }) => <TransactionCard key={caseId} caseId={caseId} projection={projection} onNavigate={onNavigate} />) : (
-              <EmptyState icon={FolderOpen} title="Chưa có giao dịch" testId="dash-transactions-empty">
-                Hồ sơ giao dịch hiển thị khi Môi giới khai báo giao dịch đã công chứng có tài khoản là bên mua.
-              </EmptyState>
-            )}
-          </Panel>
-        </div>
-
-        <aside className="dash-column">
-          <Panel id="dash-appointments" title="Lịch hẹn" meta={`${upcoming.length} sắp tới`} testId="dash-appointments">
-            {upcoming.length ? appointmentList(upcoming.slice(0, 4), true) : (
-              <EmptyState icon={CalendarCheck} title="Chưa có lịch xem sắp tới" action={<button type="button" className="dash-button" onClick={() => go('tin-ban')}>Tìm Tin bán để đặt lịch</button>}>Đề nghị lịch xem từ trang chi tiết Tin bán.</EmptyState>
-            )}
-            {myAppointments.length ? <button type="button" className="dash-button" onClick={() => go('lich-xem')}>Tất cả lịch xem <ArrowRight aria-hidden="true" /></button> : null}
-          </Panel>
-          <Panel id="dash-contact" title="Người phụ trách" testId="dash-contact">
-            <div className="dash-contact">
-              <UserCircle weight="duotone" aria-hidden="true" />
-              <p>Mỗi Tin bán do {RESPONSIBLE.toLocaleLowerCase('vi')} trên kênh nguồn xử lý lịch xem. Thông tin liên hệ chỉ hiển thị khi người phụ trách cho phép; bản demo chưa chia sẻ số điện thoại.</p>
-            </div>
-          </Panel>
-        </aside>
-      </div>
-
-      <Panel id="dash-market" title="Thị trường liên quan" eyebrow="Giá chào bán · dữ liệu mô phỏng" className="dash-wide" testId="dash-market">
-        {chartScope.length >= 1 ? (
-          <div className="dash-charts">
-            <ChartFrame
-              title="Phân bố Tin bán theo khoảng giá chào"
-              testId="dash-chart-price"
-              meta={[['Phạm vi', scopeLabel], ['Kỳ', `Tin đang chào tại ${formatDate(MARKET_DATA_AS_OF)}`], ['Đơn vị', 'Số Tin bán; giá chào, tỷ đồng'], ['Số mẫu', `${chartScope.length} Tin bán`], ['Nguồn', 'Tin bán công khai trên HNRE (HouseNow)'], ['Cập nhật', formatDateTime(latestUpdate)]]}
-              note={needs && (needs.budgetMin !== null || needs.budgetMax !== null) ? `Cột màu cam nằm trong ngân sách ${summary.budget}. Bấm vào cột để mở danh sách.` : 'Thiết lập ngân sách để đánh dấu khoảng giá của bạn. Bấm vào cột để mở danh sách.'}
-            >
-              <BarChart unit="Tin bán" highlightLabel="trong ngân sách" rows={distribution.map((row) => ({ ...row, highlight: row.inBudget }))} onSelect={(row) => go(`tin-ban?gia=${row.id}${needs ? '&khu-vuc-nhu-cau=1' : ''}`)} />
-            </ChartFrame>
-            <ChartFrame
-              title="Nguồn cung hiện tại theo Quận/Huyện"
-              testId="dash-chart-supply"
-              meta={[['Phạm vi', needs?.types.length ? summary.types : 'Mọi loại hình'], ['Kỳ', `Tin đang chào tại ${formatDate(MARKET_DATA_AS_OF)}`], ['Đơn vị', 'Số Tin bán'], ['Số mẫu', `${supply.reduce((sum, { count }) => sum + count, 0)} Tin bán`], ['Nguồn', 'Tin bán công khai trên HNRE (HouseNow)'], ['Cập nhật', formatDateTime(latestUpdate)]]}
-              note="Chưa có lịch sử giá chào theo thời gian, nên HNRE chưa vẽ đường xu hướng giá trung vị."
-            >
-              <BarChart unit="Tin bán" rows={supply.map(({ district, count }) => ({ id: districtSlug(district), label: district, count, highlight: needs?.districts.includes(district) }))} onSelect={(row) => go(`tin-ban?quan=${encodeURIComponent(row.label)}${needs?.types.length === 1 ? `&loai=${encodeURIComponent(needs.types[0])}` : ''}`)} />
-            </ChartFrame>
-          </div>
-        ) : (
-          <EmptyState icon={ChartBar} title="Chưa đủ dữ liệu để vẽ biểu đồ" action={<button type="button" className="dash-button" onClick={() => setEditingNeeds(true)}>Mở rộng nhu cầu</button>} testId="dash-market-empty">
-            Không có Tin bán đang chào trong {scopeLabel}.
+          <EmptyState icon={BookmarkSimple} title="Chưa lưu Tin bán nào" action={<button type="button" className="dash-button" onClick={() => go('tin-ban')}>Tra cứu Tin bán</button>} testId="dash-my-listings-empty">
+            Bấm “Lưu tin” trên một Tin bán để theo dõi giá và trạng thái tại đây.
           </EmptyState>
-        )}
-      </Panel>
-
-      <Panel id="dash-guides" title="Báo cáo, tin tức và hướng dẫn" className="dash-wide" testId="dash-guides">
-        <GuideCards featured={featured} related={related} onOpen={(guide) => go(`huong-dan/${guide.id}`)} />
-      </Panel>
-    </>
+        ),
+      }}
+      deals={{
+        meta: `${transactions.length} giao dịch`,
+        content: transactions.length
+          ? transactions.map(({ caseId, projection }) => <BuyerDeal key={caseId} caseId={caseId} projection={projection} onNavigate={onNavigate} />)
+          : <SampleDeal viewer="buyer" />,
+      }}
+      articles={articles}
+      onOpenArticle={(article) => go(`huong-dan/${article.id}`)}
+    />
   )
 }
 
-function TransactionCard({ caseId, projection, onNavigate }) {
+function representativeOf(caseId) {
+  return V5_CASES.find((item) => item.caseId === caseId)?.representation.parties.representative ?? null
+}
+
+function BuyerDeal({ caseId, projection, onNavigate }) {
   const progress = transactionProgress(caseId, projection)
   const completed = Boolean(projection.transaction.completedAt)
+  const listing = projection.listing
+  const rep = representativeOf(caseId)
   return (
-    <article className="dash-transaction" data-testid={`dash-transaction-${projection.transaction.id}`}>
-      <header>
-        <div>
-          <strong>{projection.property.label}</strong>
-          <small className="landing-portal-mono">{projection.property.id} · {projection.listing?.id ?? 'PLID chưa cấp'} · {projection.transaction.id}</small>
-        </div>
-        <StatusPill tone={completed ? 'success' : 'warning'}>{projection.transaction.status}</StatusPill>
-      </header>
-      <p className="dash-progress-meta">{progress.doneCount}/{progress.steps.length} mốc đã hoàn thành</p>
-      <Steps steps={progress.steps} testId={`dash-steps-${projection.transaction.id}`} />
-      <dl className="dash-facts">
-        <div><dt>Việc tiếp theo</dt><dd>{progress.next ? progress.next.label : completed ? 'Nhận Giấy chứng nhận tại VPĐKĐĐ' : 'Chờ cập nhật từ cơ quan xử lý'}</dd></div>
-        <div><dt>Người phụ trách</dt><dd>{progress.next ? progress.next.owner : completed ? 'Người mua' : 'Môi giới phụ trách giao dịch'}</dd></div>
-        <div><dt>Tài liệu được chia sẻ</dt><dd>Chưa có tài liệu được chia sẻ với tài khoản</dd></div>
-      </dl>
-      <button type="button" className="dash-button" onClick={() => onNavigate(`#/vai-tro/buyer/ho-so/${projection.transaction.id}`)} data-testid={`dash-open-dossier-${projection.transaction.id}`}>Mở hồ sơ giao dịch <ArrowRight aria-hidden="true" /></button>
-    </article>
+    <DealCard
+      testId={`dash-transaction-${projection.transaction.id}`}
+      property={{ label: projection.property.label, type: listing?.propertyType, listingStatus: listing?.status, location: projection.property.location ?? listing?.location, askingPrice: listing?.askingPrice?.value, area: listing?.area, ids: [projection.property.id, listing?.id, projection.transaction.id] }}
+      broker={{ name: rep?.maskedName ?? 'Môi giới phụ trách giao dịch', organization: rep?.organization }}
+      platform={{ name: listing?.provenance?.source ?? 'HouseNow', detail: listing?.provenance?.sourceKey }}
+      status={projection.transaction.status}
+      statusTone={completed ? 'success' : 'warning'}
+      steps={progress.steps}
+      next={progress.next ? `${progress.next.label} · ${progress.next.owner}` : completed ? 'Nhận Giấy chứng nhận tại VPĐKĐĐ · Người mua' : 'Chờ cập nhật từ cơ quan xử lý'}
+      action={<button type="button" className="dash-button" onClick={() => onNavigate(`#/vai-tro/buyer/ho-so/${projection.transaction.id}`)} data-testid={`dash-open-dossier-${projection.transaction.id}`}>Mở hồ sơ giao dịch <ArrowRight aria-hidden="true" /></button>}
+    />
   )
 }

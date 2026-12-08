@@ -14,6 +14,7 @@ import {
   Scales,
 } from '@phosphor-icons/react'
 import { APPOINTMENT_STATUSES } from '../../demo/personalDashboard.js'
+import { V5_CASES } from '../../demo/v5Cases.js'
 import { appointmentTone, formatArea, formatBillions, formatDate, formatDateTime, formatLocation, maskName } from './dashboardFormat.js'
 
 // Shared building blocks of “Tổng quan của tôi”. They reuse the application portal's panel,
@@ -193,61 +194,138 @@ export function ListingCard({ listing, saved, compared, isNew, onOpen, onToggleS
   )
 }
 
-/** Frame every chart shares: scope, period, unit, sample, source and update time. */
-export function ChartFrame({ title, meta, children, note = null, testId }) {
+/** One article row; the featured one is larger and sits on top. */
+function ArticleCard({ article, featured = false, onOpen }) {
+  const tag = [article.type, article.illustrative ? 'Nội dung minh họa' : null].filter(Boolean).join(' · ')
   return (
-    <figure className="dash-chart" data-testid={testId}>
-      <figcaption><strong>{title}</strong></figcaption>
-      {children}
-      <dl className="dash-chart__meta">
-        {meta.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-      </dl>
-      {note ? <p className="dash-chart__note"><Info aria-hidden="true" /> {note}</p> : null}
-    </figure>
+    <button type="button" className={`dash-guide${featured ? ' is-featured' : ''}`} onClick={() => onOpen(article)} data-testid={`dash-guide-${article.id}`}>
+      <img className="dash-guide__thumb" src={article.thumbnail} alt="" loading="lazy" />
+      <span className="dash-guide__body">
+        <span className="dash-eyebrow">{featured ? <BookOpenText aria-hidden="true" /> : null} {tag}</span>
+        <strong>{article.title}</strong>
+        {featured ? <span className="dash-guide__summary">{article.summary}</span> : null}
+        <small>{[article.source, formatDate(article.date)].filter(Boolean).join(' · ')}</small>
+      </span>
+    </button>
   )
 }
 
-/** Horizontal bars; each bar is a button that opens the matching list. */
-export function BarChart({ rows, onSelect, highlightLabel = null, unit }) {
-  const max = Math.max(1, ...rows.map(({ count }) => count))
-  return (
-    <ul className="dash-bars">
-      {rows.map((row) => (
-        <li key={row.id}>
-          <button type="button" onClick={() => onSelect(row)} className={row.highlight ? 'is-highlight' : undefined} disabled={!row.count} data-testid={`dash-bar-${row.id}`} aria-label={`${row.label}: ${row.count} ${unit}${row.highlight && highlightLabel ? ` · ${highlightLabel}` : ''}`}>
-            <span className="dash-bars__label">{row.label}</span>
-            <span className="dash-bars__track"><span style={{ width: `${(row.count / max) * 100}%` }} /></span>
-            <span className="dash-bars__value">{row.count}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-export function GuideCards({ featured, related, onOpen }) {
-  const [first, ...rest] = [featured, ...related].filter(Boolean)
+export function GuideCards({ articles, onOpen }) {
+  const [first, ...rest] = articles.filter(Boolean).slice(0, 5)
   if (!first) return null
-  const tag = (guide) => [guide.type, guide.illustrative ? 'Nội dung minh họa' : null].filter(Boolean).join(' · ')
   return (
     <div className="dash-guides">
-      <button type="button" className="dash-guide is-featured" onClick={() => onOpen(first)} data-testid={`dash-guide-${first.id}`}>
-        <span className="dash-eyebrow"><BookOpenText aria-hidden="true" /> {tag(first)}</span>
-        <strong>{first.title}</strong>
-        <p>{first.summary}</p>
-        <small>{[first.source, formatDate(first.date)].filter(Boolean).join(' · ')}</small>
-      </button>
-      <ul>
-        {rest.map((guide) => (
-          <li key={guide.id}>
-            <button type="button" className="dash-guide" onClick={() => onOpen(guide)} data-testid={`dash-guide-${guide.id}`}>
-              <span className="dash-eyebrow">{tag(guide)}</span>
-              <strong>{guide.title}</strong>
-              <small>{[guide.source, formatDate(guide.date)].filter(Boolean).join(' · ')}</small>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <ArticleCard article={first} featured onOpen={onOpen} />
+      {rest.length ? <ul>{rest.map((article) => <li key={article.id}><ArticleCard article={article} onOpen={onOpen} /></li>)}</ul> : null}
     </div>
+  )
+}
+
+/**
+ * A tracked deal: the property card, the broker and the channel where the Tin bán is offered,
+ * then progress and the next step.
+ */
+export function DealCard({ property, broker, platform, status, statusTone = 'warning', steps = null, next = null, action = null, note = null, illustrative = false, testId }) {
+  const TypeIcon = property.type === 'Căn hộ chung cư' ? Buildings : HouseLine
+  return (
+    <article className={`dash-deal${illustrative ? ' is-illustrative' : ''}`} data-testid={testId}>
+      <div className="dash-deal__property">
+        <div className="dash-listing__media" aria-label="Chưa có ảnh từ nguồn">
+          <TypeIcon weight="duotone" aria-hidden="true" />
+          <small>Chưa có ảnh từ nguồn</small>
+          {illustrative ? <span className="dash-listing__new">Ví dụ minh họa</span> : null}
+        </div>
+        <div className="dash-listing__body">
+          <span className="dash-eyebrow">{[property.type, property.listingStatus].filter(Boolean).join(' · ')}</span>
+          <h3>{property.label}</h3>
+          <p><MapPin aria-hidden="true" /> {formatLocation(property.location)}</p>
+          <div className="dash-listing__price">
+            <strong>{formatBillions(property.askingPrice) ?? 'Chưa có giá chào'}</strong>
+            <span>{formatArea(property.area) ?? 'Chưa có diện tích'}</span>
+          </div>
+          <small className="dash-listing__source landing-portal-mono">{property.ids.filter(Boolean).join(' · ')}</small>
+        </div>
+      </div>
+      <div className="dash-deal__info">
+        <header>
+          <StatusPill tone={statusTone}>{status}</StatusPill>
+        </header>
+        <dl className="dash-facts is-grid">
+          <div><dt>Môi giới</dt><dd data-testid={testId ? `${testId}-broker` : undefined}>{broker.name}{broker.organization ? <small>{broker.organization}</small> : null}</dd></div>
+          <div><dt>Nền tảng đang đăng bán</dt><dd data-testid={testId ? `${testId}-platform` : undefined}>{platform.name}{platform.detail ? <small>{platform.detail}</small> : null}</dd></div>
+          {next ? <div className="is-wide"><dt>Việc tiếp theo</dt><dd>{next}</dd></div> : null}
+        </dl>
+        {steps ? <Steps steps={steps} /> : null}
+        {note ? <p className="dash-muted">{note}</p> : null}
+        {action}
+      </div>
+    </article>
+  )
+}
+
+/**
+ * The one overview layout both roles share: greeting, then requests, metrics, apps, Tin bán and
+ * tracked deals in the main column, with reports, news and guides beside them.
+ */
+export function DashboardOverview({ eyebrow, account, context, tasks, emptyTasks, metrics, apps, icons, listings, deals, articles, onOpenArticle }) {
+  return (
+    <>
+      <section className="dash-greeting" data-testid="dash-greeting">
+        <div>
+          <p className="landing-v5-eyebrow"><span /> {eyebrow}</p>
+          <h1>Chào {account.displayName}</h1>
+          <p className="dash-greeting__context">{context}</p>
+        </div>
+      </section>
+
+      <div className="dash-layout">
+        <div className="dash-column">
+          <Panel id="dash-tasks" title="Yêu cầu cần xử lý" meta={`${tasks.length} yêu cầu`} testId="dash-tasks">
+            <TaskList tasks={tasks} onOpen={(task) => task.open()} emptyText={emptyTasks} />
+          </Panel>
+
+          <div className="dash-metrics" data-testid="dash-metrics">
+            {metrics.map((metric) => <Metric key={metric.testId} {...metric} />)}
+          </div>
+
+          <Panel id="dash-apps" title="Ứng dụng của tôi" meta={`${apps.length} ứng dụng`} testId="dash-apps">
+            <AppGrid apps={apps} icons={icons} onOpen={(app) => app.open()} />
+          </Panel>
+
+          <Panel id="dash-listings" title="Tin bán của tôi" meta={listings.meta} testId="dash-my-listings">
+            {listings.content}
+          </Panel>
+
+          <Panel id="dash-deals" title="Giao dịch đang theo dõi" meta={deals.meta} testId="dash-transactions">
+            <div className="dash-deals">{deals.content}</div>
+          </Panel>
+        </div>
+
+        <aside className="dash-column">
+          <Panel id="dash-guides" title="Báo cáo, tin tức và hướng dẫn" testId="dash-guides">
+            <GuideCards articles={articles} onOpen={onOpenArticle} />
+          </Panel>
+        </aside>
+      </div>
+    </>
+  )
+}
+
+/** Shown while the account has no transaction: one clearly labelled example of what a tracked deal holds. */
+export function SampleDeal({ viewer }) {
+  const sample = V5_CASES[0]
+  const listing = sample.publicListing
+  const rep = sample.representation.parties.representative
+  return (
+    <DealCard
+      illustrative
+      testId="dash-transaction-sample"
+      property={{ label: listing.title, type: listing.propertyType, listingStatus: listing.status, location: listing.location, askingPrice: listing.askingPrice.value, area: listing.area, ids: [listing.propertyId, listing.id] }}
+      broker={{ name: rep.maskedName, organization: rep.organization }}
+      platform={{ name: listing.provenance.source, detail: listing.provenance.sourceKey }}
+      status="Ví dụ minh họa"
+      statusTone="neutral"
+      note={`Đây là ví dụ, không phải giao dịch của bạn. Giao dịch thật hiển thị tại đây khi Môi giới khai báo hợp đồng đã công chứng ${viewer === 'buyer' ? 'có bạn là bên mua' : 'cho Bất động sản của bạn'}.`}
+    />
   )
 }
