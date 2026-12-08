@@ -9,11 +9,14 @@ import {
   V5_SCHEMA_VERSION,
 } from './v5Data.js'
 import { PRIMARY_CASE, V5_CASES } from './v5Cases.js'
+import { HANOI_WARDS } from './hanoiWards.js'
 
 export const V5_ACTIONS = Object.freeze({
   REQUEST_SELLER_CONFIRMATION: 'REQUEST_SELLER_CONFIRMATION',
   CONFIRM_REPRESENTATION: 'CONFIRM_REPRESENTATION',
   CONFIRM_LISTING_SHARING: 'CONFIRM_LISTING_SHARING',
+  DECLINE_LISTING_SHARING: 'DECLINE_LISTING_SHARING',
+  REQUEST_LISTING_SHARING_AGAIN: 'REQUEST_LISTING_SHARING_AGAIN',
   PUBLISH_LISTING_TO_HOUSENOW: 'PUBLISH_LISTING_TO_HOUSENOW',
   SUBMIT_TRANSACTION_DECLARATION: 'SUBMIT_TRANSACTION_DECLARATION',
   SYNC_TRANSACTION_FROM_357: 'SYNC_TRANSACTION_FROM_357',
@@ -25,6 +28,9 @@ export const V5_ACTIONS = Object.freeze({
 function createJourney(fx) {
   const REPRESENTATION_REQUESTED_AT = '2026-08-11T08:38:00+07:00'
   const REPRESENTATION_CONFIRMED_AT = '2026-08-12T10:10:00+07:00'
+  const LISTING_SHARING_DECLINED_AT = '2026-08-12T10:14:00+07:00'
+  const LISTING_SHARING_DECLINE_READ_AT = '2026-08-12T10:15:00+07:00'
+  const LISTING_SHARING_REREQUESTED_AT = '2026-08-12T10:16:00+07:00'
   const LISTING_SHARING_CONFIRMED_AT = '2026-08-12T10:20:00+07:00'
   const HOUSENOW_PUBLISHED_AT = '2026-08-20T08:30:00+07:00'
   const SUBMITTED_AT = '2026-08-21T08:45:00+07:00'
@@ -374,8 +380,26 @@ function createJourney(fx) {
   }
 
   function isListingSharingPayload(payload) {
-    if (!hasExactKeys(payload, ['accepted', 'visibleGroups']) || payload.accepted !== true) return false
-    return hasValidVisibleGroups(payload.visibleGroups)
+    if (!hasExactKeys(payload, ['accepted', 'visibleGroups', 'details']) || payload.accepted !== true) return false
+    return hasValidVisibleGroups(payload.visibleGroups) && hasValidSharingDetails(payload.details, payload.visibleGroups)
+  }
+
+  // Each shared group that carries a value (price, areas, address) has exactly one entry in details.
+  function hasValidSharingDetails(details, groups) {
+    const keys = LISTING_SHARING_GROUPS
+      .filter(({ id, detail }) => detail && groups.includes(id))
+      .map(({ detail }) => detail)
+    if (!hasExactKeys(details, keys)) return false
+    const isArea = (value) => Number.isFinite(value) && value > 0 && value <= 100_000
+    return (!('desiredPrice' in details) || (Number.isSafeInteger(details.desiredPrice) && details.desiredPrice > 0))
+      && (!('landArea' in details) || isArea(details.landArea))
+      && (!('builtArea' in details) || isArea(details.builtArea))
+      && (!('address' in details) || (
+        hasExactKeys(details.address, ['ward', 'street'])
+        && HANOI_WARDS.includes(details.address.ward)
+        && isNonEmptyString(details.address.street)
+        && details.address.street.length <= 200
+      ))
   }
 
   function hasValidVisibleGroups(groups) {
@@ -537,12 +561,21 @@ function createJourney(fx) {
   }
 
   function hasValidListingSharing(sharing) {
-    return hasExactKeys(sharing, ['listingId', 'status', 'visibleGroups', 'confirmedAt', 'confirmedBy'])
+    return hasExactKeys(sharing, ['listingId', 'status', 'visibleGroups', 'details', 'confirmedAt', 'confirmedBy'])
       && sharing.listingId === fx.listing.id
       && sharing.status === 'Đã xác nhận'
       && sharing.confirmedBy === 'seller'
       && sharing.confirmedAt === LISTING_SHARING_CONFIRMED_AT
       && hasValidVisibleGroups(sharing.visibleGroups)
+      && hasValidSharingDetails(sharing.details, sharing.visibleGroups)
+  }
+
+  function hasDeclinedListingSharing(sharing) {
+    return hasExactKeys(sharing, ['listingId', 'status', 'declinedAt', 'declinedBy'])
+      && sharing.listingId === fx.listing.id
+      && sharing.status === 'Đã từ chối'
+      && sharing.declinedBy === 'seller'
+      && sharing.declinedAt === LISTING_SHARING_DECLINED_AT
   }
 
   function hasValidHouseNowDistribution(distribution) {
@@ -587,7 +620,7 @@ function createJourney(fx) {
       && transaction?.listingId === fx.listing.id
       && representation?.status === 'Đã xác nhận'
       && (
-        (records?.listingSharing === null
+        ((records?.listingSharing === null || hasDeclinedListingSharing(records?.listingSharing))
           && records?.houseNowDistribution === null
           && records?.houseNowSnapshot === null)
         || (hasValidListingSharing(records?.listingSharing)
@@ -717,7 +750,10 @@ function createJourney(fx) {
       && state.records.representation.status === 'Đã xác nhận'
       && state.records.listing
       && !state.records.listingSharing) {
-      allowed.push(V5_ACTIONS.CONFIRM_LISTING_SHARING)
+      allowed.push(V5_ACTIONS.CONFIRM_LISTING_SHARING, V5_ACTIONS.DECLINE_LISTING_SHARING)
+    }
+    if (roleId === 'agent' && state.records.listingSharing?.status === 'Đã từ chối') {
+      allowed.push(V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN)
     }
     if (roleId === 'agent'
       && state.records.listingSharing?.status === 'Đã xác nhận'
@@ -1219,6 +1255,7 @@ function createJourney(fx) {
       listingId: state.records.listing.id,
       status: 'Đã xác nhận',
       visibleGroups: [...action.payload.visibleGroups],
+      details: clone(action.payload.details),
       confirmedAt: LISTING_SHARING_CONFIRMED_AT,
       confirmedBy: 'seller',
     }
@@ -1264,6 +1301,139 @@ function createJourney(fx) {
         listingId: state.records.listing.id,
         correlationId: state.records.listing.id,
         occurredAt: LISTING_SHARING_CONFIRMED_AT,
+      }],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
+  function declineListingSharing(state, action) {
+    if (action.actor !== 'seller' || !hasExactKeys(action.payload, [])) return state
+    if (state.records.representation.status !== 'Đã xác nhận'
+      || !state.records.listing
+      || state.records.listingSharing) return state
+
+    const listingId = state.records.listing.id
+    const agentNotificationId = `NOTIF-AGENT-LISTING-SHARING-DECLINED${fx.idSuffix}`
+    const agentNotification = {
+      id: agentNotificationId,
+      recipientRole: 'agent',
+      caseId: state.caseId,
+      listingId,
+      title: 'Người bán từ chối cấp quyền chia sẻ',
+      message: 'Người bán chưa đồng ý chia sẻ thông tin Tin bán. Trao đổi lại và gửi yêu cầu cấp quyền mới.',
+      route: '#/vai-tro/agent/cong-viec',
+      createdAt: LISTING_SHARING_DECLINED_AT,
+      readAt: null,
+    }
+    const hadAgentNotification = state.notifications.some(({ id }) => id === agentNotificationId)
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        listingSharing: {
+          listingId,
+          status: 'Đã từ chối',
+          declinedAt: LISTING_SHARING_DECLINED_AT,
+          declinedBy: 'seller',
+        },
+        transaction: { ...state.records.transaction, status: 'Người bán từ chối chia sẻ' },
+      },
+      notifications: [
+        ...state.notifications.map((notification) => {
+          if (notification.id === agentNotificationId) return agentNotification
+          return notification.id === `NOTIF-SELLER-LISTING-SHARING${fx.idSuffix}` && !notification.readAt
+            ? { ...notification, readAt: LISTING_SHARING_DECLINED_AT }
+            : notification
+        }),
+        ...(hadAgentNotification ? [] : [agentNotification]),
+      ],
+      workItems: state.workItems.map((item) => (
+        item.id === `WORK-SELLER-CONFIRM-LISTING-SHARING${fx.idSuffix}`
+          ? { ...item, status: 'resolved', resolution: 'Đã từ chối', resolvedAt: LISTING_SHARING_DECLINED_AT }
+          : item
+      )),
+      auditEvents: [...state.auditEvents, {
+        id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
+        type: 'listing_sharing_declined',
+        actorRole: 'seller',
+        actorOrganization: roleOrganization('seller'),
+        actorContext: roleAccountContext('seller'),
+        reason: 'Người bán từ chối cấp quyền chia sẻ thông tin Tin bán',
+        targetType: 'Listing',
+        targetId: listingId,
+        before: { status: 'Chờ xác nhận' },
+        after: { status: 'Đã từ chối' },
+        correlationId: listingId,
+        occurredAt: LISTING_SHARING_DECLINED_AT,
+      }],
+      integrationEvents: [...state.integrationEvents, {
+        id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
+        type: 'listing_sharing_declined',
+        source: 'seller_account',
+        destination: 'HNRE',
+        listingId,
+        correlationId: listingId,
+        occurredAt: LISTING_SHARING_DECLINED_AT,
+      }],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
+  function requestListingSharingAgain(state, action) {
+    if (action.actor !== 'agent' || !hasExactKeys(action.payload, [])) return state
+    if (state.records.listingSharing?.status !== 'Đã từ chối') return state
+
+    const listingId = state.records.listing.id
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        listingSharing: null,
+        transaction: { ...state.records.transaction, status: 'Chờ xác nhận thông tin chia sẻ' },
+      },
+      notifications: state.notifications.map((notification) => {
+        if (notification.id === `NOTIF-AGENT-LISTING-SHARING-DECLINED${fx.idSuffix}` && !notification.readAt) {
+          return { ...notification, readAt: LISTING_SHARING_REREQUESTED_AT }
+        }
+        if (notification.id === `NOTIF-SELLER-LISTING-SHARING${fx.idSuffix}`) {
+          return {
+            ...notification,
+            title: 'Môi giới yêu cầu cấp quyền chia sẻ lại',
+            message: 'Môi giới đề nghị bạn xem xét lại phạm vi thông tin được chia sẻ của Tin bán.',
+            createdAt: LISTING_SHARING_REREQUESTED_AT,
+            readAt: null,
+          }
+        }
+        return notification
+      }),
+      workItems: state.workItems.map((item) => (
+        item.id === `WORK-SELLER-CONFIRM-LISTING-SHARING${fx.idSuffix}`
+          ? { ...item, status: 'open', resolution: 'Cần xác nhận trong HNRE', resolvedAt: null }
+          : item
+      )),
+      auditEvents: [...state.auditEvents, {
+        id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
+        type: 'listing_sharing_requested_again',
+        actorRole: 'agent',
+        actorOrganization: roleOrganization('agent'),
+        actorContext: roleAccountContext('agent'),
+        reason: 'Môi giới yêu cầu Người bán cấp quyền chia sẻ lại',
+        targetType: 'Listing',
+        targetId: listingId,
+        before: { status: 'Đã từ chối' },
+        after: { status: 'Chờ xác nhận' },
+        correlationId: listingId,
+        occurredAt: LISTING_SHARING_REREQUESTED_AT,
+      }],
+      integrationEvents: [...state.integrationEvents, {
+        id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
+        type: 'listing_sharing_requested_again',
+        source: 'agent_account',
+        destination: 'HNRE',
+        listingId,
+        correlationId: listingId,
+        occurredAt: LISTING_SHARING_REREQUESTED_AT,
       }],
       actionLog: [...state.actionLog, clone(action)],
     }
@@ -1726,6 +1896,7 @@ function createJourney(fx) {
     if (action.actor === 'buyer' && !demoBuyerOwnsTransaction(state)) return state
     const readAt = {
       [`NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}`]: '2026-08-11T08:42:00+07:00',
+      [`NOTIF-AGENT-LISTING-SHARING-DECLINED${fx.idSuffix}`]: LISTING_SHARING_DECLINE_READ_AT,
       [`NOTIF-SELLER-TAX-DUE${fx.idSuffix}`]: '2026-08-22T09:14:00+07:00',
       [`NOTIF-SELLER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
       [`NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
@@ -1772,6 +1943,10 @@ function createJourney(fx) {
         return confirmRepresentation(state, action)
       case V5_ACTIONS.CONFIRM_LISTING_SHARING:
         return confirmListingSharing(state, action)
+      case V5_ACTIONS.DECLINE_LISTING_SHARING:
+        return declineListingSharing(state, action)
+      case V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN:
+        return requestListingSharingAgain(state, action)
       case V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW:
         return publishListingToHouseNow(state, action)
       case V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION:

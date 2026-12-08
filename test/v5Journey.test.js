@@ -192,6 +192,7 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
   assert.strictEqual(reduce(confirmed, confirm, 'seller', { accepted: true }), confirmed)
   assert.deepEqual(allowedV5ActionsFor(confirmed, 'seller'), [
     V5_ACTIONS.CONFIRM_LISTING_SHARING,
+    V5_ACTIONS.DECLINE_LISTING_SHARING,
     V5_ACTIONS.MARK_NOTIFICATION_READ,
   ])
   assert.deepEqual(allowedV5ActionsFor(confirmed, 'agent'), [])
@@ -709,6 +710,7 @@ test('the action contract exposes commands only to the account that can use them
   assert.deepEqual(allowedV5ActionsFor(state, 'agent'), [])
   assert.deepEqual(allowedV5ActionsFor(state, 'seller'), [
     V5_ACTIONS.CONFIRM_LISTING_SHARING,
+    V5_ACTIONS.DECLINE_LISTING_SHARING,
     V5_ACTIONS.MARK_NOTIFICATION_READ,
   ])
   state = reduce(state, V5_ACTIONS.CONFIRM_LISTING_SHARING, 'seller', PRIMARY_LISTING_SHARING_PAYLOAD)
@@ -950,4 +952,84 @@ test('a malformed V5 state fails closed to the fixture instead of partially prog
     actor: 'seller',
     payload: { accepted: true },
   }), createV5InitialState())
+})
+
+test('the Seller can decline sharing, the Agent is notified and can ask again', () => {
+  let state = reduce(
+    createV5InitialState(),
+    V5_ACTIONS.REQUEST_SELLER_CONFIRMATION,
+    'agent',
+    PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
+  )
+  state = reduce(state, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
+  assert.strictEqual(reduce(state, V5_ACTIONS.DECLINE_LISTING_SHARING, 'agent', {}), state)
+
+  for (let round = 1; round <= 2; round += 1) {
+    state = reduce(state, V5_ACTIONS.DECLINE_LISTING_SHARING, 'seller', {})
+    assert.equal(state.records.listingSharing.status, 'Đã từ chối')
+    assert.deepEqual(allowedV5ActionsFor(state, 'seller'), [])
+    assert.deepEqual(allowedV5ActionsFor(state, 'agent'), [
+      V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN,
+      V5_ACTIONS.MARK_NOTIFICATION_READ,
+    ])
+    const declinedNotices = state.notifications.filter(({ recipientRole }) => recipientRole === 'agent')
+    assert.equal(declinedNotices.length, 1, `round ${round} keeps one Agent notification`)
+    assert.equal(declinedNotices[0].readAt, null)
+    assert.equal(getUnreadNotificationCount(state, 'agent'), 1)
+    assert.equal(restoreV5State(serializeV5State(state)).records.listingSharing.status, 'Đã từ chối')
+
+    state = reduce(state, V5_ACTIONS.REQUEST_LISTING_SHARING_AGAIN, 'agent', {})
+    assert.equal(state.records.listingSharing, null)
+    assert.equal(getUnreadNotificationCount(state, 'agent'), 0)
+    const sellerNotice = state.notifications.find(({ title }) => title === 'Môi giới yêu cầu cấp quyền chia sẻ lại')
+    assert.equal(sellerNotice.readAt, null)
+    assert.deepEqual(allowedV5ActionsFor(state, 'seller').slice(0, 2), [
+      V5_ACTIONS.CONFIRM_LISTING_SHARING,
+      V5_ACTIONS.DECLINE_LISTING_SHARING,
+    ])
+  }
+
+  state = reduce(state, V5_ACTIONS.CONFIRM_LISTING_SHARING, 'seller', PRIMARY_LISTING_SHARING_PAYLOAD)
+  assert.equal(state.records.listingSharing.status, 'Đã xác nhận')
+  assert.deepEqual(allowedV5ActionsFor(state, 'agent'), [V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW])
+})
+
+test('shared price, areas and address must match the groups the Seller switched on', () => {
+  let listed = reduce(
+    createV5InitialState(),
+    V5_ACTIONS.REQUEST_SELLER_CONFIRMATION,
+    'agent',
+    PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
+  )
+  listed = reduce(listed, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
+  const share = (visibleGroups, details) => reduce(
+    listed,
+    V5_ACTIONS.CONFIRM_LISTING_SHARING,
+    'seller',
+    { accepted: true, visibleGroups, details },
+  )
+  const all = ['identity', 'property', 'price', 'landArea', 'builtArea', 'address', 'content', 'brokerage']
+  const details = {
+    desiredPrice: 18_250_000_000,
+    landArea: 72.5,
+    builtArea: 290,
+    address: { ward: 'Phường Phú Thượng', street: 'Số 12 ngõ 45 An Dương Vương' },
+  }
+
+  const accepted = share(all, details)
+  assert.deepEqual(accepted.records.listingSharing.details, details)
+  assert.deepEqual(share(['identity', 'property', 'brokerage'], {}).records.listingSharing.details, {})
+
+  for (const [label, groups, invalid] of [
+    ['value for a group left off', ['identity', 'property', 'brokerage'], { desiredPrice: 1 }],
+    ['missing value for a group on', all, { ...details, builtArea: undefined }],
+    ['fractional price', all, { ...details, desiredPrice: 1.5 }],
+    ['zero area', all, { ...details, landArea: 0 }],
+    ['ward outside Hà Nội', all, { ...details, address: { ward: 'Phường Bến Nghé', street: 'Số 1' } }],
+    ['former district name', all, { ...details, address: { ward: 'Tây Hồ', street: 'Số 1' } }],
+    ['blank street', all, { ...details, address: { ward: 'Phường Phú Thượng', street: '' } }],
+  ]) {
+    const payloadDetails = JSON.parse(JSON.stringify(invalid))
+    assert.strictEqual(share(groups, payloadDetails), listed, label)
+  }
 })

@@ -1,7 +1,7 @@
 // @ts-check
 
-export const V5_SCHEMA_VERSION = 8
-export const V5_SCHEMA = 'vmls-phu-thuong-listing-publication-transaction-v8'
+export const V5_SCHEMA_VERSION = 9
+export const V5_SCHEMA = 'vmls-phu-thuong-listing-publication-transaction-v9'
 export const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v8'
 // Selling-right requests for REGISTRABLE_PROPERTIES; kept beside the journey state, cleared with it.
 export const EXTRA_REGISTRATIONS_STORAGE_KEY = 'hnre:extra-registrations:2026-12:v1'
@@ -319,17 +319,22 @@ export const PRIMARY_REPRESENTATION_REQUEST_PAYLOAD = deepFreeze({
   expiresOn: '2026-09-10',
 })
 
+// `detail` names the value the Seller enters when sharing that group (see the sharing payload).
 export const LISTING_SHARING_GROUPS = deepFreeze([
   { id: 'identity', label: 'Định danh NPID và PLID', required: true },
   { id: 'property', label: 'Thông tin Bất động sản', required: true },
-  { id: 'price', label: 'Giá chào', required: false },
+  { id: 'price', label: 'Giá mong muốn', required: false, detail: 'desiredPrice' },
+  { id: 'landArea', label: 'Diện tích sổ đỏ', required: false, detail: 'landArea' },
+  { id: 'builtArea', label: 'Diện tích xây dựng', required: false, detail: 'builtArea' },
+  { id: 'address', label: 'Địa chỉ chính xác', required: false, detail: 'address' },
   { id: 'content', label: 'Nội dung và hình ảnh Tin bán', required: false },
   { id: 'brokerage', label: 'Thông tin Môi giới và Sàn', required: true },
 ])
 
 export const PRIMARY_LISTING_SHARING_PAYLOAD = deepFreeze({
   accepted: true,
-  visibleGroups: LISTING_SHARING_GROUPS.map(({ id }) => id),
+  visibleGroups: ['identity', 'property', 'price', 'content', 'brokerage'],
+  details: { desiredPrice: 18_600_000_000 },
 })
 
 export const PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD = deepFreeze({

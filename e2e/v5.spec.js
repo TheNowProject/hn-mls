@@ -36,6 +36,19 @@ async function requestRepresentation(page) {
   await expect(page.getByTestId('representation-lifecycle')).toContainText('Chờ xác nhận')
 }
 
+async function confirmRepresentationAsSeller(page) {
+  await switchRole(page, 'seller')
+  await openNotifications(page)
+  await page.getByTestId('role-inbox').getByRole('button', {
+    name: /Có yêu cầu xác nhận quyền đại diện/,
+  }).click()
+  await page.getByRole('checkbox', {
+    name: /Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn/,
+  }).check()
+  await page.getByTestId('confirm-representation').click()
+  await expect(page.getByTestId('object-plid')).toContainText('PLID-HN-00208')
+}
+
 async function completeRepresentation(page) {
   await requestRepresentation(page)
   await expect(page.getByTestId('object-plid')).toContainText('Chưa cấp')
@@ -209,11 +222,14 @@ test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời
   await openDeclaration(page)
   await expect(page.getByLabel('Mã định danh Người mua')).toHaveValue('001189005180')
   await expect(page.getByLabel('Thời điểm công chứng')).toHaveCount(0)
-  await expect(page.getByLabel('Phường của VPCC')).toHaveValue('Tây Hồ')
+  await expect(page.getByLabel('Giá trị giao dịch (VND)')).toHaveValue('18,400,000,000')
+  await page.getByLabel('Giá trị giao dịch (VND)').fill('')
+  await page.getByLabel('Giá trị giao dịch (VND)').pressSequentially('18400000000')
+  await expect(page.getByLabel('Giá trị giao dịch (VND)')).toHaveValue('18,400,000,000')
+  await expect(page.getByLabel('Phường của VPCC')).toHaveCount(0)
   await expect(page.getByLabel('Văn phòng công chứng')).toHaveValue('Văn phòng công chứng Thủ Đô')
-  await page.getByLabel('Phường của VPCC').selectOption('Nghĩa Đô')
-  await expect(page.getByLabel('Văn phòng công chứng')).toHaveValue('')
-  await expect(page.getByLabel('Văn phòng công chứng').locator('option:not([disabled])')).toHaveCount(5)
+  await expect(page.getByLabel('Văn phòng công chứng').locator('optgroup[label="Phường Tây Hồ"] option[value="Văn phòng công chứng Thủ Đô"]')).toHaveCount(1)
+  await expect(page.getByLabel('Văn phòng công chứng').locator('optgroup[label="Phường Nghĩa Đô"] option')).toHaveCount(5)
   await page.getByLabel('Văn phòng công chứng').selectOption('Văn phòng công chứng Hà Thành')
   await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({
     name: 'hop-dong.txt',
@@ -477,4 +493,63 @@ test('runtime dùng toàn bộ asset cục bộ, không gọi API nguồn và kh
   await expect(page.getByTestId('ops-controls')).toBeVisible()
   expect(errors).toEqual([])
   expect(externalRequests).toEqual([])
+})
+
+test('Người bán chọn giá mong muốn, diện tích và địa chỉ chính xác để chia sẻ', async ({ page }) => {
+  await requestRepresentation(page)
+  await confirmRepresentationAsSeller(page)
+  const panel = page.getByTestId('listing-sharing-panel')
+  await expect(panel).not.toContainText('Giá chào')
+  const price = panel.getByLabel('Giá mong muốn (VND)')
+  await expect(price).toHaveValue('18,600,000,000')
+  await price.fill('')
+  await price.pressSequentially('18250000000')
+  await expect(price).toHaveValue('18,250,000,000')
+
+  await expect(panel.getByLabel('Diện tích sổ đỏ (m²)')).toHaveCount(0)
+  await expect(panel.getByLabel('Phường/Xã')).toHaveCount(0)
+  await panel.getByRole('switch', { name: /Diện tích sổ đỏ/ }).check()
+  await panel.getByLabel('Diện tích sổ đỏ (m²)').fill('72.5')
+  await panel.getByRole('switch', { name: /Diện tích xây dựng/ }).check()
+  await panel.getByLabel('Diện tích xây dựng (m²)').fill('290')
+  await panel.getByRole('switch', { name: /Địa chỉ chính xác/ }).check()
+  await expect(panel.getByLabel('Phường/Xã').locator('option:not([disabled])')).toHaveCount(126)
+  await panel.getByLabel('Phường/Xã').selectOption('Phường Phú Thượng')
+  await panel.getByLabel('Địa chỉ chi tiết').fill('Số 12 ngõ 45 An Dương Vương')
+  await page.getByRole('checkbox', { name: /Tôi đã kiểm tra và xác nhận các thông tin được chia sẻ/ }).check()
+  await page.getByTestId('confirm-listing-sharing').click()
+
+  await switchRole(page, 'agent')
+  await expect(panel).toContainText('Thông tin chia sẻ đã được xác nhận')
+  await expect(panel).toContainText('18.250.000.000')
+  await expect(panel).toContainText('72,5 m²')
+  await expect(panel).toContainText('290 m²')
+  await expect(panel).toContainText('Số 12 ngõ 45 An Dương Vương, Phường Phú Thượng, Hà Nội')
+})
+
+test('Người bán từ chối cấp quyền, Môi giới nhận thông báo và yêu cầu lại', async ({ page }) => {
+  await requestRepresentation(page)
+  await confirmRepresentationAsSeller(page)
+  await page.getByTestId('decline-listing-sharing').click()
+  await expect(page.getByTestId('listing-sharing-panel')).toContainText('Người bán đã từ chối cấp quyền chia sẻ')
+  await expect(page.getByTestId('request-listing-sharing-again')).toHaveCount(0)
+
+  await switchRole(page, 'agent')
+  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/1 chưa đọc/)
+  await expect(page.getByTestId('dossier-action-bar').getByTestId('publish-to-housenow')).toBeDisabled()
+  await expect(page.getByTestId('housenow-publication-panel')).toHaveCount(0)
+  await openNotifications(page)
+  await page.getByTestId('role-inbox').getByRole('button', { name: /Người bán từ chối cấp quyền chia sẻ/ }).click()
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10421$/)
+  await page.getByTestId('request-listing-sharing-again').click()
+  await expect(page.getByTestId('listing-sharing-panel')).toHaveCount(0)
+
+  await switchRole(page, 'seller')
+  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/1 chưa đọc/)
+  await openNotifications(page)
+  await page.getByTestId('role-inbox').getByRole('button', { name: /Môi giới yêu cầu cấp quyền chia sẻ lại/ }).click()
+  await page.getByRole('checkbox', { name: /Tôi đã kiểm tra và xác nhận các thông tin được chia sẻ/ }).check()
+  await page.getByTestId('confirm-listing-sharing').click()
+  await switchRole(page, 'agent')
+  await expect(page.getByTestId('dossier-action-bar').getByTestId('publish-to-housenow')).toBeEnabled()
 })

@@ -772,15 +772,15 @@
 
 .v5-sharing-groups {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 0.75rem;
   padding: 1.2rem 1.3rem;
 }
 
-.v5-sharing-groups label {
-  display: flex;
+.v5-sharing-group {
+  display: grid;
   min-width: 0;
-  align-items: flex-start;
+  align-content: start;
   gap: 0.7rem;
   padding: 0.85rem;
   border: 1px solid var(--color-border);
@@ -788,28 +788,144 @@
   background: #f8faf8;
 }
 
-.v5-sharing-groups label.is-required {
+.v5-sharing-group.is-required {
   border-color: #9ec1b5;
   background: #eaf4ef;
 }
 
-.v5-sharing-groups input {
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: 0 0 auto;
-  margin-top: 0.1rem;
-  accent-color: var(--registry-green);
+.v5-sharing-group.is-wide {
+  grid-column: 1 / -1;
 }
 
-.v5-sharing-groups label > span {
+.v5-sharing-group__toggle {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.7rem;
+  cursor: pointer;
+}
+
+.v5-sharing-group__toggle > span {
   display: grid;
   min-width: 0;
   gap: 0.18rem;
 }
 
-.v5-sharing-groups small {
+/* On/off switch built from the native checkbox, so keyboard and form behaviour stay native. */
+.v5-sharing-group__toggle input {
+  position: relative;
+  width: 2.4rem;
+  height: 1.4rem;
+  flex: 0 0 auto;
+  margin: 0;
+  border-radius: 999px;
+  background: #bdc8c1;
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.v5-sharing-group__toggle input::after {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+  content: '';
+  transition: transform 120ms ease;
+}
+
+.v5-sharing-group__toggle input:checked {
+  background: var(--registry-green);
+}
+
+.v5-sharing-group__toggle input:checked::after {
+  transform: translateX(1rem);
+}
+
+.v5-sharing-group__toggle input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.v5-sharing-group__toggle input:focus-visible {
+  outline: 2px solid var(--registry-green);
+  outline-offset: 2px;
+}
+
+.v5-sharing-group small {
   color: var(--color-ink-muted);
   font-size: 0.74rem;
+}
+
+.v5-sharing-group__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.7rem;
+}
+
+.v5-sharing-group__field {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.v5-sharing-group__field input,
+.v5-sharing-group__field select {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+}
+
+.v5-sharing-group__value {
+  margin: 0;
+  font-weight: 700;
+}
+
+.v5-sharing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 1.3rem 1.3rem;
+}
+
+.v5-sharing-actions .v5-primary-button {
+  margin: 0;
+}
+
+.v5-secondary-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid #c9a49a;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: #8a2817;
+  font-weight: 800;
+}
+
+.v5-secondary-button svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+@media (max-width: 720px) {
+  .v5-sharing-group__fields {
+    grid-template-columns: 1fr;
+  }
 }
 
 .v5-representation-lifecycle li {
@@ -1792,12 +1908,6 @@ button.v5-property-row:focus-visible {
 .v5-action-bar__button svg {
   width: 1.15rem;
   height: 1.15rem;
-}
-
-.v5-action-bar__button--primary {
-  border-color: var(--coral-signal);
-  background: var(--coral-signal);
-  color: #2e1007;
 }
 
 .v5-action-bar__button:disabled {
