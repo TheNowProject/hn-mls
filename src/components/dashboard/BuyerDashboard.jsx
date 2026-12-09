@@ -13,6 +13,7 @@ import { guidesFor } from '../../demo/dashboardGuides.js'
 import {
   COMPARE_LIMIT,
   KNOWN_DISTRICTS,
+  OWN_LISTING_IDS,
   PRICE_BUCKETS,
   PROPERTY_TYPES,
   buyerCases,
@@ -430,6 +431,7 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
   }
 
   const savedListings = savedChanges.filter(({ current }) => current).map(({ current }) => current)
+  const ownListings = inventory.filter(({ id }) => OWN_LISTING_IDS[account.username]?.includes(id))
   const openItems = transactions.flatMap(({ projection }) => openWorkItems(projection))
   const completed = transactions.filter(({ projection }) => projection.transaction.completedAt)
   const firstDistrict = needs?.districts[0]
@@ -449,8 +451,16 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
       }}
       apps={apps}
       listings={{
-        meta: `${data.saved.length} tin đã lưu · ${savedListings.length} đang bán`,
-        items: savedListings.map((listing) => buyerListingItem(listing, listingProps(listing), transactions, savedChanges.find(({ listingId }) => listingId === listing.id))),
+        meta: `${ownListings.length} tin của tôi đang bán · ${data.saved.length} tin đã lưu`,
+        items: [
+          ...ownListings.map((listing) => ({
+            ...buyerListingItem(listing, listingProps(listing), transactions, null),
+            id: `own-${listing.id}`,
+            badge: 'Tin của tôi',
+            next: { label: 'Người bán', value: account.displayName },
+          })),
+          ...savedListings.map((listing) => buyerListingItem(listing, listingProps(listing), transactions, savedChanges.find(({ listingId }) => listingId === listing.id))),
+        ],
         more: { label: `Xem tất cả tin đã lưu (${data.saved.length})`, open: () => go('da-luu') },
         empty: {
           icon: BookmarkSimple,
@@ -467,6 +477,7 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
       }}
       articles={articles}
       onOpenArticle={(article) => go(`huong-dan/${article.id}`)}
+      onPostListing={() => onNavigate('#/vai-tro/buyer/dang-tin')}
     />
   )
 }

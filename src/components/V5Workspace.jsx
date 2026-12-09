@@ -24,6 +24,7 @@ import {
 } from '@phosphor-icons/react'
 import BrandMark from './BrandMark.jsx'
 import PropertyHistoryPanel from './PropertyHistoryPanel.jsx'
+import { AgentNpidEntry, PostListingForm } from './ListingPosting.jsx'
 import {
   HOUSING_MARKET_INFORMATION_SYSTEM_NAME,
   LISTING_SHARING_GROUPS,
@@ -1109,6 +1110,7 @@ function dossierStatus(projection, roleId) {
   if (!projection.representation) return 'Chưa có giao dịch được chia sẻ'
   if (projection.representation?.status === 'Chờ xác nhận') return 'Chờ Người bán xác nhận'
   if (projection.representation?.status === 'Đã từ chối') return 'Người bán từ chối cấp quyền đại diện'
+  if (projection.sellerPosting) return 'Đã đăng công khai, chờ Môi giới đăng ký quyền bán'
   return 'Chờ gửi thông tin đến Người bán'
 }
 
@@ -1173,6 +1175,8 @@ export function V5Workspace({
   // Every case's projection for this role, for Danh sách BĐS and Thông báo; `projection` stays the
   // selected dossier. Without it the workspace shows the one `projection` (guided tutorial).
   caseProjections = null,
+  // Checks an NPID for a new Tin bán: { caseId, property } or { error }.
+  lookupNpid = null,
   // Fixtures of the selected dossier's case.
   source357 = TRANSACTION_357_FIXTURE,
   declarationDefaults = PRIMARY_DECLARATION_PAYLOAD,
@@ -1243,7 +1247,7 @@ export function V5Workspace({
       if (!item?.property) return false
       const requested = Boolean(item.representation?.status) && item.representation.status !== 'Chưa gửi'
       if (role.id === 'buyer') return true
-      return requested
+      return requested || Boolean(item.sellerPosting)
     })
     .map(({ projection: item }) => ({
       property: item.property,
@@ -1348,6 +1352,11 @@ export function V5Workspace({
           {section === 'list' ? <>
             <header className="v5-workspace-heading">
               <div><span className="v5-eyebrow">{role.label}</span><h1>Danh sách BĐS</h1><p>Các Bất động sản mà tài khoản đang đại diện, sở hữu hoặc được chia sẻ hồ sơ.</p></div>
+              {role.id === 'seller' || role.id === 'buyer' ? (
+                <button type="button" className="v5-primary-button lp-heading-action" onClick={() => onNavigate('post')} data-testid="property-list-post"><Signpost weight="bold" aria-hidden="true" /> Đăng Tin bán</button>
+              ) : role.id === 'agent' ? (
+                <button type="button" className="v5-primary-button lp-heading-action" onClick={() => onNavigate('register')} data-testid="property-list-register-npid"><Signpost weight="bold" aria-hidden="true" /> Đăng ký quyền bán bằng NPID</button>
+              ) : null}
             </header>
             <PropertyList items={propertyListItems} roleId={role.id} onOpen={(item) => onNavigate('dossier', item.dossierId)} onOpenListings={() => onNavigate('listings')} />
           </> : null}
@@ -1359,6 +1368,25 @@ export function V5Workspace({
               <div><span className="v5-eyebrow">{role.label}</span><h1>Thông báo</h1><p>Thông báo và việc cần làm của tài khoản; chọn một thông báo để mở hồ sơ liên quan.</p></div>
             </header>
             <RoleInbox notifications={notifications} workItems={workItems} onOpenNotification={openNotification} />
+          </> : null}
+
+          {section === 'post' ? <>
+            <header className="v5-workspace-heading">
+              <div><span className="v5-eyebrow">{role.label}</span><h1>Đăng Tin bán</h1><p>Nhập NPID để HNRE điền thông tin Bất động sản, nhập giá và diện tích, rồi chọn đăng công khai hoặc giao cho Môi giới.</p></div>
+            </header>
+            <PostListingForm
+              roleId={role.id}
+              lookupNpid={lookupNpid}
+              onDispatch={onDispatch}
+              onDone={(propertyId) => (role.id === 'seller' ? onNavigate('dossier', propertyId) : onNavigate('list'))}
+            />
+          </> : null}
+
+          {section === 'register-npid' ? <>
+            <header className="v5-workspace-heading">
+              <div><span className="v5-eyebrow">{role.label}</span><h1>Đăng ký quyền bán bằng NPID</h1><p>Dành cho Bất động sản chưa có Tin bán: nhập NPID, kiểm tra thông tin rồi gửi đề nghị quyền đại diện đến Người bán.</p></div>
+            </header>
+            <AgentNpidEntry lookupNpid={lookupNpid} onContinue={(propertyId) => onNavigate('register', propertyId)} />
           </> : null}
 
           {section === 'register' ? <>

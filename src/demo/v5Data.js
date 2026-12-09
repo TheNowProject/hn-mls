@@ -178,6 +178,88 @@ export const REGISTRABLE_PROPERTIES = deepFreeze([
   area: { value: area, unit: 'm²' },
 })))
 
+// Registry properties of Trần Văn An that nobody has put up for sale yet. They stay off Tin bán
+// until the owner posts them (publicly or straight to a Môi giới), or a Môi giới enters the NPID
+// to request selling rights. `registry` holds what the certificate record says; it carries no
+// price or area, which the poster enters.
+export const UNPOSTED_PROPERTIES = deepFreeze([
+  {
+    id: 'NPID-HN-10601',
+    label: 'Nhà phố Thụy Khuê · Tây Hồ',
+    type: 'Nhà ở riêng lẻ',
+    certificateStatus: 'Đã có Giấy chứng nhận',
+    location: { ward: 'Thụy Khuê', district: 'Tây Hồ', city: 'Hà Nội' },
+    registry: {
+      certificateNumber: 'DE 418392',
+      registryEntryNumber: 'CS 06218',
+      parcelNumber: '142',
+      mapSheetNumber: '18',
+      project: null,
+      building: null,
+      unit: null,
+      landUsePurpose: 'Đất ở tại đô thị',
+      ownershipForm: 'Sử dụng riêng',
+      ownerMasked: 'Trần V••• A•••',
+    },
+  },
+  {
+    id: 'NPID-HN-10602',
+    label: 'Căn hộ Starlake · Tây Hồ',
+    type: 'Căn hộ chung cư',
+    certificateStatus: 'Đã có Giấy chứng nhận',
+    location: { ward: 'Xuân La', district: 'Tây Hồ', city: 'Hà Nội' },
+    registry: {
+      certificateNumber: 'DK 502716',
+      registryEntryNumber: 'CS 07345',
+      parcelNumber: '56',
+      mapSheetNumber: '7',
+      project: 'Khu đô thị Tây Hồ Tây (Starlake)',
+      building: 'Tòa A2',
+      unit: 'A2-1508',
+      landUsePurpose: 'Đất ở tại đô thị',
+      ownershipForm: 'Sử dụng chung',
+      ownerMasked: 'Trần V••• A•••',
+    },
+  },
+  {
+    id: 'NPID-HN-10603',
+    label: 'Nhà phố Yên Hòa · Cầu Giấy',
+    type: 'Nhà ở riêng lẻ',
+    certificateStatus: 'Đã có Giấy chứng nhận',
+    location: { ward: 'Yên Hòa', district: 'Cầu Giấy', city: 'Hà Nội' },
+    registry: {
+      certificateNumber: 'DG 371054',
+      registryEntryNumber: 'CS 05129',
+      parcelNumber: '318',
+      mapSheetNumber: '24',
+      project: null,
+      building: null,
+      unit: null,
+      landUsePurpose: 'Đất ở tại đô thị',
+      ownershipForm: 'Sử dụng riêng',
+      ownerMasked: 'Trần V••• A•••',
+    },
+  },
+])
+
+// Môi giới a Người bán can assign directly, found by either identification code.
+export const BROKER_DIRECTORY = deepFreeze([
+  {
+    personalId: '001090012345',
+    certificateId: 'CCHN-MG-HN-0208',
+    reference: '14067095123456',
+    name: 'Phạm Quang Minh',
+    maskedName: 'Phạm Q••• M•••',
+    organization: 'HouseNow',
+  },
+])
+
+/** The Môi giới whose personal or certificate identification code matches, or null. @param {string} code */
+export function findBroker(code) {
+  const key = String(code ?? '').trim().toUpperCase()
+  return BROKER_DIRECTORY.find(({ personalId, certificateId }) => key && (personalId === key || certificateId === key)) ?? null
+}
+
 export const PRIMARY_PROPERTY = deepFreeze({
   id: PRIMARY_PROPERTY_ID,
   label: 'Nhà phố Phú Thượng · Tây Hồ',

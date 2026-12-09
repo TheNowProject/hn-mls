@@ -359,6 +359,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
       }}
       articles={articles}
       onOpenArticle={(article) => (article.href ? onNavigate(article.href) : go(`huong-dan/${article.id}`))}
+      onPostListing={() => onNavigate('#/vai-tro/seller/dang-tin')}
     />
   )
 }

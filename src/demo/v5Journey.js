@@ -3,6 +3,7 @@
 import {
   HOUSING_MARKET_INFORMATION_SYSTEM_NAME,
   LISTING_SHARING_GROUPS,
+  findBroker,
   PUBLIC_LISTINGS,
   V5_ROLES,
   V5_SCHEMA,
@@ -22,10 +23,12 @@ export const V5_ACTIONS = Object.freeze({
   SYNC_TRANSACTION_FROM_357: 'SYNC_TRANSACTION_FROM_357',
   ADVANCE_EXTERNAL_PROCESSING: 'ADVANCE_EXTERNAL_PROCESSING',
   MARK_NOTIFICATION_READ: 'MARK_NOTIFICATION_READ',
+  POST_LISTING: 'POST_LISTING',
 })
 
 // Builds the journey engine for one case. Every case runs the same rules; only its fixtures differ.
 function createJourney(fx) {
+  const LISTING_POSTED_AT = '2026-08-10T09:00:00+07:00'
   const REPRESENTATION_REQUESTED_AT = '2026-08-11T08:38:00+07:00'
   const REPRESENTATION_DECLINED_AT = '2026-08-11T15:20:00+07:00'
   const REPRESENTATION_DECLINE_READ_AT = '2026-08-11T15:25:00+07:00'
@@ -378,6 +381,32 @@ function createJourney(fx) {
       && expiresAt - startsAt <= 366 * 24 * 60 * 60 * 1000
   }
 
+  const POSTING_TERM_KEYS = ['mode', 'askingPrice', 'landArea', 'builtArea', 'bedrooms']
+  const ASSIGNMENT_KEYS = ['brokerCode', 'scope', 'startsOn', 'expiresOn', 'visibleGroups', 'details']
+
+  // A posting carries the poster's terms; an assignment adds the Môi giới, the representation term
+  // and the sharing choices, whose price and areas must be the posted ones.
+  function isPostingPayload(payload) {
+    const assign = payload?.mode === 'assign'
+    if (!hasExactKeys(payload, assign ? [...POSTING_TERM_KEYS, ...ASSIGNMENT_KEYS] : POSTING_TERM_KEYS)) return false
+    if (payload.mode !== 'public' && !assign) return false
+    const isArea = (value) => Number.isFinite(value) && value > 0 && value <= 100_000
+    if (!Number.isSafeInteger(payload.askingPrice) || payload.askingPrice <= 0) return false
+    if (!isArea(payload.landArea) || !isArea(payload.builtArea)) return false
+    if (!Number.isSafeInteger(payload.bedrooms) || payload.bedrooms < 0 || payload.bedrooms > 50) return false
+    if (!assign) return true
+    if (findBroker(payload.brokerCode)?.reference !== fx.representation.parties.representative.reference) return false
+    if (!isRepresentationRequestPayload({
+      propertyId: fx.property.id,
+      scope: payload.scope,
+      startsOn: payload.startsOn,
+      expiresOn: payload.expiresOn,
+    })) return false
+    if (!hasValidVisibleGroups(payload.visibleGroups) || !hasValidSharingDetails(payload.details, payload.visibleGroups)) return false
+    return [['desiredPrice', 'askingPrice'], ['landArea', 'landArea'], ['builtArea', 'builtArea']]
+      .every(([detail, term]) => !(detail in payload.details) || payload.details[detail] === payload[term])
+  }
+
   function isRepresentationConfirmationPayload(payload) {
     return hasExactKeys(payload, ['accepted']) && payload.accepted === true
   }
@@ -633,6 +662,7 @@ function createJourney(fx) {
       && state.caseId === fx.caseId
       && isPlainObject(records)
       && records.property?.id === fx.property.id
+      && (records.sellerPosting === null || (fx.requiresPosting && isPlainObject(records.sellerPosting)))
       && hasValidPropertyHistory(records.propertyHistory)
       && hasValidRepresentationState(representation)
       && representation.propertyId === records.property.id
@@ -735,6 +765,12 @@ function createJourney(fx) {
   function allowedV5ActionsFor(state, roleId) {
     if (!isV5State(state) || !V5_ROLES.some(({ id }) => id === roleId)) return []
     const allowed = []
+    if ((roleId === 'seller' || roleId === 'buyer')
+      && fx.requiresPosting
+      && !state.records.sellerPosting
+      && state.records.representation.status === 'Chưa gửi') {
+      allowed.push(V5_ACTIONS.POST_LISTING)
+    }
     if (roleId === 'agent' && state.records.representation.status === 'Chưa gửi') {
       allowed.push(V5_ACTIONS.REQUEST_SELLER_CONFIRMATION)
     }
@@ -801,9 +837,15 @@ function createJourney(fx) {
   function projectV5Public(state) {
     if (!isV5State(state)) return { dataLabel: 'Dữ liệu HNRE Hà Nội', listings: [] }
     const otherListings = fx === PRIMARY_CASE ? PUBLIC_LISTINGS.filter(({ id }) => id !== fx.listing.id) : []
+    // Published terms are the Tin bán's own: the poster's price, area and bedrooms when they posted it.
     const primarySourceListing = state.records.houseNowDistribution?.status === 'Đã phát hành'
       && state.records.houseNowSnapshot
-      ? fx.publicListing
+      ? {
+        ...fx.publicListing,
+        askingPrice: state.records.listing.askingPrice,
+        area: state.records.listing.area,
+        bedrooms: state.records.listing.bedrooms,
+      }
       : null
     const listings = primarySourceListing
       ? [primarySourceListing, ...otherListings]
@@ -821,6 +863,7 @@ function createJourney(fx) {
       type: property.type,
       certificateStatus: property.certificateStatus,
       location: property.location,
+      ...(property.registry ? { registry: property.registry } : {}),
     })
   }
 
@@ -956,6 +999,7 @@ function createJourney(fx) {
 
     const representation = projectRepresentation(state.records.representation, roleId)
     if (representation) projection.representation = representation
+    if (roleId === 'seller' && state.records.sellerPosting) projection.sellerPosting = clone(state.records.sellerPosting)
 
     if (roleId === 'agent') {
       projection.houseNowSnapshot = clone(state.records.houseNowSnapshot)
@@ -983,6 +1027,7 @@ function createJourney(fx) {
       records: {
         property: clone(fx.property),
         propertyHistory: clone(fx.history),
+        sellerPosting: null,
         representation: {
           id: fx.representation.id,
           propertyId: fx.representation.propertyId,
@@ -1128,6 +1173,160 @@ function createJourney(fx) {
     }
   }
 
+  // The case's Tin bán as HNRE creates it, carrying the poster's terms when the owner posted it.
+  function createdListing(posting) {
+    return {
+      ...clone(fx.listing),
+      ...(posting ? {
+        askingPrice: { value: posting.askingPrice, currency: 'VND' },
+        area: { value: posting.landArea, unit: 'm²' },
+        builtArea: { value: posting.builtArea, unit: 'm²' },
+        bedrooms: posting.bedrooms,
+      } : {}),
+      status: 'Đã khởi tạo',
+      createdAt: REPRESENTATION_CONFIRMED_AT,
+    }
+  }
+
+  // The owner puts an unposted property up for sale. `public` lists it on Tin bán for any Môi giới
+  // to register; `assign` grants the named Môi giới selling rights at once, records the sharing
+  // choices and creates the Tin bán, so the Môi giới can publish it to HouseNow next.
+  function postListing(state, action) {
+    if (!['seller', 'buyer'].includes(action.actor) || !isPostingPayload(action.payload)) return state
+    if (!fx.requiresPosting || state.records.sellerPosting || state.records.representation.status !== 'Chưa gửi') return state
+
+    const payload = action.payload
+    const sellerPosting = {
+      mode: payload.mode,
+      postedBy: action.actor,
+      postedAt: LISTING_POSTED_AT,
+      askingPrice: payload.askingPrice,
+      landArea: payload.landArea,
+      builtArea: payload.builtArea,
+      bedrooms: payload.bedrooms,
+    }
+    const audit = (type, reason, targetType, targetId, before, after, occurredAt, offset = 0) => ({
+      id: `AUDIT-V5-${String(state.auditEvents.length + 1 + offset).padStart(3, '0')}`,
+      type,
+      actorRole: action.actor,
+      actorOrganization: roleOrganization(action.actor),
+      actorContext: roleAccountContext(action.actor),
+      reason,
+      targetType,
+      targetId,
+      before,
+      after,
+      correlationId: targetId,
+      occurredAt,
+    })
+    const postedAudit = audit('listing_posted', payload.mode === 'public'
+      ? 'Người bán đăng Bất động sản công khai để Môi giới đăng ký quyền bán'
+      : 'Người bán đăng Bất động sản và giao quyền bán trực tiếp cho Môi giới',
+    'Property', fx.property.id, { posted: false }, { posted: true, mode: payload.mode }, LISTING_POSTED_AT)
+
+    if (payload.mode === 'public') {
+      return {
+        ...state,
+        records: { ...state.records, sellerPosting },
+        auditEvents: [...state.auditEvents, postedAudit],
+        actionLog: [...state.actionLog, clone(action)],
+      }
+    }
+
+    const request = {
+      propertyId: fx.property.id,
+      scope: payload.scope,
+      startsOn: payload.startsOn,
+      expiresOn: payload.expiresOn,
+      requestedAt: REPRESENTATION_REQUESTED_AT,
+    }
+    const representation = {
+      ...state.records.representation,
+      status: 'Đã xác nhận',
+      scope: request.scope,
+      startsOn: request.startsOn,
+      expiresOn: request.expiresOn,
+      requestedAt: REPRESENTATION_REQUESTED_AT,
+      confirmedAt: REPRESENTATION_CONFIRMED_AT,
+      request,
+      confirmation: {
+        id: fx.representation.confirmationId,
+        requestedAt: REPRESENTATION_REQUESTED_AT,
+        confirmedAt: REPRESENTATION_CONFIRMED_AT,
+      },
+    }
+    const listing = createdListing(sellerPosting)
+    const listingSharing = {
+      listingId: listing.id,
+      status: 'Đã xác nhận',
+      visibleGroups: [...payload.visibleGroups],
+      details: clone(payload.details),
+      confirmedAt: LISTING_SHARING_CONFIRMED_AT,
+      confirmedBy: 'seller',
+    }
+    const integration = (offset, event) => ({
+      id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1 + offset).padStart(3, '0')}`,
+      ...event,
+    })
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        sellerPosting,
+        representation,
+        listing,
+        listingSharing,
+        transaction: {
+          ...state.records.transaction,
+          listingId: listing.id,
+          status: 'Chờ phát hành HouseNow',
+        },
+      },
+      notifications: [...state.notifications, {
+        id: `NOTIF-AGENT-DIRECT-ASSIGNMENT${fx.idSuffix}`,
+        recipientRole: 'agent',
+        type: 'representation_assigned',
+        title: 'Người bán giao quyền bán trực tiếp',
+        message: `Người bán đã giao quyền bán Bất động sản ${fx.shortName} cho bạn và xác nhận thông tin chia sẻ. Đăng Tin bán lên HouseNow.`,
+        caseId: fx.caseId,
+        representationId: representation.id,
+        createdAt: REPRESENTATION_CONFIRMED_AT,
+        readAt: null,
+        route: '#/vai-tro/agent/bat-dong-san',
+      }],
+      auditEvents: [
+        ...state.auditEvents,
+        postedAudit,
+        audit('representation_assigned', 'Người bán giao quyền đại diện trực tiếp, không qua đề nghị của Môi giới',
+          'Representation', representation.id, { status: 'Chưa gửi' }, { status: 'Đã xác nhận', listingId: listing.id }, REPRESENTATION_CONFIRMED_AT, 1),
+        audit('listing_sharing_confirmed', 'Người bán xác nhận thông tin được chia sẻ khi đăng Tin bán',
+          'Listing', listing.id, { status: 'Chưa xác nhận' }, { status: 'Đã xác nhận', visibleGroups: [...listingSharing.visibleGroups] }, LISTING_SHARING_CONFIRMED_AT, 2),
+      ],
+      integrationEvents: [
+        ...state.integrationEvents,
+        integration(0, {
+          type: 'representation_assigned',
+          source: 'seller_account',
+          destination: 'HNRE',
+          representationId: representation.id,
+          correlationId: representation.id,
+          occurredAt: REPRESENTATION_CONFIRMED_AT,
+        }),
+        integration(1, {
+          type: 'listing_created',
+          source: 'HNRE',
+          destination: 'HNRE',
+          listingId: listing.id,
+          representationId: representation.id,
+          correlationId: representation.id,
+          occurredAt: REPRESENTATION_CONFIRMED_AT,
+        }),
+      ],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
   function confirmRepresentation(state, action) {
     if (action.actor !== 'seller' || !isRepresentationConfirmationPayload(action.payload)) return state
     if (state.records.representation.status !== 'Chờ xác nhận' || state.records.listing) return state
@@ -1141,11 +1340,7 @@ function createJourney(fx) {
         confirmedAt: REPRESENTATION_CONFIRMED_AT,
       },
     }
-    const listing = {
-      ...clone(fx.listing),
-      status: 'Đã khởi tạo',
-      createdAt: REPRESENTATION_CONFIRMED_AT,
-    }
+    const listing = createdListing(state.records.sellerPosting)
     const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
     const nextIntegrationSequence = state.integrationEvents.length + 1
 
@@ -1448,7 +1643,9 @@ function createJourney(fx) {
         ...state.records,
         listing,
         houseNowDistribution,
-        houseNowSnapshot: fx.snapshot,
+        houseNowSnapshot: state.records.sellerPosting
+          ? { ...fx.snapshot, payload: { ...fx.snapshot.payload, askingPrice: listing.askingPrice } }
+          : fx.snapshot,
         transaction: { ...state.records.transaction, status: 'Chờ khai báo' },
       },
       auditEvents: [...state.auditEvents, {
@@ -1879,6 +2076,7 @@ function createJourney(fx) {
     const readAt = {
       [`NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}`]: '2026-08-11T08:42:00+07:00',
       [`NOTIF-AGENT-REPRESENTATION-DECLINED${fx.idSuffix}`]: REPRESENTATION_DECLINE_READ_AT,
+      [`NOTIF-AGENT-DIRECT-ASSIGNMENT${fx.idSuffix}`]: '2026-08-12T10:30:00+07:00',
       [`NOTIF-SELLER-TAX-DUE${fx.idSuffix}`]: '2026-08-22T09:14:00+07:00',
       [`NOTIF-SELLER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
       [`NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
@@ -1939,6 +2137,8 @@ function createJourney(fx) {
         return advanceExternalProcessing(state, action)
       case V5_ACTIONS.MARK_NOTIFICATION_READ:
         return markNotificationRead(state, action)
+      case V5_ACTIONS.POST_LISTING:
+        return postListing(state, action)
       default:
         return state
     }

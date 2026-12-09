@@ -145,11 +145,13 @@ test('Ứng dụng của tôi (Người mua/Người bán): chặn vai trò khá
   await expect(page).toHaveURL(/#\/tong-quan\/so-sanh$/)
   await expect(page.getByTestId('dash-compare-empty')).toBeVisible()
 
-  // Both roles share the same four metrics; a new buyer has nothing saved, pending or completed.
+  // Both roles share the same four metrics; a new buyer has nothing saved, pending or completed,
+  // and “Tin bán của tôi” holds only the apartment this account itself has on sale.
   await page.getByTestId('dash-back').click()
   await expect(page.getByTestId('dash-metrics')).toHaveText(/Bất động sản của tôi.*Bất động sản đang bán.*Yêu cầu chờ xác nhận.*Giao dịch đã hoàn thành/s)
   await expect(page.getByTestId('dash-metric-properties')).toContainText('0')
-  await expect(page.getByTestId('dash-my-listings-empty')).toBeVisible()
+  await expect(page.getByTestId('dash-my-listings').locator('[data-testid^="dash-listing-card-"]')).toHaveCount(1)
+  await expect(page.getByTestId('dash-listing-card-own-PLID-HN-00211')).toBeVisible()
   // Without needs or a transaction, both sections show an empty state and no sample card.
   await expect(page.getByTestId('dash-metric-completed')).toContainText('0')
   await expect(page.getByTestId('dash-tasks')).toContainText('Không có yêu cầu xác nhận hay việc giao dịch nào chờ bạn.')
@@ -175,8 +177,8 @@ test('Ứng dụng của tôi (Người mua/Người bán): chặn vai trò khá
   await page.getByTestId('dash-compare-PLID-HN-00212').click()
   await page.getByTestId('dash-back').click()
   await expect(page.getByTestId('dash-task-new-matches')).toHaveCount(0)
-  // Saved Tin bán show as the shared “Tin bán của tôi” cards.
-  await expect(page.getByTestId('dash-my-listings').locator('[data-testid^="dash-listing-card-"]')).toHaveCount(1)
+  // Saved Tin bán show as the shared “Tin bán của tôi” cards, after the account's own.
+  await expect(page.getByTestId('dash-my-listings').locator('[data-testid^="dash-listing-card-"]')).toHaveCount(2)
   await expect(page.getByTestId('dash-broker-PLID-HN-00210')).toHaveText('Liên hệ qua HNRE')
 
   await page.reload()
@@ -578,4 +580,76 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await page.goto('/#/vai-tro/buyer/bat-dong-san')
   await expect(page.getByTestId('property-row-NPID-HN-10501')).toContainText('Đã hoàn thành sang tên')
   await expect(page.locator('[data-testid^="property-row-"]')).toHaveCount(1)
+})
+
+test('Người bán đăng Tin bán bằng NPID: công khai cho Môi giới đăng ký, hoặc giao thẳng quyền bán', async ({ page }) => {
+  await signIn(page, 'seller')
+  // Unposted NPIDs stay off Tin bán until the owner posts them.
+  await page.goto('/#/tin-ban?trang-thai=co-the-dang-ky')
+  await expect(page.getByTestId('registrable-NPID-HN-10501')).toBeVisible()
+  await expect(page.getByTestId('registrable-NPID-HN-10601')).toHaveCount(0)
+
+  await page.goto('/#/tong-quan')
+  await page.getByTestId('dash-post-listing').click()
+  await expect(page).toHaveURL(/#\/vai-tro\/seller\/dang-tin$/)
+  for (const [npid, message] of [['NPID-HN-10999', 'NPID không tồn tại.'], ['NPID-HN-10424', 'Bất động sản này đã được đăng ký bán, không thể tạo.']]) {
+    await page.getByTestId('npid-input').fill(npid)
+    await page.getByTestId('npid-lookup-submit').click()
+    await expect(page.getByTestId('npid-error')).toHaveText(message)
+  }
+
+  // Public posting: the property appears on Tin bán with the poster's price, for any Môi giới to register.
+  await page.getByTestId('npid-input').fill('npid-hn-10601')
+  await page.getByTestId('npid-lookup-submit').click()
+  await expect(page.getByTestId('registry-facts')).toContainText('DE 418392')
+  await page.getByTestId('post-price').fill('15800000000')
+  await page.getByTestId('post-bedrooms').fill('4')
+  await page.getByTestId('post-land-area').fill('64')
+  await page.getByTestId('post-built-area').fill('280')
+  await page.getByTestId('post-listing-submit').click()
+  await expect(page.getByTestId('post-listing-done')).toContainText('Đã đăng Tin bán công khai')
+  await page.goto('/#/tin-ban?trang-thai=co-the-dang-ky')
+  await expect(page.getByTestId('registrable-NPID-HN-10601')).toContainText('15.800.000.000')
+
+  // Direct assignment: the Môi giới is found by certificate code and can publish straight away.
+  await page.goto('/#/vai-tro/seller/dang-tin')
+  await page.getByTestId('npid-input').fill('NPID-HN-10602')
+  await page.getByTestId('npid-lookup-submit').click()
+  await page.getByTestId('post-price').fill('7900000000')
+  await page.getByTestId('post-bedrooms').fill('3')
+  await page.getByTestId('post-land-area').fill('92.5')
+  await page.getByTestId('post-built-area').fill('88')
+  await page.getByTestId('post-mode-assign').check()
+  await page.getByTestId('broker-code').fill('000000000000')
+  await page.getByTestId('broker-lookup').click()
+  await expect(page.getByTestId('broker-error')).toHaveText('Mã Môi giới không tồn tại.')
+  await page.getByTestId('broker-code').fill('CCHN-MG-HN-0208')
+  await page.getByTestId('broker-lookup').click()
+  await expect(page.getByTestId('broker-found')).toContainText('Phạm Quang Minh')
+  await page.getByTestId('post-listing-submit').click()
+  await expect(page.getByTestId('post-listing-done')).toContainText('Đã giao quyền bán cho Môi giới')
+
+  await signIn(page, 'agent')
+  await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-10602')
+  await expect(page.getByRole('button', { name: 'Tạo tin đăng' })).toBeEnabled()
+
+  // A Môi giới registers an unposted property by NPID; posted ones are refused.
+  await page.goto('/#/vai-tro/agent/bat-dong-san')
+  await page.getByTestId('property-list-register-npid').click()
+  await page.getByTestId('npid-input').fill('NPID-HN-10601')
+  await page.getByTestId('npid-lookup-submit').click()
+  await expect(page.getByTestId('npid-error')).toHaveText('Bất động sản này đã được đăng ký bán, không thể tạo.')
+  await page.getByTestId('npid-input').fill('NPID-HN-10603')
+  await page.getByTestId('npid-lookup-submit').click()
+  await page.getByTestId('npid-continue').click()
+  await page.getByTestId('request-seller-confirmation').click()
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10603$/)
+})
+
+test('Người mua cũng có nút Đăng Tin bán và thấy Tin bán của mình đang bán', async ({ page }) => {
+  await signIn(page, 'buyer')
+  await expect(page.getByTestId('dash-listing-card-own-PLID-HN-00211')).toContainText('Tin của tôi')
+  await page.getByTestId('dash-post-listing').click()
+  await expect(page).toHaveURL(/#\/vai-tro\/buyer\/dang-tin$/)
+  await expect(page.getByTestId('npid-input')).toBeVisible()
 })

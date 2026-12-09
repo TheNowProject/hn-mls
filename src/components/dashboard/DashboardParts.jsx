@@ -13,6 +13,7 @@ import {
   MagnifyingGlass,
   MapPin,
   Scales,
+  Signpost,
 } from '@phosphor-icons/react'
 import { transactionProgress } from '../../demo/personalDashboard.js'
 import { V5_CASES } from '../../demo/v5Cases.js'
@@ -310,7 +311,7 @@ const METRICS = [
  * “Tin bán của tôi” cards and tracked deals in the main column, with reports, news and guides
  * beside them. Sections, labels and card layout are fixed here; each role supplies only data.
  */
-export function DashboardOverview({ eyebrow, account, tasks, emptyTasks, metrics, apps, listings, deals, articles, onOpenArticle }) {
+export function DashboardOverview({ eyebrow, account, tasks, emptyTasks, metrics, apps, listings, deals, articles, onOpenArticle, onPostListing }) {
   return (
     <>
       <section className="dash-greeting" data-testid="dash-greeting">
@@ -318,6 +319,7 @@ export function DashboardOverview({ eyebrow, account, tasks, emptyTasks, metrics
           <p className="landing-v5-eyebrow"><span /> {eyebrow}</p>
           <h1>Chào {account.displayName}</h1>
         </div>
+        <button type="button" className="landing-portal-primary" onClick={onPostListing} data-testid="dash-post-listing"><Signpost weight="bold" aria-hidden="true" /> Đăng Tin bán</button>
       </section>
 
       <div className="dash-layout">

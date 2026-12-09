@@ -1,0 +1,141 @@
+/* Đăng Tin bán (Người bán, Người mua) and Đăng ký quyền bán bằng NPID (Môi giới). */
+
+.lp-panel > header {
+  padding: 1.1rem 1.3rem 0;
+}
+
+.lp-lookup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 1rem 1.3rem;
+}
+
+.lp-lookup label {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.lp-lookup label > span {
+  color: var(--color-ink-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.lp-lookup input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font-family: var(--font-mono);
+}
+
+.lp-lookup .v5-form-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.lp-step {
+  margin: 0.4rem 1.3rem 0;
+  font-size: 0.95rem;
+}
+
+.lp-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 1rem 1.3rem;
+}
+
+.lp-modes label {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+  cursor: pointer;
+}
+
+.lp-modes label.is-selected {
+  border-color: var(--registry-green);
+  background: #eaf4ef;
+}
+
+.lp-modes input {
+  margin-top: 0.2rem;
+  accent-color: var(--registry-green);
+}
+
+.lp-modes span {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.lp-modes small,
+.lp-group small {
+  color: var(--color-ink-muted);
+}
+
+.lp-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  padding: 1rem 1.3rem;
+}
+
+.lp-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.lp-group input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--registry-green);
+}
+
+.lp-panel .v5-form-error {
+  margin: 0 1.3rem 1rem;
+}
+
+.lp-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 1.3rem 1.3rem;
+}
+
+.lp-done {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  padding: 1.5rem 1.3rem;
+}
+
+.lp-done > svg {
+  width: 2.2rem;
+  height: 2.2rem;
+  color: var(--registry-green);
+}
+
+.lp-done h2,
+.lp-done p {
+  margin: 0;
+}
+
+.lp-heading-action {
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+@media (max-width: 720px) {
+  .lp-lookup,
+  .lp-modes,
+  .lp-groups {
+    grid-template-columns: 1fr;
+  }
+}

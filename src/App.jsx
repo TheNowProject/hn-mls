@@ -9,6 +9,7 @@ import { DASHBOARD_HASH, DASHBOARD_ROLES } from './components/dashboard/dashboar
 import VNeIDSessionControl from './components/VNeIDSession.jsx'
 import {
   PRIMARY_LISTING_ID,
+  PUBLIC_LISTINGS,
   V5_ROLES,
   V5_STORAGE_KEY,
   EXTRA_CASES_STORAGE_KEY,
@@ -57,11 +58,15 @@ function homeHash(roleId) {
 }
 
 // Workspace screens; `cong-viec` is the former name of the property list and still resolves to it.
+// `dang-tin` (Người bán, Người mua) posts a Tin bán; `dang-ky` (Môi giới) registers one by NPID.
 const WORKSPACE_SECTIONS = Object.freeze({
   'bat-dong-san': 'list',
   'cong-viec': 'list',
   'thong-bao': 'notifications',
+  'dang-tin': 'post',
+  'dang-ky': 'register-npid',
 })
+const SECTION_ROLES = Object.freeze({ post: ['seller', 'buyer'], 'register-npid': ['agent'] })
 
 function subscribeToHash(callback) {
   window.addEventListener('hashchange', callback)
@@ -106,7 +111,8 @@ function parseRoute(rawHash) {
   const cmaMatch = hash.match(/^#\/vai-tro\/(agent)\/cma(?:\/([A-Za-z0-9-]+))?(?:\/([a-z-]+))?$/)
   if (cmaMatch) return { page: 'workspace', section: 'cma', roleId: cmaMatch[1], reportId: cmaMatch[2] ?? null, stepId: cmaMatch[3] ?? null, valid: true }
   const workMatch = hash.match(/^#\/vai-tro\/([^/]+)\/([a-z-]+)$/)
-  if (workMatch && ROLE_IDS.has(workMatch[1]) && WORKSPACE_SECTIONS[workMatch[2]]) {
+  if (workMatch && ROLE_IDS.has(workMatch[1]) && WORKSPACE_SECTIONS[workMatch[2]]
+    && (SECTION_ROLES[WORKSPACE_SECTIONS[workMatch[2]]] ?? [workMatch[1]]).includes(workMatch[1])) {
     return { page: 'workspace', section: WORKSPACE_SECTIONS[workMatch[2]], roleId: workMatch[1], valid: true }
   }
   const registerMatch = hash.match(/^#\/vai-tro\/([^/]+)\/dang-ky\/([^/]+)$/)
@@ -368,21 +374,42 @@ export default function App() {
   ), 0)
   // Properties nobody represents yet, listed on Tin bán with `Đăng ký quyền bán`. The primary
   // Phú Thượng property is shown only to the Agent who may register it; the registry properties
-  // are shown to every visitor until an Agent requests selling rights.
+  // are shown to every visitor until an Agent requests selling rights. A property its owner has
+  // not posted stays off Tin bán; once posted it shows the poster's price and area.
   const registrableProperties = V5_CASES
     .filter(({ caseId }) => states[caseId].records.representation.status === 'Chưa gửi')
+    .filter(({ caseId, requiresPosting }) => !requiresPosting || states[caseId].records.sellerPosting)
     .filter(({ caseId }) => caseId !== PRIMARY_CASE.caseId || accountRole?.id === 'agent')
-    .map(({ property }) => ({
-      id: property.id,
-      title: property.label,
-      type: property.type,
-      certificateStatus: property.certificateStatus,
-      ward: property.location?.ward ?? null,
-      district: property.location?.district ?? null,
-      location: [property.location?.ward, property.location?.district, property.location?.city].filter(Boolean).join(', '),
-      areaLabel: property.area?.value ? `${property.area.value} ${property.area.unit ?? 'm²'}` : null,
-      inJourney: true,
-    }))
+    .map(({ caseId, property }) => {
+      const posting = states[caseId].records.sellerPosting
+      return {
+        id: property.id,
+        title: property.label,
+        type: property.type,
+        certificateStatus: property.certificateStatus,
+        ward: property.location?.ward ?? null,
+        district: property.location?.district ?? null,
+        location: [property.location?.ward, property.location?.district, property.location?.city].filter(Boolean).join(', '),
+        areaLabel: posting ? `${posting.landArea} m²` : property.area?.value ? `${property.area.value} ${property.area.unit ?? 'm²'}` : null,
+        askingPriceDisplay: posting ? displayMoney(posting.askingPrice) : null,
+        inJourney: true,
+      }
+    })
+
+  // An NPID can start a new Tin bán only while nobody has put it up for sale: no Tin bán, no
+  // posting, no selling rights. Unknown codes do not exist in the registry.
+  function lookupNpid(rawNpid) {
+    const npid = String(rawNpid ?? '').trim().toLocaleUpperCase('vi')
+    const fixtures = V5_CASES.find(({ property }) => property.id === npid)
+    const records = fixtures ? statesRef.current[fixtures.caseId].records : null
+    if (fixtures?.requiresPosting && !records.sellerPosting && records.representation.status === 'Chưa gửi') {
+      return { caseId: fixtures.caseId, property: fixtures.property }
+    }
+    if (fixtures || PUBLIC_LISTINGS.some(({ propertyId }) => propertyId === npid)) {
+      return { error: 'Bất động sản này đã được đăng ký bán, không thể tạo.' }
+    }
+    return { error: 'NPID không tồn tại.' }
+  }
   // Báo cáo NCTT subjects: every property whose Người bán confirmed this Agent's representation.
   const confirmedCases = caseProjections
     .filter(({ caseId, projection }) => caseId !== selectedCase.caseId && projection?.representation?.status === 'Đã xác nhận')
@@ -548,6 +575,7 @@ export default function App() {
         onReset={resetDemo}
         vneidControl={vneidControl}
         section={route.page === 'register' ? 'register' : route.section}
+        lookupNpid={lookupNpid}
         cmaView={route.section === 'cma' ? (
           <CmaWorkspace
             key={route.reportId ?? 'recent'}
@@ -569,7 +597,9 @@ export default function App() {
           target === 'listings' ? LISTINGS_HASH
             : target === 'notifications' ? `#/vai-tro/${role.id}/thong-bao`
               : target === 'dossier' ? `#/vai-tro/${role.id}/ho-so/${id}`
-                : workspaceHash(role.id),
+                : target === 'post' ? `#/vai-tro/${role.id}/dang-tin`
+                  : target === 'register' ? (id ? `#/vai-tro/agent/dang-ky/${id}` : '#/vai-tro/agent/dang-ky')
+                    : workspaceHash(role.id),
         )}
       />
       {noticeToast}

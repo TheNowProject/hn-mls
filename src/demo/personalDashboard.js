@@ -164,6 +164,9 @@ export function matchesNeeds(listing, needs) {
 }
 
 /** Only Tin bán that are on offer with a PLID and an asking price count as buyer inventory. */
+// Tin bán an account itself has on sale. Nguyễn Hoàng Mai (Người mua) also sells an apartment.
+export const OWN_LISTING_IDS = Object.freeze({ nguoimua: Object.freeze(['PLID-HN-00211']) })
+
 export function buyerInventory(publicListings) {
   return publicListings.filter((listing) => listing.id && listing.status === 'Đang bán' && Number.isFinite(listing.askingPrice?.value))
 }
@@ -207,7 +210,8 @@ export function transactionProgress(caseId, projection) {
  */
 export function sellerCases(caseProjections) {
   return caseProjections.filter(({ projection }) => projection?.property
-    && Boolean(projection.representation?.status) && projection.representation.status !== 'Chưa gửi')
+    && ((Boolean(projection.representation?.status) && projection.representation.status !== 'Chưa gửi')
+      || Boolean(projection.sellerPosting)))
 }
 
 export function buyerCases(caseProjections) {

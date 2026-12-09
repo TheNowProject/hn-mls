@@ -17,6 +17,7 @@ import {
   createV5InitialState,
   getUnreadNotificationCount,
   getNextExternalMilestone,
+  journeyForCase,
   reconcileTransactionSources,
   restoreV5State,
   serializeV5State,
@@ -1017,4 +1018,41 @@ test('shared price, areas and address must match the groups the Seller switched 
     const payloadDetails = JSON.parse(JSON.stringify(invalid))
     assert.strictEqual(share(groups, payloadDetails), listed, label)
   }
+})
+
+test('an owner posting carries their terms; a direct assignment skips the Môi giới request and sharing step', () => {
+  const unposted = journeyForCase('hnre-case-10602')
+  const fresh = unposted.createV5InitialState()
+  const terms = { askingPrice: 7_900_000_000, landArea: 92.5, builtArea: 88, bedrooms: 3 }
+  const post = (state, payload, actor = 'seller') => unposted.v5Reducer(state, { type: V5_ACTIONS.POST_LISTING, actor, payload })
+
+  // Public: the Môi giới registers as before, and HNRE's Tin bán carries the poster's price and area.
+  let state = post(fresh, { mode: 'public', ...terms })
+  assert.equal(state.records.representation.status, 'Chưa gửi')
+  assert.deepEqual(unposted.allowedV5ActionsFor(state, 'agent'), [V5_ACTIONS.REQUEST_SELLER_CONFIRMATION])
+  state = unposted.v5Reducer(state, { type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, actor: 'agent', payload: { propertyId: 'NPID-HN-10602', scope: 'Độc quyền', startsOn: '2026-08-11', expiresOn: '2026-09-10' } })
+  state = unposted.v5Reducer(state, { type: V5_ACTIONS.CONFIRM_REPRESENTATION, actor: 'seller', payload: { accepted: true } })
+  assert.deepEqual(state.records.listing.askingPrice, { value: 7_900_000_000, currency: 'VND' })
+  assert.deepEqual(state.records.listing.area, { value: 92.5, unit: 'm²' })
+  assert.deepEqual(unposted.allowedV5ActionsFor(state, 'seller'), [V5_ACTIONS.CONFIRM_LISTING_SHARING, V5_ACTIONS.MARK_NOTIFICATION_READ])
+
+  // Assign: found by certificate code; selling rights and sharing are confirmed in one step.
+  const assignment = { mode: 'assign', ...terms, brokerCode: 'cchn-mg-hn-0208', scope: 'Không độc quyền', startsOn: '2026-08-12', expiresOn: '2026-10-12', visibleGroups: ['identity', 'property', 'price', 'brokerage'], details: { desiredPrice: 7_900_000_000 } }
+  const assigned = post(fresh, assignment)
+  assert.equal(assigned.records.representation.status, 'Đã xác nhận')
+  assert.equal(assigned.records.listingSharing.status, 'Đã xác nhận')
+  assert.ok(unposted.allowedV5ActionsFor(assigned, 'agent').includes(V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW))
+  const published = unposted.v5Reducer(assigned, { type: V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW, actor: 'agent', payload: { listingId: assigned.records.listing.id } })
+  assert.equal(unposted.projectV5Public(published).listings[0].askingPrice.value, 7_900_000_000)
+  assert.equal(unposted.restoreV5State(unposted.serializeV5State(published)).actionLog.length, 2)
+
+  // Unknown Môi giới code, a shared price that differs from the posted one, a second posting, and
+  // a property already offered on Tin bán are all rejected.
+  assert.equal(post(fresh, { ...assignment, brokerCode: '000000000000' }), fresh)
+  assert.equal(post(fresh, { ...assignment, details: { desiredPrice: 1_000_000_000 } }), fresh)
+  const posted = post(fresh, { mode: 'public', ...terms })
+  assert.equal(post(posted, { mode: 'public', ...terms }), posted)
+  const registrable = journeyForCase('hnre-case-10501')
+  const registrableState = registrable.createV5InitialState()
+  assert.equal(registrable.v5Reducer(registrableState, { type: V5_ACTIONS.POST_LISTING, actor: 'seller', payload: { mode: 'public', ...terms } }), registrableState)
 })

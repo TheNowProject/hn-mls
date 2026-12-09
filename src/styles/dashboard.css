@@ -129,6 +129,14 @@
   line-height: 1.1;
 }
 
+.dash-greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 .dash-greeting .landing-v5-eyebrow {
   margin-bottom: 0.4rem;
 }

@@ -151,7 +151,7 @@ function RegistrableCard({ property, onRegister }) {
       <div className="landing-v5-listing-content">
         <h3>{property.title}</h3>
         <p><MapPin aria-hidden="true" /> <span>{property.location}{property.areaLabel ? ` · ${property.areaLabel}` : ''}</span></p>
-        <strong className="landing-v5-price">Chưa có giá chào bán</strong>
+        <strong className="landing-v5-price">{property.askingPriceDisplay ?? 'Chưa có giá chào bán'}</strong>
       </div>
 
       <dl className="landing-v5-identifiers" aria-label="Định danh">

@@ -17,6 +17,7 @@ import {
   PUBLIC_LISTINGS,
   REGISTRABLE_PROPERTIES,
   TRANSACTION_357_FIXTURE,
+  UNPOSTED_PROPERTIES,
   V5_EXTERNAL_MILESTONES,
   V5_PRIMARY_CASE_ID,
 } from './v5Data.js'
@@ -54,6 +55,8 @@ export const PRIMARY_CASE = deepFreeze({
 const LISTING_TERMS = [
   [16.8, 4], [7.9, 3], [12.4, 4], [9.6, 3], [11.2, 4], [6.4, 2], [13.9, 4],
   [7.3, 3], [14.5, 4], [4.9, 2], [8.8, 4], [5.6, 3], [9.4, 4],
+  // Unposted properties: used only when a Môi giới registers one without the owner's posting.
+  [15.8, 4], [7.6, 3], [12.9, 4],
 ]
 
 // Owners before the current Người bán, varied per property.
@@ -162,6 +165,8 @@ function buildCase(property, index) {
   return {
     caseId: `hnre-case-${code}`,
     idSuffix: `-${code}`,
+    // Off Tin bán until the owner posts it or a Môi giới registers it by NPID.
+    requiresPosting: UNPOSTED_PROPERTIES.includes(property),
     shortName: property.location.ward,
     property,
     history: buildHistory(property.id, code, price, index),
@@ -207,6 +212,6 @@ function buildCase(property, index) {
   }
 }
 
-export const EXTRA_CASES = deepFreeze(REGISTRABLE_PROPERTIES.map(buildCase))
+export const EXTRA_CASES = deepFreeze([...REGISTRABLE_PROPERTIES, ...UNPOSTED_PROPERTIES].map(buildCase))
 
 export const V5_CASES = deepFreeze([PRIMARY_CASE, ...EXTRA_CASES])
