@@ -433,11 +433,11 @@ export function LandingPage({
             ) : null}
             {account ? (
               <div className="landing-portal-session" data-testid="header-account">
-                <button type="button" className="landing-portal-session__workspace" onClick={onOpenWorkspace} title={`Không gian làm việc · ${account.displayName} · ${role?.label ?? ''}`} data-testid="header-workspace">
+                <button type="button" className="landing-portal-session__workspace" onClick={onOpenWorkspace} title={`Không gian làm việc · ${account.displayName}`} data-testid="header-workspace">
                   <span className="landing-portal-avatar" aria-hidden="true">{initials(account.displayName)}</span>
                   <span className="landing-portal-session__name">
                     <strong>{account.displayName}</strong>
-                    <small>{role?.label} · {account.memberCode}</small>
+                    <small>{account.memberCode}</small>
                   </span>
                 </button>
                 <button type="button" className="landing-portal-icon-button" onClick={onLogout} aria-label="Đăng xuất" title="Đăng xuất" data-testid="logout">

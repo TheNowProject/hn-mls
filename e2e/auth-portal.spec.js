@@ -18,7 +18,7 @@ test('mỗi tài khoản đăng nhập đúng vai trò, giữ phiên khi refresh
     if (DASHBOARD_ROLE_IDS.includes(roleId)) {
       // Người mua and Người bán land on “Ứng dụng của tôi” and keep it across a refresh.
       await expect(page.getByTestId('personal-dashboard')).toHaveAttribute('data-role', roleId)
-      await expect(page.getByTestId('dash-account')).toContainText(account.roleLabel)
+      await expect(page.getByTestId('dash-account')).not.toContainText(account.roleLabel)
       // Both roles see the same three apps.
       await expect(page.locator('[data-testid^="dash-app-"]')).toHaveText([/Tra cứu Tin bán/, /Báo cáo NCTT được chia sẻ/, /Hồ sơ giao dịch của tôi/])
       await page.reload()
@@ -27,7 +27,7 @@ test('mỗi tài khoản đăng nhập đúng vai trò, giữ phiên khi refresh
       await page.goto(`/#/vai-tro/${roleId}/bat-dong-san`)
     } else {
       await expect(page.getByTestId('landing-page')).toBeVisible()
-      await expect(page.getByTestId('header-account')).toContainText(account.roleLabel)
+      await expect(page.getByTestId('header-account')).not.toContainText(account.roleLabel)
       await expect(page.getByTestId('nav-apps')).toHaveAttribute('aria-current', 'page')
       await expect(page.getByTestId('portal-guides')).toContainText('Báo cáo, tin tức và hướng dẫn')
       await expect(page.getByText('Tài khoản hội viên')).toHaveCount(0)
@@ -40,7 +40,7 @@ test('mỗi tài khoản đăng nhập đúng vai trò, giữ phiên khi refresh
       await page.getByTestId('header-workspace').click()
     }
     await expect(page).toHaveURL(new RegExp(`#/vai-tro/${roleId}/bat-dong-san$`))
-    await expect(page.getByTestId('workspace-account')).toContainText(account.roleLabel)
+    await expect(page.getByTestId('workspace-account')).not.toContainText(account.roleLabel)
     await expect(page.locator('.v5-app-header select')).toHaveCount(0)
     await page.reload()
     await expect(page).toHaveURL(new RegExp(`#/vai-tro/${roleId}/bat-dong-san$`))

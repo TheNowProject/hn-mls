@@ -219,11 +219,11 @@ export default function PersonalDashboard({
               {unreadCount ? <span className="landing-v5-unread" aria-hidden="true">{unreadCount}</span> : null}
             </button>
             <div className="landing-portal-session" data-testid="dash-account">
-              <button type="button" className="landing-portal-session__workspace" onClick={() => go()} title={`Ứng dụng của tôi · ${account.displayName} · ${role.label}`}>
+              <button type="button" className="landing-portal-session__workspace" onClick={() => go()} title={`Ứng dụng của tôi · ${account.displayName}`}>
                 <span className="landing-portal-avatar" aria-hidden="true">{initials(account.displayName)}</span>
                 <span className="landing-portal-session__name">
                   <strong>{account.displayName}</strong>
-                  <small>{role.label} · {account.memberCode}</small>
+                  <small>{account.memberCode}</small>
                 </span>
               </button>
               <button type="button" className="landing-portal-icon-button" onClick={onLogout} aria-label="Đăng xuất" title="Đăng xuất" data-testid="logout">

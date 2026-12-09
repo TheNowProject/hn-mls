@@ -1323,7 +1323,7 @@ export function V5Workspace({
         <div className="v5-header-actions">
           {vneidControl ? <span className="v5-external-control" inert={presentationMode ? '' : undefined} {...guideLockAttributes(presentationMode)}>{vneidControl}</span> : null}
           <NotificationCenter notifications={notifications} unreadCount={unreadCount} onOpen={openNotification} onOpenScreen={section ? () => onNavigate('notifications') : null} locked={presentationMode} />
-          <div className="v5-account" data-guide-slot="workspace-role" data-testid="workspace-account" {...guideLockAttributes(presentationMode)}><RoleIcon aria-hidden="true" /><span><strong>{account?.displayName ?? role.label}</strong><small>{role.label}</small></span>{onLogout ? <button type="button" onClick={onLogout} data-testid="logout" disabled={presentationMode}><SignOut aria-hidden="true" /><span>Đăng xuất</span></button> : null}</div>
+          <div className="v5-account" data-guide-slot="workspace-role" data-testid="workspace-account" {...guideLockAttributes(presentationMode)}><RoleIcon aria-hidden="true" /><span><strong>{account?.displayName ?? role.label}</strong>{account ? <small>{account.memberCode}</small> : null}</span>{onLogout ? <button type="button" onClick={onLogout} data-testid="logout" disabled={presentationMode}><SignOut aria-hidden="true" /><span>Đăng xuất</span></button> : null}</div>
           <button type="button" className="v5-reset-button" onClick={onReset} data-testid="reset-data" data-guide-slot="workspace-reset" data-guide-locked={presentationMode ? 'true' : undefined} disabled={presentationMode}>Đặt lại dữ liệu</button>
         </div>
       </header>
