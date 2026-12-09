@@ -672,7 +672,7 @@ function HouseNowPublicationPanel({ listing, sharing, distribution, canPublish, 
         <div><dt>PLID</dt><dd className="v5-mono">{listing.id}</dd></div>
         <div><dt>Kênh nhận</dt><dd>HouseNow</dd></div>
         <div><dt>Xác nhận của Người bán</dt><dd>{sharing?.status ?? 'Chưa có'}</dd></div>
-        <div><dt>HouseNow acknowledgement</dt><dd>{distribution ? formatTimestamp(distribution.acknowledgedAt) : 'Chưa có'}</dd></div>
+        <div><dt>HouseNow xác nhận đăng lúc</dt><dd>{distribution ? formatTimestamp(distribution.acknowledgedAt) : 'Chưa có'}</dd></div>
       </dl>
       {canPublish && showAction ? <button
         className="v5-primary-button"
@@ -907,7 +907,6 @@ function HouseNowSnapshotPanel({ snapshot }) {
         <div><dt>External Listing ID</dt><dd className="v5-mono">{snapshot.externalListingId}</dd></div>
         <div><dt>Phiên bản nguồn</dt><dd className="v5-mono">{snapshot.sourceVersion}</dd></div>
         <div><dt>Cập nhật tại HouseNow</dt><dd>{formatTimestamp(snapshot.sourceUpdatedAt)}</dd></div>
-        <div><dt>HNRE nhận snapshot</dt><dd>{formatTimestamp(snapshot.retrievedAt)}</dd></div>
         <div><dt>Đối soát định danh</dt><dd>Đã khớp NPID · PLID</dd></div>
         <div><dt>Phân phối từ HNRE</dt><dd>Đã phát hành</dd></div>
       </dl>
@@ -928,7 +927,7 @@ function OpsControls({ projection, nextMilestone, onDispatch, presentationMode =
       <div className="v5-sync-grid">
         <article className={presentationMode ? 'is-reference-only' : ''} data-guide-slot="external-sync-357">
           <Database aria-hidden="true" />
-          <div><h3>Giao dịch từ {HOUSING_MARKET_INFORMATION_SYSTEM_NAME}</h3><p>{presentationMode ? 'Nguồn tham chiếu ngoài flow hướng dẫn; không cần thao tác ở bước này.' : 'Nhận một snapshot nguồn riêng và đối soát từng trường với khai báo HNRE.'}</p></div>
+          <div><h3>Giao dịch từ {HOUSING_MARKET_INFORMATION_SYSTEM_NAME}</h3><p>{presentationMode ? 'Nguồn tham chiếu ngoài flow hướng dẫn; không cần thao tác ở bước này.' : `Dữ liệu được đồng bộ về từ ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME} sau đó đối soát từng trường với khai báo HNRE.`}</p></div>
           <StatusBadge>{presentationMode ? 'Chỉ xem' : synced357 ? 'Đã đồng bộ' : transactionReady ? 'Sẵn sàng' : 'Chờ PTID'}</StatusBadge>
           <button
             type="button"
@@ -947,7 +946,7 @@ function OpsControls({ projection, nextMilestone, onDispatch, presentationMode =
         </article>
         <article data-guide-slot="external-sync-progress">
           <Clock aria-hidden="true" />
-          <div><h3>Thuế và VPĐKĐĐ</h3><p>{presentationMode ? 'Một thao tác hướng dẫn nhận lần lượt hai event Thuế đã cấu hình.' : 'Mỗi lần bấm chỉ nhận đúng một event tiếp theo trong chuỗi tuyến tính.'}</p></div>
+          <div><h3>Thuế và VPĐKĐĐ</h3><p>{presentationMode ? 'Một thao tác hướng dẫn nhận lần lượt hai event Thuế đã cấu hình.' : 'Hệ thống tự đồng bộ trạng thái lúc 0h hàng ngày hoặc đồng bộ thủ công bằng cách ấn nút dưới'}</p></div>
           <StatusBadge>{nextMilestone ? `Mốc ${nextMilestone.sequence}/6` : transactionReady ? 'Đã hoàn tất' : 'Chờ PTID'}</StatusBadge>
           {processingDone ? null : <div className="v5-next-event" data-guide-slot="external-sync-next"><span>Bản tin tiếp theo</span><strong>{nextMilestone?.label ?? 'Chưa có'}</strong></div>}
           <button

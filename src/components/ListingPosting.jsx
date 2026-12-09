@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowRight, CheckCircle, MagnifyingGlass, Warning } from '@phosphor-icons/react'
-import { LISTING_SHARING_GROUPS, findBroker } from '../demo/v5Data.js'
+import { ArrowRight, CheckCircle, ImageSquare, MagnifyingGlass, Warning, X } from '@phosphor-icons/react'
+import { LISTING_SHARING_GROUPS, findBroker, listingPhoto } from '../demo/v5Data.js'
 import { V5_ACTIONS } from '../demo/v5Journey.js'
 import { HANOI_WARDS } from '../demo/hanoiWards.js'
 import '../styles/listing-posting.css'
@@ -41,6 +41,42 @@ export function RegistryFacts({ property }) {
         <div key={label}><dt>{label}</dt><dd className={mono ? 'v5-mono' : undefined}>{value}</dd></div>
       ))}
     </dl>
+  )
+}
+
+// Photos for the Tin bán. The property's stock photo fills the first slot; added files stay in
+// this browser session only and are not sent anywhere.
+function ListingPhotos({ propertyId, title }) {
+  const [photos, setPhotos] = useState(() => [{ id: 'cover', src: listingPhoto(propertyId), name: title }])
+
+  function addFiles(event) {
+    const files = [...event.target.files].filter((file) => file.type.startsWith('image/'))
+    event.target.value = ''
+    setPhotos((current) => [...current, ...files.map((file, index) => ({ id: `${Date.now()}-${index}`, src: URL.createObjectURL(file), name: file.name }))].slice(0, 10))
+  }
+
+  return (
+    <div className="lp-photos" data-testid="post-photos">
+      <ul>
+        {photos.map((photo, index) => (
+          <li key={photo.id}>
+            <img src={photo.src} alt={photo.name} />
+            {index === 0 ? <span className="lp-photos__cover">Ảnh đại diện</span> : null}
+            <button type="button" onClick={() => setPhotos((current) => current.filter(({ id }) => id !== photo.id))} aria-label={`Bỏ ảnh ${photo.name}`}><X weight="bold" aria-hidden="true" /></button>
+          </li>
+        ))}
+        {photos.length < 10 ? (
+          <li>
+            <label className="lp-photos__add">
+              <ImageSquare aria-hidden="true" />
+              <span>Thêm ảnh</span>
+              <small>{photos.length}/10 ảnh</small>
+              <input type="file" accept="image/*" multiple onChange={addFiles} data-testid="post-photo-input" />
+            </label>
+          </li>
+        ) : null}
+      </ul>
+    </div>
   )
 }
 
@@ -191,6 +227,9 @@ export function PostListingForm({ roleId, lookupNpid, onDispatch, onDone }) {
             <label><span>Diện tích sổ đỏ (m²)</span><input type="number" min="0.01" max="100000" step="0.01" inputMode="decimal" value={landArea} onChange={(event) => setLandArea(event.target.value)} required data-testid="post-land-area" /></label>
             <label><span>Diện tích xây dựng (m²)</span><input type="number" min="0.01" max="100000" step="0.01" inputMode="decimal" value={builtArea} onChange={(event) => setBuiltArea(event.target.value)} required data-testid="post-built-area" /></label>
           </div>
+
+          <h3 className="lp-step">Hình ảnh</h3>
+          <ListingPhotos key={found.property.id} propertyId={found.property.id} title={found.property.label} />
 
           <h3 className="lp-step">Bước 3 · Hình thức đăng</h3>
           <div className="lp-modes" role="radiogroup" aria-label="Hình thức đăng">

@@ -326,7 +326,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
 
   return (
     <DashboardOverview
-      eyebrow="Ứng dụng của tôi · Người bán"
+      eyebrow="Ứng dụng của tôi"
       account={account}
       tasks={tasks}
       emptyTasks="Không có yêu cầu xác nhận hay việc giao dịch nào chờ bạn."

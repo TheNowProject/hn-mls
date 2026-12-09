@@ -43,6 +43,96 @@
   font-size: 0.95rem;
 }
 
+.lp-photos {
+  padding: 1rem 1.3rem;
+}
+
+.lp-photos ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-photos li {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: #eef0ea;
+}
+
+.lp-photos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lp-photos__cover {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 0.4rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--registry-green);
+  color: var(--paper-white);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.lp-photos li > button {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(23 33 29 / 70%);
+  color: #fff;
+}
+
+.lp-photos__add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.15rem;
+  height: 100%;
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--registry-green);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lp-photos__add:hover,
+.lp-photos__add:focus-within {
+  border-color: var(--registry-green);
+}
+
+.lp-photos__add svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.lp-photos__add small {
+  color: var(--color-ink-muted);
+  font-weight: 500;
+}
+
+.lp-photos__add input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
 .lp-modes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

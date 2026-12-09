@@ -136,8 +136,8 @@ export const PUBLIC_ARTICLES = Object.freeze([
       caption: ARTICLE_IMAGE_CAPTION,
     },
     body: [
-      'Ở cuối mỗi thẻ Tin bán có khối Nguồn dữ liệu. “Nguồn” cho biết hệ thống cung cấp Tin bán, ví dụ HouseNow. “Mã nguồn” là mã bản ghi bên hệ thống đó, giúp đối chiếu khi cần.',
-      '“Phiên bản” cho biết bản dữ liệu nào đang được hiển thị, còn “Cập nhật” là thời điểm HNRE nhận bản ghi. Khi nguồn thay đổi, HNRE nhận phiên bản mới thay vì sửa lặng lẽ bản cũ.',
+      'Ở cuối mỗi thẻ Tin bán có khối Nguồn dữ liệu. “Nguồn” cho biết hệ thống cung cấp Tin bán, ví dụ HouseNow. “Mã tin đăng” là mã của Tin bán bên hệ thống đó, giúp đối chiếu khi cần.',
+      '“Thời gian cập nhật” là thời điểm HNRE nhận bản ghi mới nhất. Khi nguồn thay đổi, HNRE nhận bản mới thay vì sửa lặng lẽ bản cũ.',
     ],
     links: [
       { label: 'Xem Tin bán có nguồn', href: '#/tin-ban?trang-thai=dang-ban' },

@@ -615,6 +615,12 @@ test('Người bán đăng Tin bán bằng NPID: công khai cho Môi giới đă
   await page.getByTestId('post-bedrooms').fill('4')
   await page.getByTestId('post-land-area').fill('64')
   await page.getByTestId('post-built-area').fill('280')
+  // The property's photo is the cover; the seller can add more.
+  const photos = page.getByTestId('post-photos').locator('img')
+  await expect(photos).toHaveCount(1)
+  await expect(photos.first()).toHaveAttribute('src', /NPID-HN-10601\.webp$/)
+  await page.getByTestId('post-photo-input').setInputFiles('public/assets/listings/NPID-HN-10602.webp')
+  await expect(photos).toHaveCount(2)
   await page.getByTestId('post-listing-submit').click()
   await expect(page.getByTestId('post-listing-done')).toContainText('Đã đăng Tin bán công khai')
   await page.goto('/#/tin-ban?trang-thai=co-the-dang-ky')

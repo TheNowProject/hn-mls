@@ -218,7 +218,7 @@ function normalizeLandingListing(record) {
     updatedAtIso,
     location: typeof record.location === 'string'
       ? record.location
-      : [record.location?.ward, record.location?.district, record.location?.city].filter(Boolean).join(', '),
+      : [record.location?.ward, 'Hà Nội'].filter(Boolean).join(', '),
     askingPriceDisplay: record.askingPrice?.displayValue ?? displayMoney(record.askingPrice),
     areaLabel: area?.displayValue ?? (area?.value ? `${area.value} ${area.unit ?? 'm²'}` : null),
     source: {
@@ -389,7 +389,7 @@ export default function App() {
         certificateStatus: property.certificateStatus,
         ward: property.location?.ward ?? null,
         district: property.location?.district ?? null,
-        location: [property.location?.ward, property.location?.district, property.location?.city].filter(Boolean).join(', '),
+        location: [property.location?.ward, 'Hà Nội'].filter(Boolean).join(', '),
         areaLabel: posting ? `${posting.landArea} m²` : property.area?.value ? `${property.area.value} ${property.area.unit ?? 'm²'}` : null,
         askingPriceDisplay: posting ? displayMoney(posting.askingPrice) : null,
         inJourney: true,

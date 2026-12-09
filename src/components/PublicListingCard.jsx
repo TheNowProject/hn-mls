@@ -37,9 +37,8 @@ export function PublicListingCard({ listing }) {
         <span><Database aria-hidden="true" /> Nguồn dữ liệu</span>
         <dl>
           <div><dt>Nguồn</dt><dd>{listing.source.name}</dd></div>
-          <div><dt>Mã nguồn</dt><dd>{listing.source.recordId}</dd></div>
-          <div><dt>Phiên bản</dt><dd>{listing.source.version}</dd></div>
-          <div><dt>Cập nhật</dt><dd>{listing.source.updatedAt}</dd></div>
+          <div><dt>Mã tin đăng</dt><dd>{listing.source.recordId}</dd></div>
+          <div><dt>Thời gian cập nhật</dt><dd>{listing.source.updatedAt}</dd></div>
         </dl>
       </div>
 
