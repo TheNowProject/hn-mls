@@ -1,0 +1,27 @@
+/* Changes to the iHanoi stylesheet for the HNRE entry flow. */
+
+/* HNRE's description can take two lines; keep every "Mở ứng dụng" button on one baseline. */
+.home-app-grid > .linked-app-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-app-grid > .linked-app-card > .agency {
+  flex-grow: 1;
+}
+
+/* iHanoi turns the linked apps into a horizontal strip of 235px cards on phones; wrap cards
+   of at least that width instead, so all four, HNRE last, show without sideways scrolling. */
+@media (width<=600px) {
+  .home-app-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+
+  .home-app-grid > article {
+    width: auto;
+    min-width: 0;
+  }
+}
