@@ -32,7 +32,7 @@ export const CMA_FONTS = Object.freeze([
   { id: 'interface', label: 'IBM Plex Sans' },
 ])
 
-const TEMPLATE_NOTE = 'Nội dung mẫu, cần Môi giới chỉnh sửa trước khi gửi.'
+const TEMPLATE_NOTE = 'Nội dung soạn sẵn, cần Môi giới chỉnh sửa trước khi gửi.'
 
 export const CMA_PAGE_DEFS = Object.freeze({
   cover: { title: 'Trang bìa', editable: true, defaultContent: 'Báo cáo nghiên cứu thị trường' },

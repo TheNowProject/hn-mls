@@ -12,7 +12,6 @@ import {
   FolderOpen,
   Handshake,
   House,
-  Info,
   MagnifyingGlass,
   MapPin,
   Newspaper,
@@ -26,7 +25,7 @@ import BrandMark from './BrandMark.jsx'
 import PublicListingCard from './PublicListingCard.jsx'
 import { EXTERNAL_SYSTEMS } from '../demo/appCatalog.js'
 import { housenowSearchUrl, isActivePublicListing, summarizeHousenowMarket } from '../demo/publicMarket.js'
-import { HOUSENOW_CAPTURED_AT, HOUSENOW_DISTRICTS, HOUSENOW_SITE, HOUSENOW_TYPES } from '../demo/housenowMarketData.js'
+import { HOUSENOW_CAPTURED_AT, HOUSENOW_DISTRICTS, HOUSENOW_TYPES } from '../demo/housenowMarketData.js'
 import { ARTICLE_AUTHOR, ARTICLE_CATEGORIES, ARTICLE_DATE, PUBLIC_ARTICLES, findArticle } from '../demo/publicArticles.js'
 import '../styles/public-home.css'
 
@@ -137,7 +136,6 @@ function ArticleCard({ article, featured = false }) {
       <span className="landing-home-article-card__body">
         <span className="landing-home-article-card__tags">
           <span className="landing-portal-sample">{categoryLabel(article.category)}</span>
-          <span className="landing-portal-sample is-external">Nội dung minh họa</span>
         </span>
         <strong>{article.title}</strong>
         <span className="landing-home-article-card__summary">{article.summary}</span>
@@ -157,7 +155,6 @@ function HeroNews() {
     <aside id="muc-kien-thuc" className="landing-portal-panel landing-home-hero-news" aria-labelledby="landing-home-news-title" data-testid="home-news">
       <header className="landing-home-hero-news__header">
         <h2 id="landing-home-news-title"><Newspaper weight="duotone" aria-hidden="true" /> Tin tức và kiến thức</h2>
-        <span className="landing-portal-sample is-external">Bài do bản demo biên soạn</span>
       </header>
       <ArticleCard article={featured} featured />
       <div className="landing-home-news__list">
@@ -177,8 +174,8 @@ export function ArticleList() {
   return (
     <div className="landing-v5-container landing-home-article-list" data-testid="article-list">
       <a className="landing-home-link" href="#/"><ArrowLeft weight="bold" aria-hidden="true" /> Trang chủ</a>
-      <SectionHeading id="landing-article-list-title" eyebrow="Bài do bản demo biên soạn" title="Tin tức và kiến thức" as="h1">
-        Các bài do bản demo HNRE biên soạn để giải thích cách đọc dữ liệu và hành trình giao dịch. Không phải tin thời sự hay văn bản chính sách.
+      <SectionHeading id="landing-article-list-title" eyebrow="Bài viết HNRE" title="Tin tức và kiến thức" as="h1">
+        Các bài do HNRE biên soạn để giải thích cách đọc dữ liệu và hành trình giao dịch.
       </SectionHeading>
       <div className="landing-portal-filters" role="group" aria-label="Lọc theo nhóm nội dung">
         {[{ id: 'all', label: 'Tất cả' }, ...ARTICLE_CATEGORIES].map((option) => (
@@ -245,7 +242,7 @@ function Personas({ onNavigate, onLogin }) {
     <section id="muc-danh-cho-ban" className="landing-home-section" aria-labelledby="landing-home-personas">
       <div className="landing-v5-container">
         <SectionHeading id="landing-home-personas" eyebrow="HNRE dành cho bạn" title="Bắt đầu từ vai trò của bạn">
-          Người mua và khách chưa đăng nhập đọc được dữ liệu công khai. Người bán và Môi giới dùng tài khoản được cấp sẵn trong bản demo.
+          Người mua và khách chưa đăng nhập đọc được dữ liệu công khai. Người bán và Môi giới dùng tài khoản do HNRE cấp.
         </SectionHeading>
         <div className="landing-home-personas">
           {PERSONAS.map(({ id, icon: Icon, title, points, cta, action }) => (
@@ -303,9 +300,7 @@ function Market({ onNavigate }) {
   return (
     <section id="muc-thi-truong" className="landing-home-section landing-home-market" aria-labelledby="landing-home-market-title">
       <div className="landing-v5-container">
-        <SectionHeading id="landing-home-market-title" eyebrow="Thị trường Hà Nội" title="Nguồn cung đang rao bán tại Hà Nội">
-          Số tin đăng bán đang hiển thị trên HouseNow, đếm theo loại hình, Quận/Huyện và khoảng giá chào. Đây là tin rao, không phải giao dịch đã thực hiện.
-        </SectionHeading>
+        <SectionHeading id="landing-home-market-title" eyebrow="Thị trường Hà Nội" title="Nguồn cung đang rao bán tại Hà Nội" />
 
         <div className="landing-portal-panel">
           <div className="landing-home-market__filters">
@@ -379,7 +374,7 @@ function Market({ onNavigate }) {
                           <span className="landing-home-hbars__label">{label}</span>
                           <span className="landing-home-hbars__track"><span style={{ width: `${(count / maxArea) * 100}%` }} /></span>
                           <span className="landing-home-hbars__value">{format(count)}</span>
-                          <BarTooltip title={`${label} · ${areaUnit}`} lines={[`${format(count)} tin đăng bán`, `${percent(count, summary.chartedCount)}% số tin đang lọc`, `Số mẫu: ${format(summary.chartedCount)} tin`]} />
+                          <BarTooltip title={`${label} · ${areaUnit}`} lines={[`${format(count)} tin đăng bán`, `${percent(count, summary.chartedCount)}% số tin đang lọc`, `Tổng số tin: ${format(summary.chartedCount)} tin`]} />
                         </a>
                       </li>
                     )
@@ -395,7 +390,7 @@ function Market({ onNavigate }) {
               <figure className="landing-home-chart" aria-labelledby="chart-price-title">
                 <figcaption>
                   <strong id="chart-price-title">Phân bố tin đăng theo khoảng giá chào</strong>
-                  <span>Đơn vị: số tin đăng; giá chào tính bằng tỷ đồng. Mẫu: {format(summary.chartedCount)} tin.</span>
+                  <span>Đơn vị: số tin đăng; giá chào tính bằng tỷ đồng. Tổng: {format(summary.chartedCount)} tin.</span>
                 </figcaption>
                 <div className="landing-home-vbars" data-testid="chart-price">
                   <span className="landing-home-vbars__axis" aria-hidden="true">Số tin</span>
@@ -406,7 +401,7 @@ function Market({ onNavigate }) {
                         <span className="landing-home-vbars__value">{format(band.count)}</span>
                         <span className="landing-home-vbars__track"><span style={{ height: `${(band.count / maxBand) * 100}%` }} /></span>
                         <span className="landing-home-vbars__label">{band.label}</span>
-                        <BarTooltip title={`Giá chào ${band.label} đồng`} lines={[`${format(band.count)} tin đăng`, `${share}% số tin đang lọc`, `Số mẫu: ${format(summary.chartedCount)} tin`]} />
+                        <BarTooltip title={`Giá chào ${band.label} đồng`} lines={[`${format(band.count)} tin đăng`, `${share}% số tin đang lọc`, `Tổng số tin: ${format(summary.chartedCount)} tin`]} />
                       </>
                     )
                     const label = `Giá chào ${band.label}: ${format(band.count)} tin đăng, ${share}%.`
@@ -424,14 +419,6 @@ function Market({ onNavigate }) {
             </div>
           )}
 
-          <p className="landing-home-source" data-testid="market-source">
-            <Info weight="fill" aria-hidden="true" />
-            <span>
-              Nguồn: số kết quả tìm kiếm công khai trên <a href={`${HOUSENOW_SITE}/can-ho-chung-cu/ha-noi`} target="_blank" rel="noreferrer">HouseNow</a>, lấy ngày {capturedDate}.
-              {summary.untaggedCount > 0 ? ` ${format(summary.untaggedCount)} tin chưa gắn Quận/Huyện nên chỉ tính vào tổng, không vào biểu đồ.` : ''}
-              {' '}Khu vực theo địa giới Quận/Huyện HouseNow đang dùng. Một bất động sản có thể được rao ở nhiều tin. Chưa có chuỗi số liệu theo thời gian nên chưa hiển thị xu hướng giá.
-            </span>
-          </p>
           <button type="button" className="landing-home-link" onClick={() => onNavigate(ACTIVE_LISTINGS_HASH)} data-testid="market-hnre-listings">
             Xem Tin bán đang chào trên HNRE <ArrowRight weight="bold" aria-hidden="true" />
           </button>
@@ -474,7 +461,7 @@ function Journey() {
     <section id="muc-hanh-trinh" className="landing-home-section" aria-labelledby="landing-home-journey-title">
       <div className="landing-v5-container">
         <SectionHeading id="landing-home-journey-title" eyebrow="Hướng dẫn" title="Hành trình trên HNRE">
-          Bốn bước của hành trình sản phẩm trong bản demo. Đây không phải quy trình pháp lý bắt buộc.
+          Bốn bước của hành trình giao dịch trên HNRE.
         </SectionHeading>
         <ol className="landing-home-steps">
           {JOURNEY_STEPS.map(({ icon: Icon, title, text }, index) => (
@@ -529,7 +516,7 @@ function FinalCta({ onNavigate, onLogin }) {
       <div className="landing-v5-container landing-home-final__inner">
         <div>
           <h2 id="landing-home-final-title">Bắt đầu hành trình bất động sản của bạn cùng HNRE</h2>
-          <p>HNRE chưa mở tự đăng ký. Bản demo dùng tài khoản được cấp sẵn cho Người bán, Người mua và Môi giới.</p>
+          <p>HNRE chưa mở tự đăng ký. Người bán, Người mua và Môi giới dùng tài khoản do HNRE cấp.</p>
         </div>
         <div className="landing-home-actions">
           <button type="button" className="landing-portal-primary" onClick={() => onNavigate(ACTIVE_LISTINGS_HASH)} data-testid="final-buy">
@@ -576,13 +563,12 @@ export function ArticleView({ articleId }) {
         <p className="landing-home-article-view__meta">
           <span>{ARTICLE_AUTHOR}</span>
           <span>{formatDate(ARTICLE_DATE)}</span>
-          <span className="landing-portal-sample is-external">Nội dung minh họa</span>
         </p>
         <p className="landing-home-article-view__summary">{article.summary}</p>
         {article.image ? (
           <figure>
             <img src={article.image.src} alt={article.image.alt} />
-            <figcaption>{article.image.caption}</figcaption>
+            {article.image.caption ? <figcaption>{article.image.caption}</figcaption> : null}
           </figure>
         ) : null}
         {article.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
@@ -619,17 +605,16 @@ export function PublicFooter({ onLogin }) {
           <button type="button" onClick={() => onLogin()} data-testid="footer-login">Đăng nhập hội viên</button>
         </nav>
         <div className="landing-home-footer__systems">
-          <h2>Hệ thống liên thông trong bản demo</h2>
+          <h2>Hệ thống liên thông</h2>
           <ul>
             {EXTERNAL_SYSTEMS.map((system) => (
               <li key={system.id}><Buildings weight="duotone" aria-hidden="true" /> <span>{system.name}</span> <small>{system.mode}</small></li>
             ))}
           </ul>
-          <p>Bản demo chỉ phát lại sự kiện hoặc ảnh chụp dữ liệu mẫu; chưa gọi API của hệ thống bên ngoài.</p>
         </div>
       </div>
       <div className="landing-v5-container landing-home-footer__bottom">
-        <span>HNRE · Bản demo, dữ liệu minh họa</span>
+        <span>HNRE · Hạ tầng giao dịch Bất động sản Hà Nội</span>
         <button type="button" onClick={() => window.scrollTo({ top: 0 })}>Về đầu trang</button>
       </div>
     </footer>

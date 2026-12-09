@@ -328,7 +328,7 @@ function CriteriaStep({ report, subject, pool, update, onSearched }) {
                 </div>
               ) : null}
             </fieldset>
-            <small>Giá trị mặc định là cấu hình demo, không phải quy tắc của HNRE. Khoảng cách tính giữa trung tâm phường.</small>
+            <small>Giá trị mặc định có thể điều chỉnh. Khoảng cách tính giữa trung tâm phường.</small>
           </div>
         </div>
         {feedback ? (
@@ -723,7 +723,7 @@ function EmailComposer({ report, version, onClose }) {
     <div className="cma-dialog-backdrop" role="presentation">
       <div className="cma-dialog" role="dialog" aria-modal="true" aria-labelledby="cma-email-title" data-testid="cma-email-dialog">
         <header><h2 id="cma-email-title">Gửi báo cáo qua email</h2><button type="button" className="cma-icon-button" onClick={onClose} aria-label="Đóng"><X aria-hidden="true" /></button></header>
-        <p className="cma-alert is-info"><Warning aria-hidden="true" /><span>Chế độ demo: HNRE chưa có dịch vụ gửi email. Nút bên dưới mở ứng dụng email trên máy với nội dung đã soạn; HNRE không xác nhận email đã được gửi.</span></p>
+        <p className="cma-alert is-info"><Warning aria-hidden="true" /><span>Nút bên dưới mở ứng dụng email trên máy với nội dung đã soạn; HNRE không xác nhận email đã được gửi.</span></p>
         <label className="cma-field"><span>Người nhận</span><input type="email" value={to} onChange={(event) => setTo(event.target.value)} placeholder="email@khachhang.vn" data-testid="cma-email-to" /></label>
         <label className="cma-field"><span>Tiêu đề</span><input value={subject} onChange={(event) => setSubject(event.target.value)} /></label>
         <label className="cma-field"><span>Nội dung</span><textarea rows={9} value={body} onChange={(event) => setBody(event.target.value)} /></label>
@@ -793,7 +793,7 @@ function PublishStep({ report, hasChanges, onRepublish, onBack, notify }) {
             <button type="button" onClick={() => copy('live')} data-testid="cma-copy-live"><Copy aria-hidden="true" />Sao chép liên kết Live</button>
           </div>
           {fallbackLink ? <input className="cma-fallback-link" readOnly value={fallbackLink} onFocus={(event) => event.target.select()} aria-label="Liên kết báo cáo" /> : null}
-          <small>Liên kết mở bản v{latest.version} trong môi trường demo này. Bản chia sẻ chỉ chứa dữ liệu Tin bán công khai, kết quả giao dịch được phép dùng và nội dung Môi giới nhập; không chứa thông tin các bên trong hồ sơ.</small>
+          <small>Liên kết mở bản v{latest.version} trên trình duyệt này. Bản chia sẻ chỉ chứa dữ liệu Tin bán công khai, kết quả giao dịch được phép dùng và nội dung Môi giới nhập; không chứa thông tin các bên trong hồ sơ.</small>
           {report.versions.length > 1 ? (
             <div className="cma-versions"><h3>Các phiên bản đã xuất bản</h3><ul>{[...report.versions].reverse().map((entry) => <li key={entry.version}><span className="cma-mono">v{entry.version} · {formatDateTime(entry.publishedAt)}</span><a href={`#/cma/live/${report.id}/v${entry.version}`} target="_blank" rel="noreferrer">Live</a><a href={`#/cma/pdf/${report.id}/v${entry.version}`} target="_blank" rel="noreferrer">PDF</a></li>)}</ul></div>
           ) : null}

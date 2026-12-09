@@ -10,7 +10,7 @@ import {
   layoutPages,
 } from '../../demo/cma.js'
 
-const DISCLAIMER = 'Kết quả phân tích tham khảo do Môi giới lập trên dữ liệu demo HNRE; không phải chứng thư thẩm định giá.'
+const DISCLAIMER = 'Kết quả phân tích tham khảo do Môi giới lập trên dữ liệu HNRE; không phải chứng thư thẩm định giá.'
 
 export function PhotoPlaceholder({ label = 'Chưa có ảnh', compact = false }) {
   return (
@@ -335,7 +335,7 @@ function ReportPage({ page, snapshot, number, total }) {
         <span>HNRE · Báo cáo nghiên cứu thị trường</span>
         <span className="cma-mono">{snapshot.reportId} · v{snapshot.version}</span>
       </header>
-      {page.key !== 'cover' ? <h2 className="cma-doc-page__title">{page.title}{page.continued ? ' (tiếp)' : ''}{page.isTemplate ? <em>Nội dung mẫu</em> : null}</h2> : null}
+      {page.key !== 'cover' ? <h2 className="cma-doc-page__title">{page.title}{page.continued ? ' (tiếp)' : ''}{page.isTemplate ? <em>Nội dung soạn sẵn</em> : null}</h2> : null}
       <div className="cma-doc-page__body"><PageBody page={page} snapshot={snapshot} /></div>
       <footer className="cma-doc-page__footer">
         <span>{DISCLAIMER} Dữ liệu đến {formatDate(snapshot.dataAsOf)}.</span>

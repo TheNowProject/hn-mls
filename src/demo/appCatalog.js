@@ -56,7 +56,7 @@ export const APP_GROUPS = Object.freeze([
       { id: 'brokerage-oversight', icon: 'storefront', name: 'Giám sát của Sàn', description: 'Sàn theo dõi quyền đại diện, Tin bán và hồ sơ giao dịch của Môi giới thuộc sàn.' },
       { id: 'source-sync', icon: 'sync', name: 'Điều phối nguồn & đồng bộ', description: 'Vận hành HNRE nhập bản ghi nguồn và nhận từng sự kiện xử lý bên ngoài.' },
       { id: 'audit-log', icon: 'log', name: 'Nhật ký xử lý', description: 'Đối chiếu mốc trạng thái, người thao tác và sự kiện tích hợp trên hồ sơ.' },
-      { id: 'tutorial', icon: 'graduation', name: 'Hướng dẫn hành trình giao dịch', description: 'Chín bước có hướng dẫn qua cùng hành trình Phú Thượng, không ghi vào dữ liệu demo.' },
+      { id: 'tutorial', icon: 'graduation', name: 'Hướng dẫn hành trình giao dịch', description: 'Chín bước có hướng dẫn qua cùng hành trình Phú Thượng, không ghi vào hồ sơ đang xử lý.' },
       { id: 'connections', icon: 'plug', name: 'Kết nối & nguồn dữ liệu', description: 'Xem nguồn, chiều dữ liệu và phạm vi trao đổi với từng hệ thống liên thông.' },
     ],
   },

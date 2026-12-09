@@ -31,7 +31,7 @@ function ArticleView({ article, onBack, onOpenListing }) {
   return (
     <article className="landing-portal-panel dash-article" data-testid="dash-article">
       <button type="button" className="dash-back" onClick={onBack}><ArrowLeft aria-hidden="true" /> Ứng dụng của tôi</button>
-      <span className="dash-eyebrow">{article.type}{article.illustrative ? ' · Nội dung minh họa' : ''}</span>
+      <span className="dash-eyebrow">{article.type}</span>
       <h1>{article.title}</h1>
       {article.thumbnail ? <img className="dash-article__hero" src={article.thumbnail} alt="" /> : null}
       <p className="dash-article__meta">{article.source}{article.date ? ` · ${formatDate(article.date)}` : ''}</p>
@@ -253,7 +253,7 @@ export default function PersonalDashboard({
       <footer className="landing-v5-footer">
         <div className="landing-v5-container">
           <BrandMark compact ariaLabel="HNRE" />
-          <p>Dữ liệu trên trang là dữ liệu mô phỏng của bản demo HNRE.</p>
+          <p>Hồ sơ Bất động sản cho một thị trường có thể truy vết.</p>
           <button type="button" onClick={() => window.scrollTo({ top: 0 })}>Về đầu trang</button>
         </div>
       </footer>

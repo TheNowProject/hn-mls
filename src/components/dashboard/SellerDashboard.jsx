@@ -173,7 +173,7 @@ function ListingRow({ projection, corrections, onNavigate, onSubmitCorrection })
                     <span>Giá chào {formatBillions(item.currentValue)} → {formatBillions(item.proposedValue)}</span>
                     <span>{item.reason}</span>
                     <StatusPill tone="warning">{item.status}</StatusPill>
-                    <small>Gửi {formatDateTime(item.requestedAt)} · Sàn chưa xử lý trong bản demo</small>
+                    <small>Gửi {formatDateTime(item.requestedAt)} · Sàn chưa xử lý</small>
                   </li>
                 ))}
               </ul>
@@ -424,7 +424,7 @@ function ReportCard({ entry }) {
         <a className="dash-button" href={`#/cma/live/${entry.reportId}/v${entry.version}`} data-testid={`dash-report-live-${entry.reportId}`}>Xem trực tuyến</a>
         <a className="dash-button is-quiet" href={`#/cma/pdf/${entry.reportId}/v${entry.version}`}>Xem/tải PDF</a>
       </div>
-      <p className="dash-muted">Gửi phản hồi: bản demo chưa có kênh phản hồi báo cáo trong HNRE; trao đổi trực tiếp với Môi giới phụ trách.</p>
+      <p className="dash-muted">Gửi phản hồi: trao đổi trực tiếp với Môi giới phụ trách.</p>
     </article>
   )
 }

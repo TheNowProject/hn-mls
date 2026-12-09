@@ -73,14 +73,14 @@ export function areaArticle(district, listings) {
     summary: items.length
       ? `${items.length} Tin bán đang chào trên HNRE, giá chào từ ${formatBillions(prices[0])} đến ${formatBillions(prices.at(-1))}.`
       : 'Hiện chưa có Tin bán công khai nào đang chào tại khu vực này.',
-    source: 'Tổng hợp từ Tin bán công khai trên HNRE · dữ liệu mô phỏng',
+    source: 'Tổng hợp từ Tin bán công khai trên HNRE',
     date: updatedAt,
     illustrative: true,
     thumbnail: '/assets/dashboard/thi-truong.webp',
     listings: items,
     body: [
       'Số liệu chỉ gồm Tin bán công khai đang chào bán, có PLID và giá chào. Đây là giá chào bán, không phải giá giao dịch.',
-      'Dữ liệu của bản demo là dữ liệu mô phỏng; số mẫu nhỏ nên không dùng để kết luận xu hướng thị trường.',
+      'Số Tin bán còn ít nên chưa dùng để kết luận xu hướng thị trường.',
     ],
   }
 }

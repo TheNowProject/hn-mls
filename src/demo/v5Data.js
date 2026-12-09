@@ -147,6 +147,11 @@ export const PUBLIC_LISTINGS = deepFreeze([
   },
 ])
 
+/** Photo of a Property on its Tin bán card. @param {string} propertyId */
+export function listingPhoto(propertyId) {
+  return `/assets/listings/${propertyId}.webp`
+}
+
 // Properties in the registry that no Agent represents yet. They appear on Tin bán with
 // `Đăng ký quyền bán`. An Agent can request selling rights for each; only the primary
 // Phú Thượng property continues past the request into the full journey.

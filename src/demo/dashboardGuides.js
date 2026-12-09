@@ -4,7 +4,7 @@
 // works (identifiers, representation, sharing, processing milestones); they are illustrative
 // demo content written for this prototype, not news, policy or legal advice, and quote nobody.
 
-export const GUIDE_SOURCE = 'Nhóm sản phẩm HNRE · nội dung minh họa'
+export const GUIDE_SOURCE = 'Nhóm sản phẩm HNRE'
 export const GUIDE_DATE = '2026-12-01'
 
 export const DASHBOARD_GUIDES = Object.freeze([
@@ -65,7 +65,7 @@ export const DASHBOARD_GUIDES = Object.freeze([
     body: [
       'Kiểm tra tên tài sản, NPID, loại hình và giá chào trong Tin bán đã khởi tạo.',
       'Muốn thay đổi giá chào sau khi Tin bán đã tạo, gửi yêu cầu chỉnh sửa. Giá hiện tại vẫn được dùng cho đến khi Sàn áp dụng yêu cầu.',
-      'Lượt xem trên kênh đăng chỉ hiển thị khi HNRE nhận được dữ liệu từ kênh đó; bản demo chưa nhận dữ liệu lượt xem từ HouseNow.',
+      'Lượt xem trên kênh đăng chỉ hiển thị khi HNRE nhận được dữ liệu từ kênh đó; HouseNow chưa gửi dữ liệu lượt xem về HNRE.',
     ],
   },
   {

@@ -27,7 +27,7 @@ export default function CmaPublicView({ kind, reportId, version }) {
       <main className="cma-public cma-public--missing" data-testid="cma-public-missing">
         <BrandMark />
         <h1>Không mở được báo cáo</h1>
-        <p>Không tìm thấy báo cáo <span className="cma-mono">{reportId} v{version}</span> trong môi trường demo này. Báo cáo demo được lưu trên trình duyệt đã lập báo cáo.</p>
+        <p>Không tìm thấy báo cáo <span className="cma-mono">{reportId} v{version}</span> trên trình duyệt này. Báo cáo được lưu trên trình duyệt đã lập báo cáo.</p>
         <a href="#/">Về trang chủ HNRE</a>
       </main>
     )

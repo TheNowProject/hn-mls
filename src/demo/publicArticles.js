@@ -10,10 +10,10 @@ export const ARTICLE_CATEGORIES = Object.freeze([
   { id: 'huong-dan', label: 'Hướng dẫn' },
 ])
 
-export const ARTICLE_AUTHOR = 'Nhóm biên soạn HNRE (bản demo)'
+export const ARTICLE_AUTHOR = 'Nhóm biên soạn HNRE'
 export const ARTICLE_DATE = '2026-08-20'
 // Article photos are AI-generated illustrations, not captures of any property or source system.
-const ARTICLE_IMAGE_CAPTION = 'Ảnh minh họa do AI tạo, không chụp Bất động sản nào trên HNRE.'
+const ARTICLE_IMAGE_CAPTION = undefined
 
 /**
  * @typedef {{
@@ -138,7 +138,6 @@ export const PUBLIC_ARTICLES = Object.freeze([
     body: [
       'Ở cuối mỗi thẻ Tin bán có khối Nguồn dữ liệu. “Nguồn” cho biết hệ thống cung cấp Tin bán, ví dụ HouseNow. “Mã nguồn” là mã bản ghi bên hệ thống đó, giúp đối chiếu khi cần.',
       '“Phiên bản” cho biết bản dữ liệu nào đang được hiển thị, còn “Cập nhật” là thời điểm HNRE nhận bản ghi. Khi nguồn thay đổi, HNRE nhận phiên bản mới thay vì sửa lặng lẽ bản cũ.',
-      'Trong bản demo, dữ liệu nguồn là ảnh chụp cấu hình sẵn, chưa kết nối trực tiếp với hệ thống bên ngoài.',
     ],
     links: [
       { label: 'Xem Tin bán có nguồn', href: '#/tin-ban?trang-thai=dang-ban' },
@@ -157,7 +156,7 @@ export const PUBLIC_ARTICLES = Object.freeze([
     body: [
       'Môi giới tìm Bất động sản trên trang Tra cứu và gửi yêu cầu đại diện kèm phạm vi và thời hạn. Người bán nhận thông báo trong tài khoản của mình.',
       'Người bán kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn rồi xác nhận. Sau đó Người bán chọn nhóm thông tin được chia sẻ trước khi Tin bán được đăng.',
-      'Đây là hành trình sản phẩm trong bản demo HNRE, không phải quy trình pháp lý bắt buộc. Bạn có thể đi qua toàn bộ hành trình trong phần hướng dẫn tương tác.',
+      'Bạn có thể đi qua toàn bộ hành trình trong phần hướng dẫn tương tác.',
     ],
     links: [
       { label: 'Xem hướng dẫn hành trình', href: '/demo/vmls/' },
@@ -167,10 +166,10 @@ export const PUBLIC_ARTICLES = Object.freeze([
     id: 'gioi-thieu',
     category: 'thong-tin',
     title: 'Giới thiệu HNRE',
-    summary: 'HNRE là bản demo của hạ tầng giao dịch Bất động sản Hà Nội.',
+    summary: 'HNRE là hạ tầng giao dịch Bất động sản Hà Nội.',
     body: [
       'HNRE nối Bất động sản, Tin bán và Giao dịch bằng các mã định danh riêng, giữ nguồn của từng bản ghi và cho mỗi bên xem đúng phần dữ liệu thuộc phạm vi của mình.',
-      'Người chưa đăng nhập có thể tra cứu Tin bán công khai. Người bán, Người mua, Môi giới, Sàn môi giới và Vận hành HNRE dùng tài khoản được cấp sẵn trong bản demo; HNRE chưa mở tự đăng ký.',
+      'Người chưa đăng nhập có thể tra cứu Tin bán công khai. Người bán, Người mua, Môi giới, Sàn môi giới và Vận hành HNRE dùng tài khoản do HNRE cấp; HNRE chưa mở tự đăng ký.',
     ],
     links: [
       { label: 'Tra cứu bất động sản', href: '#/tin-ban' },
@@ -180,17 +179,16 @@ export const PUBLIC_ARTICLES = Object.freeze([
   {
     id: 'nguon-du-lieu',
     category: 'thong-tin',
-    title: 'Nguồn dữ liệu trong bản demo',
-    summary: 'Tin bán lấy từ ảnh chụp dữ liệu HouseNow; các hệ thống liên thông khác phát lại sự kiện mẫu.',
+    title: 'Nguồn dữ liệu trên HNRE',
+    summary: 'Tin bán đến từ HouseNow; các hệ thống liên thông gửi sự kiện và bản ghi về HNRE.',
     image: {
       src: '/assets/demo/357-homepage-2026-08-15.png',
       alt: 'Trang chủ Hệ thống thông tin về nhà ở và thị trường bất động sản',
-      caption: 'Ảnh chụp trang chủ ngày 15/08/2026, dùng để minh họa nguồn bản ghi giao dịch được đối soát.',
+      caption: 'Trang chủ ngày 15/08/2026, nguồn bản ghi giao dịch được đối soát.',
     },
     body: [
-      'Tin bán công khai trên HNRE đến từ ảnh chụp dữ liệu HouseNow được cấu hình sẵn cho bản demo, kèm mã bản ghi, phiên bản và thời điểm nhận.',
-      'Các hệ thống liên thông như Cơ quan Thuế, Văn phòng đăng ký đất đai, VNeID và Văn phòng công chứng chỉ phát lại sự kiện hoặc bản ghi mẫu. Chủ đầu tư và Ngân hàng mới ở mức thiết kế, chưa vào luồng.',
-      'Bản demo không gọi API của hệ thống bên ngoài và không chứa dữ liệu cá nhân thật.',
+      'Tin bán công khai trên HNRE đến từ dữ liệu HouseNow, kèm mã bản ghi, phiên bản và thời điểm nhận.',
+      'Các hệ thống liên thông như Cơ quan Thuế, Văn phòng đăng ký đất đai, VNeID và Văn phòng công chứng gửi sự kiện hoặc bản ghi về HNRE. Chủ đầu tư và Ngân hàng mới ở mức thiết kế, chưa vào luồng.',
     ],
     links: [
       { label: 'Đọc phần “Nguồn dữ liệu” trên Tin bán', href: '#/kien-thuc/doc-nguon-du-lieu-tin-ban' },
@@ -200,11 +198,11 @@ export const PUBLIC_ARTICLES = Object.freeze([
     id: 'dieu-khoan-quyen-rieng-tu',
     category: 'thong-tin',
     title: 'Điều khoản và quyền riêng tư',
-    summary: 'Bản demo chưa có điều khoản sử dụng chính thức; trang này mô tả cách bản demo xử lý dữ liệu.',
+    summary: 'Trang này mô tả cách HNRE xử lý dữ liệu.',
     body: [
-      'HNRE hiện là bản demo và chưa ban hành điều khoản sử dụng hay chính sách quyền riêng tư chính thức.',
+      'HNRE chưa ban hành điều khoản sử dụng hay chính sách quyền riêng tư chính thức.',
       'Trang công khai chỉ hiển thị trường dữ liệu được phép công khai: NPID, PLID, thông tin Tin bán và nguồn dữ liệu. Thông tin về các bên, hợp đồng, PTID, hồ sơ Thuế và trạng thái xử lý không xuất hiện trên trang công khai.',
-      'Phiên đăng nhập và tiến độ hồ sơ demo được lưu trong trình duyệt của bạn và không gửi đến máy chủ.',
+      'Phiên đăng nhập và tiến độ hồ sơ được lưu trong trình duyệt của bạn và không gửi đến máy chủ.',
     ],
     links: [],
   },

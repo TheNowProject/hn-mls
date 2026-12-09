@@ -388,7 +388,6 @@ test('landing công khai: số liệu HouseNow lọc theo khu vực và loại h
   await expect(page.getByTestId('metric-active')).toHaveText('11.433')
   await expect(page.getByTestId('metric-areas')).toHaveText('21')
   await expect(page.getByTestId('metric-updated')).toHaveText('08/12/2026')
-  await expect(page.getByTestId('market-source')).toContainText('52 tin chưa gắn Quận/Huyện')
 
   await page.getByTestId('market-district').selectOption('cau-giay')
   await expect(page.getByTestId('metric-active')).toHaveText('1.371')
@@ -478,7 +477,7 @@ test('landing công khai trên mobile thu gọn điều hướng và mở bài k
   await expect(page.getByTestId('article-list').locator('[data-testid^="article-"]')).toHaveCount(3)
   await page.getByTestId('article-npid-plid-ptid').click()
   await expect(page).toHaveURL(/#\/kien-thuc\/npid-plid-ptid$/)
-  await expect(page.getByTestId('article-view')).toContainText('Nội dung minh họa')
+  await expect(page.getByTestId('article-view')).not.toContainText('minh họa')
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
 })
 

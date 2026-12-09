@@ -155,7 +155,7 @@ export function ListingCard({ listing, saved, compared, isNew, onOpen, onToggleS
 
 /** One article row; the featured one is larger and sits on top. */
 function ArticleCard({ article, featured = false, onOpen }) {
-  const tag = [article.type, article.illustrative ? 'Nội dung minh họa' : null].filter(Boolean).join(' · ')
+  const tag = article.type
   return (
     <button type="button" className={`dash-guide${featured ? ' is-featured' : ''}`} onClick={() => onOpen(article)} data-testid={`dash-guide-${article.id}`}>
       <img className="dash-guide__thumb" src={article.thumbnail} alt="" loading="lazy" />

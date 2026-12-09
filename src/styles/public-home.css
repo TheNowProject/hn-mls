@@ -590,6 +590,16 @@ button.landing-home-link {
 }
 
 /* Shared listing card: photo slot and source features. */
+.landing-v5-listing-photo {
+  display: block;
+  width: calc(100% - 2rem);
+  aspect-ratio: 3 / 2;
+  margin: 1rem 1rem 0;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--color-surface-muted);
+}
+
 .landing-v5-listing-media {
   display: flex;
   min-height: 7.5rem;

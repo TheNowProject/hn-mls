@@ -52,6 +52,7 @@ import { normalizeText, toPublicListing } from '../demo/publicListings.js'
 import { ArticleList, ArticleView, PublicFooter, PublicHome } from './PublicHome.jsx'
 import { PRICE_BANDS, isActivePublicListing, matchesMarketFilter } from '../demo/publicMarket.js'
 import { APP_GROUPS } from '../demo/appCatalog.js'
+import { listingPhoto } from '../demo/v5Data.js'
 import { ARTICLE_AUTHOR, ARTICLE_CATEGORIES, ARTICLE_DATE, PUBLIC_ARTICLES } from '../demo/publicArticles.js'
 import { GuideCards, Panel } from './dashboard/DashboardParts.jsx'
 import '../styles/dashboard.css'
@@ -144,6 +145,8 @@ function RegistrableCard({ property, onRegister }) {
         </div>
         <ShieldCheck weight="duotone" aria-label="Có trong Hồ sơ Bất động sản" />
       </header>
+
+      <img className="landing-v5-listing-photo" src={listingPhoto(property.id)} alt={property.title} loading="lazy" />
 
       <div className="landing-v5-listing-content">
         <h3>{property.title}</h3>

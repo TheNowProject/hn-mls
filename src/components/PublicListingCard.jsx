@@ -1,3 +1,4 @@
+import { listingPhoto } from '../demo/v5Data.js'
 import { Buildings, Database, House, MapPin, ShieldCheck, Sparkle } from '@phosphor-icons/react'
 
 export function PublicListingCard({ listing }) {
@@ -16,10 +17,9 @@ export function PublicListingCard({ listing }) {
         <ShieldCheck weight="duotone" aria-label="Dữ liệu công khai có nguồn" />
       </header>
 
-      <div className="landing-v5-listing-media" role="img" aria-label="Nguồn chưa cung cấp ảnh cho Tin bán này">
-        <TypeIcon weight="duotone" aria-hidden="true" />
-        <span>Nguồn chưa cung cấp ảnh</span>
-      </div>
+      {listing.propertyId
+        ? <img className="landing-v5-listing-photo" src={listingPhoto(listing.propertyId)} alt={listing.title} loading="lazy" />
+        : <div className="landing-v5-listing-media" aria-hidden="true"><TypeIcon weight="duotone" /></div>}
 
       <div className="landing-v5-listing-content">
         <h3>{listing.title}</h3>
