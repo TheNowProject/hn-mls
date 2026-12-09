@@ -476,34 +476,90 @@
   background: #f7f7f2;
 }
 
-/* Demo account sign-in */
+/* Account sign-in */
+.gov-dialog.gov-login-dialog {
+  position: relative;
+  width: min(100%, 27.5rem);
+  padding: var(--space-8) var(--space-8) var(--space-6);
+  border-color: var(--color-border);
+  border-radius: 1.25rem;
+  background: #fff;
+}
+
+.gov-login-close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink-muted);
+}
+
+.gov-login-close:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  color: var(--ledger-ink);
+}
+
+.gov-login-close svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.gov-login-header {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.gov-login-header img {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: contain;
+}
+
+.gov-login-header h2 {
+  margin: 0;
+  color: var(--ledger-ink);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
 .gov-login-form {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
-.gov-login-form > p {
-  margin: 0;
-  color: var(--color-ink-muted);
-}
-
-.gov-login-form label {
+.gov-login-field {
   display: grid;
   gap: var(--space-2);
-  color: var(--color-ink-muted);
+}
+
+.gov-login-field label {
+  color: var(--ledger-ink);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .gov-login-form input {
   width: 100%;
-  min-height: 46px;
-  padding: 0.7rem 0.75rem;
+  min-height: 3rem;
+  padding: 0.7rem 0.9rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--paper-white);
+  border-radius: var(--radius-md);
+  background: #fff;
   color: var(--ledger-ink);
-  font-weight: 500;
+  font-size: var(--text-base);
+}
+
+.gov-login-form input::placeholder {
+  color: #8a9a93;
 }
 
 .gov-login-form input:focus-visible {
@@ -516,20 +572,133 @@
   border-color: var(--color-ordinal);
 }
 
-.gov-login-error {
+.gov-login-password {
+  position: relative;
+  display: block;
+}
+
+.gov-login-password input {
+  padding-right: 3rem;
+}
+
+.gov-login-password button {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
+  transform: translateY(-50%);
+}
+
+.gov-login-password button:hover:not(:disabled) {
+  color: var(--registry-green);
+}
+
+.gov-login-password button svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.gov-login-submit,
+.gov-login-ihanoi {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  font-weight: 700;
+  transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+
+.gov-login-submit {
+  margin-top: var(--space-1);
+  border: 1px solid var(--registry-green);
+  background: var(--registry-green);
+  color: var(--color-on-brand);
+}
+
+.gov-login-submit:hover:not(:disabled) {
+  background: #0a3f34;
+}
+
+.gov-login-submit:disabled {
+  opacity: 0.75;
+}
+
+.gov-login-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-5) 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.gov-login-divider::before,
+.gov-login-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--color-border);
+  content: '';
+}
+
+.gov-login-ihanoi {
+  border: 1px solid var(--color-border);
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(23 33 29 / 8%);
+  color: var(--ledger-ink);
+}
+
+.gov-login-ihanoi:hover:not(:disabled) {
+  border-color: var(--registry-green);
+  background: #f7faf8;
+}
+
+.gov-login-ihanoi img {
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+
+.gov-login-error,
+.gov-login-notice {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  color: var(--color-ordinal);
   font-size: var(--text-sm);
   font-weight: 600;
 }
 
-.gov-login-error svg {
+.gov-login-error {
+  color: var(--color-ordinal);
+}
+
+.gov-login-notice {
+  margin-top: var(--space-3);
+  color: var(--color-ink-muted);
+}
+
+.gov-login-error svg,
+.gov-login-notice svg {
   width: 1.1rem;
   height: 1.1rem;
   flex: 0 0 auto;
+}
+
+@media (max-width: 30rem) {
+  .gov-dialog.gov-login-dialog {
+    padding: var(--space-6) var(--space-5) var(--space-5);
+  }
 }
 
 /* Seller Listing publication and correction */

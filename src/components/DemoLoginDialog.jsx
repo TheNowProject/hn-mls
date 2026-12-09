@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { SignIn, Warning, X } from '@phosphor-icons/react'
+import { Eye, EyeSlash, Info, Warning, X } from '@phosphor-icons/react'
 import '../styles/governance.css'
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+const IHANOI_NOTICE = 'Đăng nhập bằng iHanoiID chưa được hỗ trợ. Vui lòng dùng tên đăng nhập hoặc email và mật khẩu.'
 
 /**
  * Username/email + password sign-in for the client-side demo. The caller verifies the
@@ -16,6 +17,8 @@ export function DemoLoginDialog({ open, onSubmit, onCancel }) {
   const [password, setPassword] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
     if (!open) return undefined
@@ -41,6 +44,7 @@ export function DemoLoginDialog({ open, onSubmit, onCancel }) {
     }
     setPending(true)
     setError('')
+    setNotice('')
     const ok = await onSubmit(identifier, password)
     if (!ok) {
       setPending(false)
@@ -77,54 +81,72 @@ export function DemoLoginDialog({ open, onSubmit, onCancel }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="demo-login-title"
-        aria-describedby="demo-login-description"
         data-testid="login-dialog"
         onKeyDown={handleKeyDown}
       >
-        <header className="gov-dialog__header">
-          <span className="gov-icon-box" aria-hidden="true"><SignIn /></span>
-          <div>
-            <span className="gov-eyebrow">Tài khoản HNRE</span>
-            <h2 id="demo-login-title">Đăng nhập</h2>
-          </div>
-          <button className="gov-icon-button" type="button" aria-label="Đóng cửa sổ đăng nhập" onClick={onCancel} disabled={pending}>
-            <X aria-hidden="true" />
-          </button>
+        <button className="gov-login-close" type="button" aria-label="Đóng cửa sổ đăng nhập" onClick={onCancel} disabled={pending}>
+          <X aria-hidden="true" />
+        </button>
+        <header className="gov-login-header">
+          <img src="/assets/brand/hnre-logo.png" alt="HNRE" width="96" height="96" />
+          <h2 id="demo-login-title">Đăng nhập</h2>
         </header>
 
-        <form className="gov-dialog__body gov-login-form" onSubmit={handleSubmit} noValidate>
-          <p id="demo-login-description">Mỗi tài khoản đã được gán sẵn một vai trò. Đăng nhập sẽ mở đúng không gian làm việc của vai trò đó.</p>
-          <label>
-            <span>Tên đăng nhập hoặc email</span>
+        <form className="gov-login-form" onSubmit={handleSubmit} noValidate>
+          <div className="gov-login-field">
+            <label htmlFor="login-identifier">Tên đăng nhập hoặc email</label>
             <input
+              id="login-identifier"
               ref={identifierRef}
               name="username"
               autoComplete="username"
+              placeholder="Nhập tên đăng nhập hoặc email"
               value={identifier}
               onChange={(event) => setIdentifier(event.target.value)}
               disabled={pending}
               aria-invalid={error ? 'true' : undefined}
               data-testid="login-identifier"
             />
-          </label>
-          <label>
-            <span>Mật khẩu</span>
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              disabled={pending}
-              aria-invalid={error ? 'true' : undefined}
-              data-testid="login-password"
-            />
-          </label>
+          </div>
+          <div className="gov-login-field">
+            <label htmlFor="login-password">Mật khẩu</label>
+            <span className="gov-login-password">
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Nhập mật khẩu"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                disabled={pending}
+                aria-invalid={error ? 'true' : undefined}
+                data-testid="login-password"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((shown) => !shown)}
+                disabled={pending}
+                data-testid="login-password-toggle"
+              >
+                {showPassword ? <EyeSlash aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              </button>
+            </span>
+          </div>
           {error ? <p className="gov-login-error" role="alert" data-testid="login-error"><Warning aria-hidden="true" />{error}</p> : null}
-          <button className="gov-button gov-button--primary" type="submit" disabled={pending} aria-busy={pending} data-testid="login-submit">
+          <button className="gov-login-submit" type="submit" disabled={pending} aria-busy={pending} data-testid="login-submit">
             {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </button>
         </form>
+
+        <p className="gov-login-divider"><span>hoặc đăng nhập bằng</span></p>
+        <button className="gov-login-ihanoi" type="button" onClick={() => setNotice(IHANOI_NOTICE)} disabled={pending} data-testid="login-ihanoiid">
+          <img src="/assets/brand/hnre-logo.png" alt="" width="28" height="28" />
+          Đăng nhập bằng iHanoiID
+        </button>
+        {notice ? <p className="gov-login-notice" role="status" data-testid="login-notice"><Info aria-hidden="true" />{notice}</p> : null}
       </section>
     </div>,
     document.body,

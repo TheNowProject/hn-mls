@@ -60,6 +60,18 @@ test('form đăng nhập báo lỗi sai mật khẩu, hiển thị trạng thái
   await expect(page.getByTestId('login-identifier')).toBeFocused()
   await expect(dialog.getByRole('combobox')).toHaveCount(0)
 
+  await page.getByTestId('login-password').fill('bí mật')
+  await page.getByTestId('login-password-toggle').click()
+  await expect(page.getByTestId('login-password')).toHaveAttribute('type', 'text')
+  await page.getByTestId('login-password-toggle').click()
+  await expect(page.getByTestId('login-password')).toHaveAttribute('type', 'password')
+  await page.getByTestId('login-password').fill('')
+
+  // iHanoiID is not connected yet: the button explains that and keeps the visitor in the dialog.
+  await page.getByTestId('login-ihanoiid').click()
+  await expect(page.getByTestId('login-notice')).toContainText('iHanoiID chưa được hỗ trợ')
+  await expect(page).toHaveURL(/#\/dang-nhap$/)
+
   await page.getByTestId('login-submit').click()
   await expect(page.getByTestId('login-error')).toHaveText('Nhập tên đăng nhập hoặc email và mật khẩu.')
 
