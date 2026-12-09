@@ -7,6 +7,7 @@ export const APP_GROUPS = Object.freeze([
   {
     id: 'registry',
     label: 'Hồ sơ Bất động sản & định danh',
+    filterLabel: 'Hồ sơ & định danh',
     apps: [
       { id: 'living-registry', icon: 'registry', name: 'Hồ sơ Bất động sản', description: 'Hồ sơ nối Bất động sản, Tin bán và Giao dịch bằng định danh thay vì gộp bản ghi.' },
       { id: 'npid', icon: 'fingerprint', name: 'Định danh Bất động sản NPID', description: 'Mã bền vững cho tài sản; giữ nguyên qua mọi lần rao bán và chuyển nhượng.' },
@@ -21,6 +22,7 @@ export const APP_GROUPS = Object.freeze([
   {
     id: 'listing',
     label: 'Đại diện & Tin bán',
+    filterLabel: 'Đại diện & Tin bán',
     apps: [
       { id: 'representation', icon: 'shield', name: 'Quyền đại diện bán', description: 'Môi giới gửi yêu cầu với phạm vi, thời hạn; chỉ đúng Người bán mới xác nhận được.' },
       { id: 'listing-sharing', icon: 'eye', name: 'Xác nhận thông tin chia sẻ', description: 'Người bán chọn nhóm dữ liệu Tin bán được chia sẻ trước khi đăng.' },
@@ -36,6 +38,7 @@ export const APP_GROUPS = Object.freeze([
   {
     id: 'transaction',
     label: 'Giao dịch & đối soát',
+    filterLabel: 'Giao dịch',
     apps: [
       { id: 'declaration', icon: 'upload', name: 'Khai báo giao dịch đã công chứng', description: 'Môi giới khai báo Người mua, giá trị, hợp đồng và metadata tài liệu công chứng.' },
       { id: 'transaction-dossier', icon: 'folder', name: 'Hồ sơ giao dịch', description: 'Một hồ sơ cho mỗi PTID, mở theo đúng phạm vi của từng tài khoản.' },
@@ -51,6 +54,7 @@ export const APP_GROUPS = Object.freeze([
   {
     id: 'training',
     label: 'Đào tạo & chứng chỉ',
+    filterLabel: 'Đào tạo',
     roles: ['agent'],
     apps: [
       { id: 'training-centers', icon: 'chalkboard', name: 'Tra cứu cơ sở đào tạo môi giới', description: 'Danh sách cơ sở được phép đào tạo môi giới Bất động sản tại Hà Nội, kèm địa chỉ và khóa học.' },
@@ -64,6 +68,7 @@ export const APP_GROUPS = Object.freeze([
   {
     id: 'operations',
     label: 'Công việc & vận hành',
+    filterLabel: 'Vận hành',
     apps: [
       { id: 'work-queue', icon: 'list', name: 'Việc cần làm theo vai trò', description: 'Mỗi tài khoản thấy đúng việc, hồ sơ và trạng thái thuộc phạm vi của mình.' },
       { id: 'notifications', icon: 'bell', name: 'Thông báo', description: 'Hộp thư theo người nhận: yêu cầu xác nhận, nghĩa vụ Thuế, lấy Giấy chứng nhận.' },

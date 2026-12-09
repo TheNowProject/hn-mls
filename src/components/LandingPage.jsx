@@ -593,7 +593,7 @@ export function LandingPage({
                   onClick={() => setGroupFilter(group.id)}
                   data-testid={`app-filter-${group.id}`}
                 >
-                  {group.label}
+                  {group.filterLabel ?? group.label}
                 </button>
               ))}
             </div>
