@@ -10,9 +10,9 @@ export const APP_GROUPS = Object.freeze([
     filterLabel: 'Hồ sơ & định danh',
     apps: [
       { id: 'living-registry', icon: 'registry', name: 'Hồ sơ Bất động sản', description: 'Hồ sơ nối Bất động sản, Tin bán và Giao dịch bằng định danh thay vì gộp bản ghi.' },
-      { id: 'npid', icon: 'fingerprint', name: 'Định danh Bất động sản NPID', description: 'Mã bền vững cho tài sản; giữ nguyên qua mọi lần rao bán và chuyển nhượng.' },
-      { id: 'plid', icon: 'signpost', name: 'Định danh Tin bán PLID', description: 'Mỗi lần chào bán có PLID riêng; lần rao bán mới không ghi đè Tin bán cũ.' },
-      { id: 'ptid', icon: 'handshake', name: 'Dấu vết Giao dịch PTID', description: 'Mã điều phối được tạo cùng khai báo giao dịch đã công chứng.' },
+      { id: 'npid', icon: 'fingerprint', name: 'Định danh Bất động sản NPID', description: 'Mã định danh cho BĐS, được sử dụng để xác định BĐS cụ thể.' },
+      { id: 'plid', icon: 'signpost', name: 'Định danh Tin bán PLID', description: 'Mã định danh dành cho các lần đăng ký bán của một BĐS, không trùng lặp giữa các lần.' },
+      { id: 'ptid', icon: 'handshake', name: 'Dấu vết Giao dịch PTID', description: 'Mã giao dịch BĐS, được khởi tạo khi khai báo giao dịch đã công chứng.' },
       { id: 'property-history', icon: 'history', name: 'Lịch sử Bất động sản', description: 'Lịch sử chuyển nhượng, thế chấp và khoản vay theo từng nguồn bản ghi riêng.' },
       { id: 'provenance', icon: 'database', name: 'Nguồn dữ liệu & dấu vết thay đổi', description: 'Mỗi bản ghi giữ nguồn, phiên bản, thời điểm nhận và nhật ký thao tác.' },
       { id: 'public-search', icon: 'search', name: 'Tra cứu Tin bán công khai', description: 'Tìm theo NPID, PLID, tên hoặc địa điểm; chỉ hiển thị trường được phép công khai.' },
