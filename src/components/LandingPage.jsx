@@ -44,6 +44,12 @@ import {
   UploadSimple,
   Users,
   X,
+  BookOpenText,
+  Certificate,
+  ChalkboardTeacher,
+  Exam,
+  SealCheck,
+  Student,
 } from '@phosphor-icons/react'
 import BrandMark from './BrandMark.jsx'
 import '../styles/landing.css'
@@ -73,6 +79,12 @@ const PORTAL_ARTICLES = PUBLIC_ARTICLES
 const APP_ICONS = Object.freeze({
   bank: Bank,
   bell: Bell,
+  book: BookOpenText,
+  certificate: Certificate,
+  chalkboard: ChalkboardTeacher,
+  exam: Exam,
+  seal: SealCheck,
+  student: Student,
   broadcast: Broadcast,
   buildings: Buildings,
   calendar: CalendarCheck,
@@ -268,7 +280,8 @@ export function LandingPage({
   const visibleRegistrable = visibleItems.filter(({ kind }) => kind === 'registrable')
 
   const normalizedAppQuery = normalizeText(appQuery).trim()
-  const matchingGroups = useMemo(() => APP_GROUPS
+  const roleGroups = useMemo(() => APP_GROUPS.filter((group) => !group.roles || group.roles.includes(account?.roleId)), [account?.roleId])
+  const matchingGroups = useMemo(() => roleGroups
     .filter((group) => groupFilter === 'all' || group.id === groupFilter)
     .map((group) => ({
       ...group,
@@ -276,7 +289,7 @@ export function LandingPage({
         ? group.apps.filter((app) => normalizeText(`${app.name} ${app.description} ${group.label}`).includes(normalizedAppQuery))
         : group.apps,
     }))
-    .filter((group) => group.apps.length), [groupFilter, normalizedAppQuery])
+    .filter((group) => group.apps.length), [groupFilter, normalizedAppQuery, roleGroups])
   const matchCount = matchingGroups.reduce((total, group) => total + group.apps.length, 0)
   const canCollapse = !normalizedAppQuery && matchingGroups.some((group) => group.apps.length > COLLAPSED_PER_GROUP)
   const showAll = expanded || !canCollapse
@@ -572,7 +585,7 @@ export function LandingPage({
             </header>
 
             <div className="landing-portal-filters" role="group" aria-label="Lọc theo nhóm ứng dụng">
-              {[{ id: 'all', label: 'Tất cả' }, ...APP_GROUPS].map((group) => (
+              {[{ id: 'all', label: 'Tất cả' }, ...roleGroups].map((group) => (
                 <button
                   type="button"
                   key={group.id}

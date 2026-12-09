@@ -2,6 +2,7 @@
 import { HOUSING_MARKET_INFORMATION_SYSTEM_NAME } from './v5Data.js'
 
 // Homepage portal catalog. Tiles introduce what HNRE covers; none of them route anywhere.
+// A group with `roles` shows only to signed-in accounts with one of those roles.
 export const APP_GROUPS = Object.freeze([
   {
     id: 'registry',
@@ -45,6 +46,19 @@ export const APP_GROUPS = Object.freeze([
       { id: 'shared-finance', icon: 'bank', name: 'Hồ sơ tài chính được chia sẻ', description: 'Ngân hàng xem đúng phần dữ liệu tài chính Người mua đã đồng ý chia sẻ.' },
       { id: 'contract-transfer', icon: 'buildings', name: 'Chuyển nhượng HĐMB', description: 'Chủ đầu tư tiếp nhận và xác nhận chuyển nhượng hợp đồng mua bán.' },
       { id: 'transaction-room', icon: 'door', name: 'Phòng tài liệu giao dịch', description: 'Không gian tài liệu và phối hợp giữa các bên trong giao dịch.' },
+    ],
+  },
+  {
+    id: 'training',
+    label: 'Đào tạo & chứng chỉ',
+    roles: ['agent'],
+    apps: [
+      { id: 'training-centers', icon: 'chalkboard', name: 'Tra cứu cơ sở đào tạo môi giới', description: 'Danh sách cơ sở được phép đào tạo môi giới Bất động sản tại Hà Nội, kèm địa chỉ và khóa học.' },
+      { id: 'exam-schedule', icon: 'exam', name: 'Lịch thi sát hạch chứng chỉ', description: 'Các kỳ thi sát hạch chứng chỉ hành nghề môi giới sắp tới, theo đơn vị tổ chức và địa điểm.' },
+      { id: 'exam-registration', icon: 'student', name: 'Đăng ký dự thi sát hạch', description: 'Nộp hồ sơ dự thi và theo dõi trạng thái tiếp nhận của đơn vị tổ chức.' },
+      { id: 'certificate-lookup', icon: 'certificate', name: 'Tra cứu chứng chỉ môi giới', description: 'Kiểm tra số chứng chỉ hành nghề, thời hạn và tình trạng hiệu lực của một Môi giới.' },
+      { id: 'my-certificate', icon: 'seal', name: 'Chứng chỉ của tôi', description: 'Thông tin chứng chỉ hành nghề, ngày cấp, thời hạn và lịch sử gia hạn.' },
+      { id: 'continuing-education', icon: 'book', name: 'Bồi dưỡng kiến thức định kỳ', description: 'Khóa cập nhật pháp luật và nghiệp vụ, kèm số giờ đã hoàn thành.' },
     ],
   },
   {

@@ -355,6 +355,7 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await expect(page.locator('.landing-portal-tile__status, .landing-portal-legend')).toHaveCount(0)
   await expect(page.getByTestId('app-count')).toHaveText('33 ứng dụng')
   await expect(page.locator('[data-testid^="app-tile-"]')).toHaveCount(16)
+  await expect(page.getByTestId('app-filter-training')).toHaveCount(0)
   await expect(page.locator('[data-testid^="external-tile-"]')).toHaveCount(0)
 
   await page.getByTestId('app-toggle').click()
@@ -452,7 +453,15 @@ test('thẻ Môi giới mở đăng nhập rồi vào cổng ứng dụng', asyn
   await page.getByTestId('login-password').fill(DEMO_LOGINS.agent.password)
   await page.getByTestId('login-password').press('Enter')
   await expect(page).toHaveURL(/#\/ung-dung$/)
-  await expect(page.getByTestId('app-count')).toHaveText('33 ứng dụng')
+  await expect(page.getByTestId('app-count')).toHaveText('39 ứng dụng')
+
+  // Only Môi giới see the training group; its tiles introduce features without routing.
+  await page.getByTestId('app-filter-training').click()
+  await expect(page.getByTestId('app-count')).toHaveText('6 ứng dụng')
+  await page.getByTestId('app-tile-certificate-lookup').click()
+  await expect(page.getByTestId('intro-notice')).toContainText(INTRO_NOTICE)
+  await expect(page).toHaveURL(/#\/ung-dung$/)
+  await page.getByTestId('app-filter-all').click()
 
   await page.getByTestId('app-tile-npid').click()
   await expect(page.getByTestId('intro-notice')).toContainText(INTRO_NOTICE)

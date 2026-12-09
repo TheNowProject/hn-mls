@@ -16,7 +16,7 @@ export const CMA_STEPS = Object.freeze([
 export const COMPARABLE_STATUSES = Object.freeze(['Đang bán', 'Ngừng bán', 'Hết hạn', 'Đã giao dịch'])
 
 export const CMA_THEMES = Object.freeze([
-  { id: 'registry', label: 'Sổ bộ xanh', hint: 'Mặc định HNRE · tương đương Modern Slate' },
+  { id: 'registry', label: 'Xanh HNRE', hint: 'Mặc định HNRE · tương đương Modern Slate' },
   { id: 'paper', label: 'Giấy trắng', hint: 'Tương đương Clean White' },
   { id: 'sand', label: 'Cát lưu trữ', hint: 'Tương đương Warm Sand' },
 ])
