@@ -523,7 +523,7 @@ test('the existing VMLS root and an agent V5 action still work outside the US ML
   await page.evaluate(() => window.localStorage.clear())
   await page.reload()
   await expect(page.getByTestId('landing-page')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1, name: /Hiểu rõ bất động sản/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /Minh bạch giao dịch/ })).toBeVisible()
   await expect(tutorialRoot(page)).toHaveCount(0)
 
   await signIn(page, 'agent')

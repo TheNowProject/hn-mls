@@ -199,7 +199,7 @@ test('five account projections independently allowlist operational data', () => 
   assert.equal(brokerage.representation.status, 'Đã xác nhận')
   assert.equal(brokerage.representation.parties.representative.reference, '14067095123456')
   assert.equal(brokerage.representation.parties.representative.maskedName, 'Phạm Q••• M•••')
-  assert.equal(brokerage.representation.parties.representative.organization, 'HouseNow')
+  assert.equal(brokerage.representation.parties.representative.organization, 'Sàn giao dịch bất động sản Hưng Thịnh Phát')
   assert.equal('seller' in brokerage.representation.parties, false)
   assert.equal(brokerage.declaration.buyerMasked, 'Nguyễn H••• M•••')
   assert.equal(brokerage.declaration.sellerMasked, 'Trần V••• A•••')

@@ -337,7 +337,7 @@ test('the Agent declaration atomically creates PTID, audit and the Tax handoff',
     'transaction_declaration_submitted',
   ])
   const declarationAudit = submitted.auditEvents.at(-1)
-  assert.equal(declarationAudit.actorOrganization, 'HouseNow')
+  assert.equal(declarationAudit.actorOrganization, 'Sàn giao dịch bất động sản Hưng Thịnh Phát')
   assert.equal(declarationAudit.reason, 'Khai báo giao dịch đã công chứng')
   assert.equal(declarationAudit.correlationId, 'PTID-HN-00062')
   assert.equal(declarationAudit.before, null)

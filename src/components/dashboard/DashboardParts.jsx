@@ -5,7 +5,6 @@ import {
   Buildings,
   ChartBar,
   CheckCircle,
-  Circle,
   Database,
   FolderOpen,
   HouseLine,
@@ -107,9 +106,9 @@ export function TaskList({ tasks, onOpen, emptyText, emptyAction = null }) {
 export function Steps({ steps, testId }) {
   return (
     <ol className="dash-steps" data-testid={testId}>
-      {steps.map((step) => (
+      {steps.map((step, index) => (
         <li key={step.label} className={step.done ? 'is-done' : undefined}>
-          {step.done ? <CheckCircle weight="fill" aria-hidden="true" /> : <Circle aria-hidden="true" />}
+          <span className="dash-steps__marker" aria-hidden="true">{index + 1}</span>
           <span><strong>{step.label}</strong><small>{[step.owner, step.done && step.at ? formatDateTime(step.at) : null].filter(Boolean).join(' · ')}</small></span>
         </li>
       ))}

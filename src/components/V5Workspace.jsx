@@ -26,6 +26,7 @@ import BrandMark from './BrandMark.jsx'
 import PropertyHistoryPanel from './PropertyHistoryPanel.jsx'
 import { AgentNpidEntry, PostListingForm } from './ListingPosting.jsx'
 import {
+  BROKERAGE_NAME,
   HOUSING_MARKET_INFORMATION_SYSTEM_NAME,
   LISTING_SHARING_GROUPS,
   PRIMARY_DECLARATION_PAYLOAD,
@@ -168,7 +169,7 @@ function representationParties(parties = {}) {
     agent,
     brokerageName: partyDisplayName(
       brokerage,
-      agent.organization ?? agent.brokerageName ?? 'Sàn HouseNow',
+      agent.organization ?? agent.brokerageName ?? BROKERAGE_NAME,
     ),
   }
 }

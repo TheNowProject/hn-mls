@@ -20,6 +20,7 @@ import {
   Warning,
   X,
 } from '@phosphor-icons/react'
+import { BROKERAGE_NAME } from '../../demo/v5Data.js'
 import {
   CMA_COVERS,
   CMA_FONTS,
@@ -827,7 +828,7 @@ export default function CmaWorkspace({ roleId, account, role, projection, public
   }, [toast])
 
   const pool = useMemo(() => buildMarketPool(publicListings), [publicListings])
-  const agent = { name: account?.displayName ?? role.label, organization: role.organization ?? 'HouseNow', memberCode: account?.memberCode ?? null }
+  const agent = { name: account?.displayName ?? role.label, organization: role.organization ?? BROKERAGE_NAME, memberCode: account?.memberCode ?? null }
   const report = reports.find(({ id }) => id === reportId) ?? null
   // Only Bất động sản whose Người bán confirmed this Môi giới's representation can be a report subject;
   // with none, the picker shows an empty state that points to Tin bán.

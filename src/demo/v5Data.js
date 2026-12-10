@@ -19,19 +19,22 @@ function deepFreeze(value) {
   return value
 }
 
+/** The brokerage the Môi giới and Sàn môi giới accounts work for. */
+export const BROKERAGE_NAME = 'Sàn giao dịch bất động sản Hưng Thịnh Phát'
+
 export const V5_ROLES = deepFreeze([
   {
     id: 'agent',
     label: 'Môi giới',
     shortLabel: 'MG',
-    organization: 'HouseNow',
+    organization: BROKERAGE_NAME,
     purpose: 'Xin quyền đại diện, phát hành Tin bán lên HouseNow và khai báo giao dịch đã công chứng.',
   },
   {
     id: 'brokerage',
     label: 'Sàn môi giới',
     shortLabel: 'SÀN',
-    organization: 'Sàn HouseNow',
+    organization: BROKERAGE_NAME,
     purpose: 'Giám sát quyền đại diện, Tin bán và hồ sơ giao dịch trong phạm vi sàn.',
   },
   {
@@ -250,7 +253,7 @@ export const BROKER_DIRECTORY = deepFreeze([
     reference: '14067095123456',
     name: 'Phạm Quang Minh',
     maskedName: 'Phạm Q••• M•••',
-    organization: 'HouseNow',
+    organization: BROKERAGE_NAME,
   },
 ])
 
@@ -394,7 +397,7 @@ export const PRIMARY_REPRESENTATION = deepFreeze({
     representative: {
       reference: '14067095123456',
       maskedName: 'Phạm Q••• M•••',
-      organization: 'HouseNow',
+      organization: BROKERAGE_NAME,
     },
   },
 })

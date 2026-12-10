@@ -198,7 +198,7 @@ function Hero({ onNavigate, onExplore }) {
       <div className="landing-v5-container landing-home-hero__grid">
         <div className="landing-home-hero__copy">
           <p className="landing-v5-eyebrow"><span /> Hạ tầng giao dịch Bất động sản Hà Nội</p>
-          <h1 id="landing-home-title">Hiểu rõ bất động sản.<br />Theo dõi từng bước giao dịch.</h1>
+          <h1 id="landing-home-title">Minh bạch giao dịch.<br />Kiến tạo thị trường bền vững.</h1>
           <p className="landing-home-lede">Tra cứu thông tin có nguồn, kết nối môi giới và theo dõi hồ sơ bất động sản trên HNRE.</p>
           <form
             className="landing-home-hero__form"
