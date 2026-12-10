@@ -427,8 +427,19 @@ export const PRIMARY_LISTING_SHARING_PAYLOAD = deepFreeze({
   details: { desiredPrice: 18_600_000_000 },
 })
 
+// Listing platforms a Môi giới can post a Tin bán to, in display order. HouseNow is always
+// included: the transaction declaration is matched against the Tin bán's HouseNow record.
+// Other platforms get a listing code from their prefix and the PLID's number.
+export const LISTING_PLATFORMS = deepFreeze([
+  { id: 'housenow', label: 'HouseNow', required: true },
+  { id: 'batdongsan', label: 'Batdongsan.com.vn', codePrefix: 'BDS-', listingUrl: 'https://batdongsan.com.vn/tin-dang/' },
+  { id: 'nhatot', label: 'Nhà Tốt', codePrefix: 'NT-', listingUrl: 'https://www.nhatot.com/tin-dang/' },
+  { id: 'alonhadat', label: 'Alonhadat', codePrefix: 'AND-', listingUrl: 'https://alonhadat.com.vn/tin-dang/' },
+])
+
 export const PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD = deepFreeze({
   listingId: PRIMARY_LISTING_ID,
+  platforms: ['housenow'],
 })
 
 export const PRIMARY_LISTING = deepFreeze({

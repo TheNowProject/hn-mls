@@ -2,6 +2,7 @@
 
 import {
   HOUSING_MARKET_INFORMATION_SYSTEM_NAME,
+  LISTING_PLATFORMS,
   LISTING_SHARING_GROUPS,
   findBroker,
   PUBLIC_LISTINGS,
@@ -19,6 +20,7 @@ export const V5_ACTIONS = Object.freeze({
   REQUEST_REPRESENTATION_AGAIN: 'REQUEST_REPRESENTATION_AGAIN',
   CONFIRM_LISTING_SHARING: 'CONFIRM_LISTING_SHARING',
   PUBLISH_LISTING_TO_HOUSENOW: 'PUBLISH_LISTING_TO_HOUSENOW',
+  SYNC_LISTING_TO_PLATFORMS: 'SYNC_LISTING_TO_PLATFORMS',
   SUBMIT_TRANSACTION_DECLARATION: 'SUBMIT_TRANSACTION_DECLARATION',
   SYNC_TRANSACTION_FROM_357: 'SYNC_TRANSACTION_FROM_357',
   ADVANCE_EXTERNAL_PROCESSING: 'ADVANCE_EXTERNAL_PROCESSING',
@@ -36,6 +38,9 @@ function createJourney(fx) {
   const REPRESENTATION_CONFIRMED_AT = '2026-08-12T10:10:00+07:00'
   const LISTING_SHARING_CONFIRMED_AT = '2026-08-12T10:20:00+07:00'
   const HOUSENOW_PUBLISHED_AT = '2026-08-20T08:30:00+07:00'
+  // Each sync to the listing platforms lands one step after the previous update, so the journey's
+  // fixed clock stays ordered; syncs stop before the transaction declaration.
+  const LISTING_SYNC_STEP_MS = 15 * 60 * 1000
   const SUBMITTED_AT = '2026-08-21T08:45:00+07:00'
   const SOURCE_357_RECEIVED_AT = '2026-08-21T09:06:00+07:00'
   const TRANSACTION_ID = fx.transactionId
@@ -443,9 +448,58 @@ function createJourney(fx) {
       && groups.every((group, index) => group === allowed.filter((id) => groups.includes(id))[index])
   }
 
+  // A saved journey from before platform selection publishes `{ listingId }`, which replays as HouseNow only.
   function isHouseNowPublicationPayload(payload) {
-    return hasExactKeys(payload, ['listingId'])
+    return (hasExactKeys(payload, ['listingId']) || (hasExactKeys(payload, ['listingId', 'platforms'])
+      && hasValidPlatformSelection(payload.platforms)))
       && payload.listingId === fx.publicationPayload.listingId
+  }
+
+  // Selected platform IDs: known, unique, in catalog order and including every required platform.
+  function hasValidPlatformSelection(platforms) {
+    if (!Array.isArray(platforms)) return false
+    const ordered = LISTING_PLATFORMS.filter(({ id }) => platforms.includes(id))
+    return ordered.length === platforms.length
+      && ordered.every(({ id }, index) => platforms[index] === id)
+      && LISTING_PLATFORMS.every(({ id, required }) => !required || platforms.includes(id))
+  }
+
+  // The Tin bán's record on one listing platform: its listing code there, a link and the last update.
+  function platformListing(platformId, updatedAt) {
+    const platform = LISTING_PLATFORMS.find(({ id }) => id === platformId)
+    const listingCode = platform.codePrefix
+      ? `${platform.codePrefix}${fx.listing.id.replace('PLID-HN-', '')}`
+      : fx.snapshot.externalListingId
+    return {
+      platform: platformId,
+      listingCode,
+      url: platform.listingUrl ? `${platform.listingUrl}${listingCode.toLowerCase()}` : `#/tin-ban?q=${fx.listing.id}`,
+      updatedAt,
+    }
+  }
+
+  function vietnamTimestamp(ms) {
+    return `${new Date(ms + 7 * 60 * 60 * 1000).toISOString().slice(0, 19)}+07:00`
+  }
+
+  function nextListingSyncAt(distributions) {
+    const next = vietnamTimestamp(Date.parse(distributions[0].updatedAt) + LISTING_SYNC_STEP_MS)
+    return Date.parse(next) < Date.parse(SUBMITTED_AT) ? next : null
+  }
+
+  function hasValidListingDistributions(distributions) {
+    if (!Array.isArray(distributions) || !hasValidPlatformSelection(distributions.map((row) => row?.platform))) return false
+    const updatedAt = distributions[0].updatedAt
+    const elapsed = Date.parse(updatedAt) - Date.parse(HOUSENOW_PUBLISHED_AT)
+    return typeof updatedAt === 'string'
+      && vietnamTimestamp(Date.parse(updatedAt)) === updatedAt
+      && elapsed >= 0
+      && elapsed % LISTING_SYNC_STEP_MS === 0
+      && Date.parse(updatedAt) < Date.parse(SUBMITTED_AT)
+      && distributions.every((row) => (
+        hasExactKeys(row, ['platform', 'listingCode', 'url', 'updatedAt'])
+        && JSON.stringify(row) === JSON.stringify(platformListing(row.platform, updatedAt))
+      ))
   }
 
   function representationCoversDate(representation, date) {
@@ -628,6 +682,7 @@ function createJourney(fx) {
     const hasUnbornListing = records?.listing === null
       && records?.listingSharing === null
       && records?.houseNowDistribution === null
+      && records?.listingDistributions === null
       && records?.houseNowSnapshot === null
       && transaction?.listingId === null
       && transaction?.id === null
@@ -646,12 +701,15 @@ function createJourney(fx) {
       && (
         (records?.listingSharing === null
           && records?.houseNowDistribution === null
+          && records?.listingDistributions === null
           && records?.houseNowSnapshot === null)
         || (hasValidListingSharing(records?.listingSharing)
           && records?.houseNowDistribution === null
+          && records?.listingDistributions === null
           && records?.houseNowSnapshot === null)
         || (hasValidListingSharing(records?.listingSharing)
           && hasValidHouseNowDistribution(records?.houseNowDistribution)
+          && hasValidListingDistributions(records?.listingDistributions)
           && records?.houseNowSnapshot?.id === fx.snapshot.id)
       )
 
@@ -791,6 +849,12 @@ function createJourney(fx) {
       && representationCoversDate(state.records.representation, HOUSENOW_PUBLISHED_AT.slice(0, 10))
       && !state.records.houseNowDistribution) {
       allowed.push(V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW)
+    }
+    if (roleId === 'agent'
+      && state.records.listingDistributions
+      && !state.records.declaration
+      && nextListingSyncAt(state.records.listingDistributions)) {
+      allowed.push(V5_ACTIONS.SYNC_LISTING_TO_PLATFORMS)
     }
     if (roleId === 'agent'
       && state.records.representation.status === 'Đã xác nhận'
@@ -973,6 +1037,9 @@ function createJourney(fx) {
       houseNowDistribution: buyerHasDossier && roleId !== 'buyer'
         ? clone(state.records.houseNowDistribution)
         : null,
+      listingDistributions: buyerHasDossier && roleId !== 'buyer'
+        ? clone(state.records.listingDistributions)
+        : null,
       transaction: buyerHasDossier ? projectTransaction(state.records.transaction) : null,
       processing: {
         tax: buyerHasDossier ? projectCase(state.records.taxCase, canViewSourceDetails) : null,
@@ -1046,6 +1113,7 @@ function createJourney(fx) {
         listing: null,
         listingSharing: null,
         houseNowDistribution: null,
+        listingDistributions: null,
         houseNowSnapshot: null,
         declaration: null,
         transaction: {
@@ -1624,6 +1692,7 @@ function createJourney(fx) {
       || state.records.houseNowDistribution
       || state.records.houseNowSnapshot) return state
 
+    const platforms = [...(action.payload.platforms ?? ['housenow'])]
     const listing = { ...state.records.listing, status: 'Đã phát hành' }
     const houseNowDistribution = {
       id: `DIST-HN-${fx.listing.id}`,
@@ -1643,6 +1712,7 @@ function createJourney(fx) {
         ...state.records,
         listing,
         houseNowDistribution,
+        listingDistributions: platforms.map((platform) => platformListing(platform, HOUSENOW_PUBLISHED_AT)),
         houseNowSnapshot: state.records.sellerPosting
           ? { ...fx.snapshot, payload: { ...fx.snapshot.payload, askingPrice: listing.askingPrice } }
           : fx.snapshot,
@@ -1653,11 +1723,11 @@ function createJourney(fx) {
         type: 'listing_published_to_housenow',
         actorRole: 'agent',
         actorOrganization: roleOrganization('agent'),
-        reason: 'Môi giới phát hành Tin bán lên HouseNow theo phạm vi Người bán đã xác nhận',
+        reason: 'Môi giới phát hành Tin bán lên các nền tảng tin đăng theo phạm vi Người bán đã xác nhận',
         targetType: 'Listing',
         targetId: listing.id,
         before: { status: 'Đã khởi tạo' },
-        after: { status: 'Đã phát hành', channel: 'HouseNow' },
+        after: { status: 'Đã phát hành', channel: 'HouseNow', platforms },
         correlationId: listing.id,
         occurredAt: HOUSENOW_PUBLISHED_AT,
       }],
@@ -1670,6 +1740,50 @@ function createJourney(fx) {
         externalListingId: fx.snapshot.externalListingId,
         correlationId: listing.id,
         occurredAt: HOUSENOW_PUBLISHED_AT,
+      }],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
+  // Pushes the Tin bán's current information to every platform it is posted on.
+  function syncListingToPlatforms(state, action) {
+    if (action.actor !== 'agent'
+      || !hasExactKeys(action.payload, ['listingId'])
+      || action.payload.listingId !== state.records.listing?.id
+      || !state.records.listingDistributions
+      || state.records.declaration) return state
+    const syncedAt = nextListingSyncAt(state.records.listingDistributions)
+    if (!syncedAt) return state
+    const platforms = state.records.listingDistributions.map(({ platform }) => platform)
+    const listingId = state.records.listing.id
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        listingDistributions: platforms.map((platform) => platformListing(platform, syncedAt)),
+      },
+      auditEvents: [...state.auditEvents, {
+        id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
+        type: 'listing_synced_to_platforms',
+        actorRole: 'agent',
+        actorOrganization: roleOrganization('agent'),
+        reason: 'Môi giới đồng bộ thông tin Tin bán lên các nền tảng tin đăng',
+        targetType: 'Listing',
+        targetId: listingId,
+        before: { updatedAt: state.records.listingDistributions[0].updatedAt },
+        after: { updatedAt: syncedAt, platforms },
+        correlationId: listingId,
+        occurredAt: syncedAt,
+      }],
+      integrationEvents: [...state.integrationEvents, {
+        id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
+        type: 'listing_platforms_synced',
+        source: 'HNRE',
+        destination: platforms.join(','),
+        listingId,
+        correlationId: listingId,
+        occurredAt: syncedAt,
       }],
       actionLog: [...state.actionLog, clone(action)],
     }
@@ -2129,6 +2243,8 @@ function createJourney(fx) {
         return requestRepresentationAgain(state, action)
       case V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW:
         return publishListingToHouseNow(state, action)
+      case V5_ACTIONS.SYNC_LISTING_TO_PLATFORMS:
+        return syncListingToPlatforms(state, action)
       case V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION:
         return submitTransactionDeclaration(state, action)
       case V5_ACTIONS.SYNC_TRANSACTION_FROM_357:
@@ -2169,7 +2285,7 @@ function createJourney(fx) {
         || parsed.schema !== V5_SCHEMA
         || parsed.caseId !== fx.caseId
         || !Array.isArray(parsed.actionLog)
-        || parsed.actionLog.length > 32
+        || parsed.actionLog.length > 128
       ) return fresh
 
       let restored = fresh

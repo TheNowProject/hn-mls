@@ -18,6 +18,7 @@ import {
   getUnreadNotificationCount,
   getNextExternalMilestone,
   journeyForCase,
+  projectV5StateForRole,
   reconcileTransactionSources,
   restoreV5State,
   serializeV5State,
@@ -152,6 +153,49 @@ test('Agent request and Seller confirmation create the PLID seam before declarat
   assert.equal(Object.isFrozen(published.records.houseNowSnapshot), true)
 })
 
+test('the Môi giới posts to the chosen platforms, always HouseNow, and syncs them until the declaration', () => {
+  let state = createV5InitialState()
+  state = reduce(state, V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', PRIMARY_REPRESENTATION_REQUEST_PAYLOAD)
+  state = reduce(state, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
+  state = reduce(state, V5_ACTIONS.CONFIRM_LISTING_SHARING, 'seller', PRIMARY_LISTING_SHARING_PAYLOAD)
+  const publish = (platforms) => reduce(state, V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW, 'agent', { listingId: PRIMARY_LISTING_ID, platforms })
+
+  // HouseNow is required, and the selection is a set in catalog order.
+  for (const platforms of [[], ['batdongsan'], ['batdongsan', 'housenow'], ['housenow', 'housenow'], ['housenow', 'chotot']]) {
+    assert.equal(publish(platforms), state, JSON.stringify(platforms))
+  }
+
+  const published = publish(['housenow', 'batdongsan', 'alonhadat'])
+  assert.deepEqual(published.records.listingDistributions, [
+    { platform: 'housenow', listingCode: HOUSE_NOW_SNAPSHOT.externalListingId, url: `#/tin-ban?q=${PRIMARY_LISTING_ID}`, updatedAt: '2026-08-20T08:30:00+07:00' },
+    { platform: 'batdongsan', listingCode: 'BDS-00208', url: 'https://batdongsan.com.vn/tin-dang/bds-00208', updatedAt: '2026-08-20T08:30:00+07:00' },
+    { platform: 'alonhadat', listingCode: 'AND-00208', url: 'https://alonhadat.com.vn/tin-dang/and-00208', updatedAt: '2026-08-20T08:30:00+07:00' },
+  ])
+  assert.equal(projectV5StateForRole(published, 'buyer').listingDistributions, null)
+  assert.deepEqual(projectV5StateForRole(published, 'seller').listingDistributions, published.records.listingDistributions)
+
+  // Each sync stamps every platform with the next update time; only the Môi giới may sync.
+  const sync = (from, actor = 'agent') => reduce(from, V5_ACTIONS.SYNC_LISTING_TO_PLATFORMS, actor, { listingId: PRIMARY_LISTING_ID })
+  assert.equal(sync(published, 'seller'), published)
+  const synced = sync(sync(published))
+  assert.deepEqual(synced.records.listingDistributions.map(({ platform, updatedAt }) => [platform, updatedAt]), [
+    ['housenow', '2026-08-20T09:00:00+07:00'],
+    ['batdongsan', '2026-08-20T09:00:00+07:00'],
+    ['alonhadat', '2026-08-20T09:00:00+07:00'],
+  ])
+  assert.equal(synced.auditEvents.at(-1).type, 'listing_synced_to_platforms')
+  assert.deepEqual(restoreV5State(serializeV5State(synced)), synced)
+
+  const declared = reduce(synced, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION, 'agent', PRIMARY_DECLARATION_PAYLOAD)
+  assert.ok(declared.records.declaration)
+  assert.equal(allowedV5ActionsFor(declared, 'agent').includes(V5_ACTIONS.SYNC_LISTING_TO_PLATFORMS), false)
+  assert.equal(sync(declared), declared)
+
+  // A journey saved before platform selection replays its `{ listingId }` publication as HouseNow only.
+  const legacy = reduce(state, V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW, 'agent', { listingId: PRIMARY_LISTING_ID })
+  assert.deepEqual(legacy.records.listingDistributions.map(({ platform }) => platform), ['housenow'])
+})
+
 test('representation commands are exact-shape, actor-scoped and one-shot', () => {
   const request = V5_ACTIONS.REQUEST_SELLER_CONFIRMATION
   const confirm = V5_ACTIONS.CONFIRM_REPRESENTATION
@@ -224,6 +268,7 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
     V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW,
   ])
   assert.deepEqual(allowedV5ActionsFor(laterPublished, 'agent'), [
+    V5_ACTIONS.SYNC_LISTING_TO_PLATFORMS,
     V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION,
   ])
   const laterDeclaration = reduce(
@@ -698,6 +743,7 @@ test('the action contract exposes commands only to the account that can use them
   ])
   state = reduce(state, V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW, 'agent', PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD)
   assert.deepEqual(allowedV5ActionsFor(state, 'agent'), [
+    V5_ACTIONS.SYNC_LISTING_TO_PLATFORMS,
     V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION,
   ])
   state = reduce(

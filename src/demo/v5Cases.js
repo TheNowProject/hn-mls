@@ -177,7 +177,7 @@ function buildCase(property, index) {
       representationId: representation.id,
       seller: PRIMARY_REPRESENTATION.parties.seller,
     },
-    publicationPayload: { listingId },
+    publicationPayload: { listingId, platforms: ['housenow'] },
     snapshot: {
       ...HOUSE_NOW_SNAPSHOT,
       id: `HNSNAP-${listingId}-20260820`,

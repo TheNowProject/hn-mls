@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowRight,
+  ArrowsClockwise,
   Bell,
   Check,
   CheckCircle,
@@ -28,6 +29,7 @@ import { AgentNpidEntry, PostListingForm } from './ListingPosting.jsx'
 import {
   BROKERAGE_NAME,
   HOUSING_MARKET_INFORMATION_SYSTEM_NAME,
+  LISTING_PLATFORMS,
   LISTING_SHARING_GROUPS,
   PRIMARY_DECLARATION_PAYLOAD,
   TRANSACTION_357_FIXTURE,
@@ -660,33 +662,129 @@ function ListingSharingPanel({
   )
 }
 
-// `showAction` is false on dossier screens, where the Agent publishes from the action bar.
-function HouseNowPublicationPanel({ listing, sharing, distribution, canPublish, showAction = true, onDispatch }) {
+const DEFAULT_PLATFORMS = LISTING_PLATFORMS.filter(({ required }) => required).map(({ id }) => id)
+
+// The listing platforms a Môi giới can post to; required ones stay checked.
+function PlatformPicker({ selected, onChange }) {
+  return (
+    <fieldset className="v5-platform-picker" data-testid="listing-platform-picker">
+      <legend>Nền tảng tin đăng</legend>
+      {LISTING_PLATFORMS.map((platform) => (
+        <label key={platform.id} className={`v5-sharing-group${platform.required ? ' is-required' : ''}`}>
+          <span className="v5-platform-option">
+            <input
+              type="checkbox"
+              checked={selected.includes(platform.id)}
+              disabled={platform.required}
+              onChange={(event) => onChange(LISTING_PLATFORMS
+                .map(({ id }) => id)
+                .filter((id) => (id === platform.id ? event.target.checked : selected.includes(id))))}
+              data-testid={`listing-platform-${platform.id}`}
+            />
+            <strong>{platform.label}</strong>
+          </span>
+          <small>{platform.required ? 'Bắt buộc, dùng để khai báo giao dịch' : 'Đăng thêm'}</small>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+function platformLabel(platformId) {
+  return LISTING_PLATFORMS.find(({ id }) => id === platformId)?.label ?? platformId
+}
+
+// Where the Tin bán is posted: one row per platform with its listing code, link and last update.
+function ListingDistributionTable({ distributions }) {
+  return (
+    <div className="v5-table-scroll">
+      <table className="v5-reconciliation-table v5-distribution-table" data-testid="listing-distributions">
+        <thead><tr><th>Nền tảng</th><th>Mã tin đăng</th><th>Liên kết tin đăng</th><th>Thời gian cập nhật</th></tr></thead>
+        <tbody>{distributions.map((row) => (
+          <tr key={row.platform} data-testid={`listing-distribution-${row.platform}`}>
+            <th>{platformLabel(row.platform)}</th>
+            <td data-label="Mã tin đăng"><span className="v5-mono">{row.listingCode}</span></td>
+            <td data-label="Liên kết tin đăng"><a href={row.url} {...(row.url.startsWith('#') ? {} : { target: '_blank', rel: 'noreferrer' })}>{row.url.startsWith('#') ? 'Xem trên HouseNow' : row.url.replace(/^https?:\/\/(www\.)?/, '')}</a></td>
+            <td data-label="Thời gian cập nhật"><span>{formatTimestamp(row.updatedAt)}</span></td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+  )
+}
+
+// The Tin bán's listing platforms. Before publication the Agent picks platforms here, except on
+// dossier screens (`showAction` false), where Tạo tin đăng opens the picker in a dialog. After
+// publication it lists each platform's record, and the Agent can sync the Tin bán to all of them.
+function ListingPublicationPanel({ listing, sharing, distribution, distributions, canPublish, canSync, showAction = true, showSync = true, onDispatch }) {
+  const [platforms, setPlatforms] = useState(DEFAULT_PLATFORMS)
   if (!listing || (sharing?.status !== 'Đã xác nhận' && !distribution)) return null
   return (
     <section className="v5-panel" data-testid="housenow-publication-panel" data-guide-slot="listing-publication">
       <header>
-        <div><span className="v5-eyebrow">Kênh phân phối Tin bán</span><h2>Đăng Tin bán lên HouseNow</h2><p>Chỉ phát hành các nhóm thông tin Người bán đã xác nhận.</p></div>
+        <div><span className="v5-eyebrow">Kênh phân phối Tin bán</span><h2>Tin đăng trên các nền tảng</h2><p>Chỉ phát hành các nhóm thông tin Người bán đã xác nhận.</p></div>
         <StatusBadge>{distribution?.status ?? (canPublish ? 'Sẵn sàng đăng' : 'Chờ Môi giới')}</StatusBadge>
       </header>
-      <dl className="v5-facts v5-facts--compact" data-guide-slot="listing-publication-details">
-        <div><dt>PLID</dt><dd className="v5-mono">{listing.id}</dd></div>
-        <div><dt>Kênh nhận</dt><dd>HouseNow</dd></div>
-        <div><dt>Xác nhận của Người bán</dt><dd>{sharing?.status ?? 'Chưa có'}</dd></div>
-        <div><dt>HouseNow xác nhận đăng lúc</dt><dd>{distribution ? formatTimestamp(distribution.acknowledgedAt) : 'Chưa có'}</dd></div>
-      </dl>
-      {canPublish && showAction ? <button
-        className="v5-primary-button"
-        type="button"
-        data-testid="publish-to-housenow"
-        data-guide-slot="listing-publication-cta"
-        onClick={() => onDispatch({
-          type: V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW,
-          actor: 'agent',
-          payload: { listingId: listing.id },
-        })}
-      >Đăng Tin bán lên HouseNow <ArrowRight aria-hidden="true" /></button> : null}
+      {distributions ? <>
+        <ListingDistributionTable distributions={distributions} />
+        {showSync && canSync !== null ? <div className="v5-form-actions">
+          <button
+            className="v5-secondary-button"
+            type="button"
+            disabled={!canSync}
+            title={canSync ? undefined : 'Không đồng bộ sau khi giao dịch đã được khai báo'}
+            data-testid="sync-listing-platforms"
+            onClick={() => onDispatch({
+              type: V5_ACTIONS.SYNC_LISTING_TO_PLATFORMS,
+              actor: 'agent',
+              payload: { listingId: listing.id },
+            })}
+          ><ArrowsClockwise aria-hidden="true" />Đồng bộ thông tin lên các nền tảng</button>
+        </div> : null}
+      </> : <>
+        <dl className="v5-facts v5-facts--compact" data-guide-slot="listing-publication-details">
+          <div><dt>PLID</dt><dd className="v5-mono">{listing.id}</dd></div>
+          <div><dt>Kênh nhận</dt><dd>HouseNow</dd></div>
+          <div><dt>Xác nhận của Người bán</dt><dd>{sharing?.status ?? 'Chưa có'}</dd></div>
+          <div><dt>HouseNow xác nhận đăng lúc</dt><dd>Chưa có</dd></div>
+        </dl>
+        {canPublish && showAction ? <>
+          <PlatformPicker selected={platforms} onChange={setPlatforms} />
+          <button
+            className="v5-primary-button"
+            type="button"
+            data-testid="publish-to-housenow"
+            data-guide-slot="listing-publication-cta"
+            onClick={() => onDispatch({
+              type: V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW,
+              actor: 'agent',
+              payload: { listingId: listing.id, platforms },
+            })}
+          >Đăng Tin bán lên {platforms.length > 1 ? `${platforms.length} nền tảng` : 'HouseNow'} <ArrowRight aria-hidden="true" /></button>
+        </> : null}
+      </>}
     </section>
+  )
+}
+
+// Tạo tin đăng on dossier screens: the Agent picks the platforms, then posts the Tin bán to them.
+function ListingPlatformsForm({ listing, onDispatch, onDone }) {
+  const [platforms, setPlatforms] = useState(DEFAULT_PLATFORMS)
+  return (
+    <form
+      className="v5-panel v5-platform-form"
+      data-testid="listing-platforms-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (onDispatch({ type: V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW, actor: 'agent', payload: { listingId: listing.id, platforms } })) onDone()
+      }}
+    >
+      <header><div><span className="v5-eyebrow">Tạo tin đăng · {listing.id}</span><h2>Chọn nền tảng tin đăng</h2><p>Tin bán được đăng lên mọi nền tảng đã chọn theo phạm vi Người bán đã xác nhận.</p></div></header>
+      <PlatformPicker selected={platforms} onChange={setPlatforms} />
+      <div className="v5-form-actions">
+        <button className="v5-primary-button" type="submit" data-testid="confirm-listing-platforms">Đăng tin lên {platforms.length} nền tảng <ArrowRight aria-hidden="true" /></button>
+      </div>
+    </form>
   )
 }
 
@@ -844,7 +942,7 @@ function AgentActionBar({ roleId, declared, canCreateCma, canPublish, canDeclare
   )
 }
 
-function DeclarationDialog({ onClose, children }) {
+function WorkspaceDialog({ label, testId, className = '', onClose, children }) {
   const dialogRef = useRef(null)
 
   useEffect(() => {
@@ -862,14 +960,14 @@ function DeclarationDialog({ onClose, children }) {
     <div className="gov-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section
         ref={dialogRef}
-        className="gov-dialog v5-declaration-dialog"
+        className={`gov-dialog v5-declaration-dialog ${className}`.trim()}
         role="dialog"
         aria-modal="true"
-        aria-label="Khai báo giao dịch đã công chứng"
-        data-testid="declaration-dialog"
+        aria-label={label}
+        data-testid={testId}
         onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onClose() } }}
       >
-        <button className="gov-icon-button v5-declaration-dialog__close" type="button" aria-label="Đóng khai báo giao dịch" onClick={onClose}><X aria-hidden="true" /></button>
+        <button className="gov-icon-button v5-declaration-dialog__close" type="button" aria-label={`Đóng ${label.charAt(0).toLowerCase()}${label.slice(1)}`} onClick={onClose}><X aria-hidden="true" /></button>
         {children}
       </section>
     </div>,
@@ -1183,6 +1281,7 @@ export function V5Workspace({
 }) {
   const [uncontrolledWorkspaceView, setUncontrolledWorkspaceView] = useState('overview')
   const [declarationOpen, setDeclarationOpen] = useState(false)
+  const [platformsOpen, setPlatformsOpen] = useState(false)
   const overviewTabRef = useRef(null)
   const propertyHistoryTabRef = useRef(null)
   const workspaceView = controlledWorkspaceView === undefined
@@ -1426,11 +1525,7 @@ export function V5Workspace({
                 canCreateCma={projection.representation?.status === 'Đã xác nhận'}
                 canPublish={canPublishToHouseNow}
                 canDeclare={canSubmitDeclaration}
-                onPublish={() => onDispatch({
-                  type: V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW,
-                  actor: 'agent',
-                  payload: { listingId: projection.listing.id },
-                })}
+                onPublish={() => setPlatformsOpen(true)}
                 onDeclare={() => setDeclarationOpen(true)}
               />
             ) : null}
@@ -1520,20 +1615,28 @@ export function V5Workspace({
                 presentationMode={presentationMode}
                 onPresentationGateChange={onPresentationGateChange}
               />
-              <HouseNowPublicationPanel
+              <ListingPublicationPanel
                 listing={projection.listing}
                 sharing={projection.listingSharing}
                 distribution={projection.houseNowDistribution}
+                distributions={projection.listingDistributions}
                 canPublish={canPublishToHouseNow}
+                canSync={role.id === 'agent' ? hasAction(projection, V5_ACTIONS.SYNC_LISTING_TO_PLATFORMS) : null}
                 showAction={!section}
+                showSync={!presentationMode}
                 onDispatch={onDispatch}
               />
+              {canPublishToHouseNow && section && platformsOpen ? (
+                <WorkspaceDialog label="Tạo tin đăng" testId="listing-platforms-dialog" onClose={() => setPlatformsOpen(false)}>
+                  <ListingPlatformsForm listing={projection.listing} onDispatch={onDispatch} onDone={() => setPlatformsOpen(false)} />
+                </WorkspaceDialog>
+              ) : null}
               <HouseNowSnapshotPanel snapshot={projection.houseNowSnapshot} />
               {canSubmitDeclaration && !section ? <DeclarationForm listing={projection.listing} onDispatch={onDispatch} presentationMode={presentationMode} presentationDocument={presentationDocument} /> : null}
               {canSubmitDeclaration && section && declarationOpen ? (
-                <DeclarationDialog onClose={() => setDeclarationOpen(false)}>
+                <WorkspaceDialog label="Khai báo giao dịch đã công chứng" testId="declaration-dialog" onClose={() => setDeclarationOpen(false)}>
                   <DeclarationForm listing={projection.listing} onDispatch={onDispatch} defaults={declarationDefaults} />
-                </DeclarationDialog>
+                </WorkspaceDialog>
               ) : null}
               {role.id === 'vmls' ? <OpsControls projection={projection} nextMilestone={nextMilestone} onDispatch={onDispatch} presentationMode={presentationMode} source357={source357} /> : null}
               {projection.declaration ? <DeclarationSummary declaration={projection.declaration} transaction={projection.transaction} /> : null}

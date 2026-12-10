@@ -8,7 +8,7 @@ import {
   NotePencil,
   Signpost,
 } from '@phosphor-icons/react'
-import { LISTING_SHARING_GROUPS } from '../../demo/v5Data.js'
+import { LISTING_PLATFORMS, LISTING_SHARING_GROUPS } from '../../demo/v5Data.js'
 import { guidesFor } from '../../demo/dashboardGuides.js'
 import {
   CORRECTION_PENDING,
@@ -128,9 +128,9 @@ function ListingRow({ projection, corrections, onNavigate, onSubmitCorrection })
           <dl className="dash-facts is-grid">
             <div><dt>Giá chào</dt><dd>{formatMoney(listing.askingPrice?.value) ?? 'Chưa có'}</dd></div>
             <div><dt>Môi giới phụ trách</dt><dd>{brokerLabel(rep)}</dd></div>
-            <div><dt>Kênh đăng</dt><dd>{isPublished(projection) ? `HouseNow · ${projection.houseNowDistribution.externalListingId}` : 'Chưa phát hành'}</dd></div>
+            <div><dt>Kênh đăng</dt><dd>{isPublished(projection) ? projection.listingDistributions.map(({ platform }) => LISTING_PLATFORMS.find(({ id }) => id === platform)?.label).join(' · ') : 'Chưa phát hành'}</dd></div>
             <div><dt>Phiên bản</dt><dd>{isPublished(projection) ? listing.provenance?.sourceVersion : 'Bản khởi tạo'}</dd></div>
-            <div><dt>Cập nhật</dt><dd>{formatDateTime(projection.houseNowDistribution?.acknowledgedAt ?? sharing?.confirmedAt ?? rep?.confirmedAt)}</dd></div>
+            <div><dt>Cập nhật</dt><dd>{formatDateTime(projection.listingDistributions?.[0].updatedAt ?? sharing?.confirmedAt ?? rep?.confirmedAt)}</dd></div>
             <div><dt>Phạm vi chia sẻ</dt><dd>{sharing ? `${sharing.visibleGroups.length}/${LISTING_SHARING_GROUPS.length} nhóm dữ liệu` : 'Chưa xác nhận'}</dd></div>
           </dl>
           <div className="dash-actions">
