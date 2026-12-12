@@ -1323,6 +1323,7 @@ function RoleInbox({ notifications, workItems, onOpenNotification, locked = fals
           {notifications.length ? notifications.map((notification) => (
             <button key={notification.id} type="button" className={notification.readAt ? 'v5-inbox-item' : 'v5-inbox-item is-unread'} disabled={locked} data-guide-locked={locked ? 'true' : undefined} onClick={() => onOpenNotification(notification)}>
               <strong>{notification.title}</strong><span>{notification.body ?? notification.message}</span><time>{formatTimestamp(notification.createdAt)}</time>
+              {notification.statusLabel ? <span className="od-inbox-meta"><StatusBadge>{notification.statusLabel}</StatusBadge><span>{notification.sourceLabel}</span>{notification.statusLabel === 'Chờ khai báo' ? <em>{notification.actionLabel} →</em> : null}</span> : null}
             </button>
           )) : <p className="v5-empty-copy">Chưa có thông báo cho tài khoản này.</p>}
         </div>
@@ -1465,6 +1466,10 @@ export function V5Workspace({
   // Fixtures of the selected dossier's case.
   source357 = TRANSACTION_357_FIXTURE,
   declarationDefaults = PRIMARY_DECLARATION_PAYLOAD,
+  // Seller declaration invitations from external signals; opening one calls onNavigate('declaration', id).
+  extraNotifications = [],
+  // Rendered as the main content when `section` is 'signals' or 'declaration'.
+  declarationView = null,
 }) {
   const [uncontrolledWorkspaceView, setUncontrolledWorkspaceView] = useState('overview')
   const [declarationOpen, setDeclarationOpen] = useState(false)
@@ -1482,10 +1487,15 @@ export function V5Workspace({
     .flatMap(({ caseId, projection: item }) => (item?.notifications ?? []).map((notification) => ({
       ...notification, caseId, propertyId: item.property?.id,
     })))
+    .concat(extraNotifications)
     .sort((left, right) => (caseProjections ? Date.parse(right.createdAt) - Date.parse(left.createdAt) : 0))
   const workItems = cases.flatMap(({ projection: item }) => item?.workItems ?? [])
   const parties = projection.parties ?? projection.representation?.parties
   const openNotification = (notification) => {
+    if (notification.declarationSignalId) {
+      onNavigate('declaration', notification.declarationSignalId)
+      return
+    }
     changeWorkspaceView('overview')
     onDispatch({
       type: V5_ACTIONS.MARK_NOTIFICATION_READ,
@@ -1621,7 +1631,8 @@ export function V5Workspace({
           {section ? (
             <nav aria-label="Điều hướng không gian làm việc">
               <a href={`#/vai-tro/${role.id}/bat-dong-san`} aria-current={section === 'list' || section === 'dossier' ? 'page' : undefined} data-testid="nav-property-list"><ListChecks aria-hidden="true" />Danh sách BĐS</a>
-              <a href={`#/vai-tro/${role.id}/thong-bao`} aria-current={section === 'notifications' ? 'page' : undefined} data-testid="nav-notifications"><Bell aria-hidden="true" />Thông báo{unreadCount ? <span>{unreadCount}</span> : null}</a>
+              <a href={`#/vai-tro/${role.id}/thong-bao`} aria-current={section === 'notifications' || section === 'declaration' ? 'page' : undefined} data-testid="nav-notifications"><Bell aria-hidden="true" />Thông báo{unreadCount ? <span>{unreadCount}</span> : null}</a>
+              {role.id === 'vmls' ? <a href={`#/vai-tro/${role.id}/tin-hieu-nguon`} aria-current={section === 'signals' ? 'page' : undefined} data-testid="nav-signals"><Database aria-hidden="true" />Tín hiệu nguồn</a> : null}
               {role.id === 'agent' ? <a href={`#/vai-tro/${role.id}/cma`} aria-current={section === 'cma' ? 'page' : undefined} data-testid="nav-cma"><ChartBar aria-hidden="true" />Báo cáo NCTT</a> : null}
               <a href="#/tin-ban" data-testid="nav-listings"><MagnifyingGlass aria-hidden="true" />Tin bán có định danh</a>
             </nav>
@@ -1651,6 +1662,8 @@ export function V5Workspace({
           </> : null}
 
           {section === 'cma' ? cmaView : null}
+
+          {section === 'signals' || section === 'declaration' ? declarationView : null}
 
           {section === 'notifications' ? <>
             <header className="v5-workspace-heading">

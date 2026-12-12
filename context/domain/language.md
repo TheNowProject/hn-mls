@@ -57,6 +57,10 @@ _Avoid_: Listing itself, Property, editable current HouseNow state, live feed re
 The Agent-authored, transaction-scoped post-notary declaration accepted for one configured PLID. It contains Buyer reference, whole-VND transaction value, contract/notary facts, and file metadata. The notarized transfer-contract PDF metadata is required; deposit-contract metadata is optional. It never stores document bytes in V5.
 _Avoid_: BuyerDeclaration, Listing edit, 357 source record, proof of legal validity, uploaded document contents
 
+**Khai báo giao dịch của Người bán / OwnerTransactionDeclaration**:
+A seller-authored declaration for a Property that has no Listing on HNRE, started from an external signal: a notary office (VPCC) declaring the transaction on the 357 system, or a transfer result from the land registration office (VPĐKĐĐ). The signal only notifies the seller and prefills fields with their source; it never creates a declared transaction by itself. The declaration records whether a broker took part, and a broker named by the seller stays unconfirmed by that broker. It issues a receipt code, not a PTID. PROPOSAL: in the prototype both signals are simulated in the browser, and this flow's user-facing source label is `Hệ thống 357 / VPCC` as the product owner requested in December 2026.
+_Avoid_: TransactionDeclaration (Agent-authored, PLID-scoped), Giao dịch/PTID, broker confirmation, Listing
+
 **Bản ghi giao dịch nguồn 357 / TransactionSourceRecord357**:
 An independent transaction source record synchronized after the VMLS declaration. It preserves source transaction ID, NPID, contract/value facts, masked Buyer/Seller values, notary organization, source timestamp, VMLS receipt timestamp, and provenance. It does not issue the V5 NPID, replace the HouseNow snapshot, or overwrite the Agent declaration.
 _Avoid_: PropertySourceRecord357, TransactionDeclaration, Giao dịch/PTID, live 357 API response, official approval

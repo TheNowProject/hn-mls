@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import DemoLoginDialog from './components/DemoLoginDialog.jsx'
 import CmaWorkspace from './components/cma/CmaWorkspace.jsx'
 import CmaPublicView from './components/cma/CmaPublicView.jsx'
 import LandingPage from './components/LandingPage.jsx'
 import V5Workspace from './components/V5Workspace.jsx'
+import { OwnerDeclarationPage, SignalSimulator } from './components/OwnerDeclaration.jsx'
 import PersonalDashboard from './components/dashboard/PersonalDashboard.jsx'
 import { DASHBOARD_HASH, DASHBOARD_ROLES } from './components/dashboard/dashboardFormat.js'
 import VNeIDSessionControl from './components/VNeIDSession.jsx'
@@ -37,6 +38,15 @@ import {
   vneidSessionReducer,
 } from './demo/vneidSession.js'
 import { findArticle } from './demo/publicArticles.js'
+import {
+  OWNER_DECLARATION_ACTIONS,
+  OWNER_DECLARATION_STORAGE_KEY,
+  declarationNotifications,
+  ownerDeclarationReducer,
+  restoreOwnerDeclarationState,
+  serializeOwnerDeclarationState,
+  signalById,
+} from './demo/ownerDeclaration.js'
 
 const LEGACY_DEMO_KEYS = Object.freeze([
   'vmls:operations:2026-08:v4',
@@ -71,8 +81,9 @@ const WORKSPACE_SECTIONS = Object.freeze({
   'thong-bao': 'notifications',
   'dang-tin': 'post',
   'dang-ky': 'register-npid',
+  'tin-hieu-nguon': 'signals',
 })
-const SECTION_ROLES = Object.freeze({ post: ['seller', 'buyer'], 'register-npid': ['agent'] })
+const SECTION_ROLES = Object.freeze({ post: ['seller', 'buyer'], 'register-npid': ['agent'], signals: ['vmls'] })
 
 function subscribeToHash(callback) {
   window.addEventListener('hashchange', callback)
@@ -130,6 +141,10 @@ function parseRoute(rawHash) {
   if (hash === '#/housenow/dang-tin') return { page: 'housenow', view: 'post', valid: true }
   const houseNowListingMatch = hash.match(/^#\/housenow\/tin\/(HN-LST-\d{5})$/)
   if (houseNowListingMatch) return { page: 'housenow', view: 'detail', listingId: houseNowListingMatch[1], valid: true }
+  const declarationMatch = hash.match(/^#\/vai-tro\/(seller)\/khai-bao\/([A-Z0-9-]+)$/)
+  if (declarationMatch && signalById(declarationMatch[2])) {
+    return { page: 'workspace', section: 'declaration', roleId: declarationMatch[1], signalId: declarationMatch[2], valid: true }
+  }
   const dossierMatch = hash.match(/^#\/vai-tro\/([^/]+)\/ho-so\/([^/]+)$/)
   if (dossierMatch && ROLE_IDS.has(dossierMatch[1])) {
     return {
@@ -171,6 +186,14 @@ function initialStates() {
     // Unreadable storage starts every case fresh.
   }
   return states
+}
+
+function initialDeclarations() {
+  try {
+    return restoreOwnerDeclarationState(window.localStorage.getItem(OWNER_DECLARATION_STORAGE_KEY))
+  } catch {
+    return restoreOwnerDeclarationState(null)
+  }
 }
 
 function initialAccount() {
@@ -246,6 +269,7 @@ export default function App() {
   const hash = useSyncExternalStore(subscribeToHash, getHash, () => '#/')
   const route = parseRoute(hash)
   const [states, setStates] = useState(initialStates)
+  const [declarations, setDeclarations] = useState(initialDeclarations)
   const [vneidSession, setVneidSession] = useState(initialVneidSession)
   const [account, setAccount] = useState(initialAccount)
   const statesRef = useRef(states)
@@ -295,6 +319,7 @@ export default function App() {
         : route.page === 'portal' && account && DASHBOARD_ROLES.includes(account.roleId) ? DASHBOARD_HASH
         : route.roleId && route.roleId !== account.roleId ? workspaceHash(account.roleId)
           : route.page === 'register' && (account.roleId !== 'agent' || !routeCase) ? workspaceHash(account.roleId)
+            : route.section === 'declaration' && (signalById(route.signalId).sellerUsername !== account.username || !declarations.signals[route.signalId]) ? `#/vai-tro/${account.roleId}/thong-bao`
             : route.page === 'login' && account ? resolveReturn(route.returnTo, account.roleId)
               : null
 
@@ -362,6 +387,14 @@ export default function App() {
 
   useEffect(() => {
     try {
+      window.localStorage.setItem(OWNER_DECLARATION_STORAGE_KEY, serializeOwnerDeclarationState(declarations))
+    } catch {
+      // The runtime stays usable in privacy modes that deny localStorage writes.
+    }
+  }, [declarations])
+
+  useEffect(() => {
+    try {
       window.localStorage.setItem(VNEID_SESSION_STORAGE_KEY, serializeVneidSession(vneidSession))
     } catch {
       // The runtime stays usable in privacy modes that deny localStorage writes.
@@ -380,9 +413,10 @@ export default function App() {
     projection: journeyForCase(caseId).projectV5StateForRole(states[caseId], account.roleId),
   })) : []), [account, states])
   const accountProjection = caseProjections.find(({ caseId }) => caseId === selectedCase.caseId)?.projection ?? null
+  const accountDeclarationNotifications = useMemo(() => declarationNotifications(declarations, account), [account, declarations])
   const unreadCount = caseProjections.reduce((total, { projection }) => (
     total + (projection?.notifications?.filter(({ readAt }) => !readAt).length ?? 0)
-  ), 0)
+  ), accountDeclarationNotifications.filter(({ readAt }) => !readAt).length)
   // Properties nobody represents yet, listed on Tin bán with `Đăng ký quyền bán`. The primary
   // Phú Thượng property is shown only to the Agent who may register it; the registry properties
   // are shown to every visitor until an Agent requests selling rights. A property its owner has
@@ -524,11 +558,18 @@ export default function App() {
     setAnnouncement('Đã đặt lại dữ liệu ban đầu.')
     openHouseNow('#/housenow/dang-tin')
   }
+  const dispatchDeclaration = useCallback((action) => {
+    setDeclarations((current) => ownerDeclarationReducer(current, action))
+    if (action.type === OWNER_DECLARATION_ACTIONS.RECEIVE_SIGNAL) setAnnouncement('Đã gửi thông báo đến Người bán.')
+    if (action.type === OWNER_DECLARATION_ACTIONS.SUBMIT_DECLARATION) setAnnouncement('Đã tiếp nhận khai báo giao dịch.')
+    if (action.type === OWNER_DECLARATION_ACTIONS.RESET) setAnnouncement('Đã đặt lại hai tình huống.')
+  }, [])
 
   function resetDemo() {
     const next = freshStates()
     statesRef.current = next
     setStates(next)
+    setDeclarations((current) => ownerDeclarationReducer(current, { type: OWNER_DECLARATION_ACTIONS.RESET }))
     setAnnouncement('Đã đặt lại dữ liệu ban đầu.')
     navigate('#/')
   }
@@ -677,6 +718,12 @@ export default function App() {
         vneidControl={vneidControl}
         section={route.page === 'register' ? 'register' : route.section}
         lookupNpid={lookupNpid}
+        extraNotifications={accountDeclarationNotifications}
+        declarationView={route.section === 'signals'
+          ? <SignalSimulator state={declarations} onDispatch={dispatchDeclaration} />
+          : route.section === 'declaration'
+            ? <OwnerDeclarationPage key={route.signalId} signalId={route.signalId} state={declarations} onDispatch={dispatchDeclaration} onBack={() => navigate(`#/vai-tro/${role.id}/thong-bao`)} />
+            : null}
         cmaView={route.section === 'cma' ? (
           <CmaWorkspace
             key={route.reportId ?? 'recent'}
@@ -699,6 +746,7 @@ export default function App() {
             : target === 'notifications' ? `#/vai-tro/${role.id}/thong-bao`
               : target === 'dossier' ? `#/vai-tro/${role.id}/ho-so/${id}`
                 : target === 'post' ? `#/vai-tro/${role.id}/dang-tin`
+                  : target === 'declaration' ? `#/vai-tro/${role.id}/khai-bao/${id}`
                   : target === 'register' ? (id ? `#/vai-tro/agent/dang-ky/${id}` : '#/vai-tro/agent/dang-ky')
                     : workspaceHash(role.id),
         )}
