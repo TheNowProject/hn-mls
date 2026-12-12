@@ -1,13 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   ArrowCircleRight,
+  ArrowCounterClockwise,
+  ArrowLeft,
   ArrowsClockwise,
+  Bell,
   CaretLeft,
   CaretRight,
   CheckCircle,
   CircleNotch,
   FrameCorners,
   House,
+  HouseLine,
+  Images,
+  Plus,
+  SquaresFour,
+  UsersThree,
   VideoCamera,
   WarningCircle,
   X,
@@ -17,9 +25,11 @@ import { HouseNowHeader } from './HouseNowShell.jsx'
 import { rememberPhotos } from './houseNowMedia.js'
 import '../../styles/housenow.css'
 
-// HouseNow "Thêm bất động sản" (Căn hộ chung cư), cloned from the HouseNow agent web-view:
-// Bước 1 hình ảnh & video → Bước 2 thông tin BĐS → Bước 3 xác nhận đăng tin. The only addition is
-// the optional NPID field; with an NPID, Hoàn tất also syncs the tin đăng to HNRE.
+// HouseNow "Thêm bất động sản" (Căn hộ chung cư). Below 1280px it clones the HouseNow agent web-view:
+// Bước 1 hình ảnh & video → Bước 2 thông tin BĐS → Bước 3 xác nhận đăng tin. From 1280px it clones
+// the HouseNow desktop broker dashboard (apps/client /wv/ad/bat-dong-san/tao-moi): one full form →
+// review → success. The only addition is the optional NPID field; with an NPID, submitting also
+// syncs the tin đăng to HNRE. Both layouts share one form state, so resizing keeps what was entered.
 
 const STEP_SUBTITLES = {
   1: 'Bước 1: Đăng hình ảnh & video',
@@ -63,6 +73,18 @@ const EMPTY_FORM = {
   usableArea: '',
 }
 const SYNC_DELAY_MS = 900
+const DESKTOP_QUERY = '(min-width: 1280px)'
+const PHOTO_ACCEPT = 'image/jpeg, image/jpg, image/png, image/webp'
+
+function subscribeDesktop(onChange) {
+  const query = window.matchMedia(DESKTOP_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+function useDesktop() {
+  return useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP_QUERY).matches, () => false)
+}
 
 function digits(value) {
   return value.replace(/\D/g, '')
@@ -407,6 +429,271 @@ function SyncStatus({ sync, npid, onRetry, onEdit, onContinue }) {
   return null
 }
 
+// ── Desktop broker dashboard ─────────────────────────────────────────────────────────────────────
+
+const DASHBOARD_TABS = [
+  { label: 'Tổng quan', Icon: SquaresFour },
+  { label: 'Quản lý BĐS', Icon: HouseLine, active: true },
+  { label: 'Thông báo', Icon: Bell },
+  { label: 'Khách hàng', Icon: UsersThree },
+]
+
+/** HouseNow AgentDashboardLayout + LayoutWithHeader: 144px rail, header + slate content, 360px panel. */
+function DashboardShell({ title, left, right, onNavigate, onReset, children }) {
+  return (
+    <div className="hn-app hn-dash" data-testid="hn-desktop-posting">
+      <aside className="hn-dash__rail">
+        <a className="hn-dash__logo" href="#/housenow" aria-label="HouseNow">
+          <img src="/assets/demo/housenow-icon.png" alt="" />
+          <span>HouseNow</span>
+        </a>
+        <nav className="hn-dash__tabs" aria-label="Bảng điều khiển môi giới">
+          {DASHBOARD_TABS.map(({ label, Icon, active }) => (
+            active ? (
+              <button key={label} type="button" className="hn-dash__tab is-active" aria-current="page" onClick={() => onNavigate('#/housenow')}>
+                <span className="hn-dash__tab-icon"><Icon size={24} weight="duotone" aria-hidden="true" /></span>{label}
+              </button>
+            ) : (
+              <span key={label} className="hn-dash__tab">
+                <span className="hn-dash__tab-icon"><Icon size={24} weight="duotone" aria-hidden="true" /></span>{label}
+              </span>
+            )
+          ))}
+        </nav>
+      </aside>
+      <div className="hn-dash__main">
+        <header className="hn-dash__header">
+          <div className="hn-dash__title">{left}<h1>{title}</h1></div>
+          <div className="hn-dash__actions">{right}</div>
+        </header>
+        <div className="hn-dash__content"><div className="hn-dash__column">{children}</div></div>
+      </div>
+      <aside className="hn-dash__panel">
+        <div className="hn-dash__panel-top">
+          <button type="button" className="hn-button hn-button--ghost hn-button--sm" onClick={onReset} data-testid="hn-reset">
+            <ArrowCounterClockwise size={18} aria-hidden="true" />Đặt lại từ đầu
+          </button>
+          <span className="hn-dash__avatar" aria-label="Môi giới Phạm Quang Minh">PM</span>
+        </div>
+        <div className="hn-dash__banner">
+          <div className="hn-dash__banner-art" aria-hidden="true"><House size={72} weight="duotone" /></div>
+          <p className="hn-dash__banner-title">Quản lý dễ dàng qua ứng dụng</p>
+          <p className="hn-dash__banner-text">{'Quản lý tin đăng, khách hàng của bạn \nchuyên nghiệp hơn với HouseNow app'}</p>
+        </div>
+        <footer className="hn-dash__links"><span>Người mua nhà</span><span>Môi giới</span><span>Điều khoản sử dụng</span></footer>
+      </aside>
+    </div>
+  )
+}
+
+/** -Form.ItemWrapper: 256px semibold label column, flexible control column. */
+function ItemRow({ title, htmlFor, required = true, error, extra, children }) {
+  const Title = htmlFor ? 'label' : 'p'
+  return (
+    <div className="hn-item">
+      <Title className={`hn-item__title${required && error ? ' is-error' : ''}`} htmlFor={htmlFor}>
+        {title}{required ? <i aria-hidden="true">*</i> : null}{extra}
+      </Title>
+      <div className="hn-item__control">{children}</div>
+    </div>
+  )
+}
+
+function DropZone({ Icon, text, button, accept, multiple, onFiles, testId }) {
+  const [over, setOver] = useState(false)
+  return (
+    <div
+      className={`hn-dropzone${over ? ' is-over' : ''}`}
+      onDragOver={(event) => { event.preventDefault(); setOver(true) }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => { event.preventDefault(); setOver(false); onFiles(event.dataTransfer.files) }}
+    >
+      <Icon size={24} aria-hidden="true" />
+      <span>{text}</span>
+      <label className="hn-dropzone__button">
+        {button}
+        <input type="file" accept={accept} multiple={multiple} onChange={(event) => { onFiles(event.target.files); event.target.value = '' }} data-testid={testId} />
+      </label>
+    </div>
+  )
+}
+
+/** -Form.ListingMediaInput: photo and video cards with 200px drop zones and 124×80 thumbnails. */
+function DesktopMedia({ photos, video, onAddFiles, onRemovePhoto, onMovePhoto, onVideo, photoError }) {
+  const dragged = useRef(null)
+  return (
+    <section className="hn-dcard" id="hn-media">
+      <h2>Hình ảnh nhà<i aria-hidden="true">*</i></h2>
+      <p className={`hn-dcard__desc${photoError ? ' is-error' : ''}`}>Vui lòng đăng tối thiểu 4 hình. Ảnh đại diện sẽ là ảnh đầu tiên được chọn. Bạn có thể giữ và kéo thả ảnh để thay đổi thứ tự</p>
+      {photos.length ? (
+        <ul className="hn-dthumbs" data-testid="hn-photo-grid">
+          {photos.map((photo, index) => (
+            <li
+              key={photo.id}
+              draggable
+              onDragStart={() => { dragged.current = index }}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => { event.preventDefault(); event.stopPropagation(); if (dragged.current !== null) onMovePhoto(dragged.current, index); dragged.current = null }}
+            >
+              <img src={photo.src} alt={photo.name} />
+              {index === 0 ? <span className="hn-photo-tile__cover">Ảnh bìa</span> : null}
+              <button type="button" onClick={() => onRemovePhoto(photo.id)} aria-label={`Xóa ảnh ${index + 1}`}><X size={14} weight="bold" /></button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <DropZone Icon={Images} text="Kéo thả ảnh từ thiết bị vào đây hoặc" button="Tải ảnh lên" accept={PHOTO_ACCEPT} multiple onFiles={onAddFiles} testId="hn-photo-input" />
+      <p className="hn-hint">Kích thước ảnh tải lên cần <b>dưới 10MB.</b></p>
+      <div className="hn-divider" />
+      <h2>Video giới thiệu nhà</h2>
+      <p className="hn-dcard__desc">HouseNow khuyến khích người dùng đăng video giới thiệu nhà để thu hút khách hàng và đạt hiệu quả nhất</p>
+      {video ? (
+        <div className="hn-video-tile hn-video-tile--desktop">
+          <video src={video.src} muted playsInline preload="metadata" aria-label={video.name} />
+          <button type="button" onClick={() => onVideo(null)} aria-label="Xóa video"><X size={16} weight="bold" /></button>
+        </div>
+      ) : (
+        <DropZone
+          Icon={VideoCamera}
+          text="Kéo thả video từ thiết bị vào đây hoặc"
+          button="Tải video lên"
+          accept="video/*"
+          onFiles={(files) => { const [file] = files; if (file) onVideo({ src: URL.createObjectURL(file), name: file.name }) }}
+          testId="hn-video-input"
+        />
+      )}
+    </section>
+  )
+}
+
+function DesktopSelect({ id, options, value, onChange, error }) {
+  return (
+    <select id={id} className={`hn-select${value ? '' : ' is-empty'}`} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)}>
+      <option value="" disabled>Chọn</option>
+      {options.map((option) => <option key={option} value={option}>{option}</option>)}
+    </select>
+  )
+}
+
+/** -Form.DetailInfo: "Chi tiết tin đăng", one row per field in HouseNow's desktop order. */
+function DesktopDetails({ form, errors, update }) {
+  const perArea = pricePerArea(form)
+  const sheetRow = (key) => (
+    <ItemRow key={key} title={SHEETS[key].title} htmlFor={key} required={SHEETS[key].required} error={errors[key]}>
+      <DesktopSelect id={key} options={SHEETS[key].options} value={form[key]} onChange={(value) => update(key, value)} error={errors[key]} />
+      <FieldError>{errors[key]}</FieldError>
+    </ItemRow>
+  )
+  return (
+    <section className="hn-dcard hn-dcard--details">
+      <h2 className="hn-dcard__heading">Chi tiết tin đăng</h2>
+      <div className="hn-items">
+        <ItemRow title="Tiêu đề tin đăng" htmlFor="title" error={errors.title} extra={<small>({form.title.length}/256)</small>}>
+          <input id="title" className="hn-input" maxLength={256} placeholder="VD: Căn hộ Vinhomes Ocean Park 2 PN, 59 m²" value={form.title} onChange={(event) => update('title', event.target.value)} aria-invalid={Boolean(errors.title)} />
+          <FieldError>{errors.title}</FieldError>
+        </ItemRow>
+        <ItemRow title="Mô tả" htmlFor="description" error={errors.description}>
+          <textarea id="description" className="hn-input hn-input--area" rows={5} placeholder="Nhập mô tả chi tiết cho tin đăng này" value={form.description} onChange={(event) => update('description', event.target.value)} aria-invalid={Boolean(errors.description)} />
+          <FieldError>{errors.description}</FieldError>
+        </ItemRow>
+        <ItemRow title="Dự án" htmlFor="project" error={errors.project}>
+          <DesktopSelect
+            id="project"
+            options={PROJECTS.map((project) => project.name)}
+            value={form.project}
+            onChange={(name) => { update('project', name); update('address', PROJECTS.find((project) => project.name === name).address) }}
+            error={errors.project}
+          />
+          <FieldError>{errors.project}</FieldError>
+        </ItemRow>
+        {form.project ? (
+          <ItemRow title="Địa chỉ" htmlFor="address">
+            <input id="address" className="hn-input" value={form.address} disabled />
+          </ItemRow>
+        ) : null}
+        <ItemRow title="Giá & diện tích" error={errors.listPrice || errors.usableArea}>
+          <div className="hn-price-grid">
+            <label className="hn-field" htmlFor="listPrice">
+              <span className="hn-field__label">Giá bán</span>
+              <span className="hn-input-suffix"><input id="listPrice" inputMode="numeric" maxLength={15} placeholder="0" value={formatThousands(form.listPrice)} onChange={(event) => update('listPrice', digits(event.target.value))} aria-invalid={Boolean(errors.listPrice)} /><em>đ</em></span>
+            </label>
+            <label className="hn-field" htmlFor="usableArea">
+              <span className="hn-field__label">Diện tích sử dụng</span>
+              <span className="hn-input-suffix"><input id="usableArea" inputMode="decimal" placeholder="0" value={form.usableArea} onChange={(event) => update('usableArea', event.target.value.replace(/[^\d,.]/g, ''))} aria-invalid={Boolean(errors.usableArea)} /><em>m²</em></span>
+            </label>
+            <label className="hn-field" htmlFor="pricePerArea">
+              <span className="hn-field__label">Giá/m²</span>
+              <span className="hn-input-suffix"><input id="pricePerArea" disabled value={formatThousands(perArea)} placeholder="0" /><em>đ/m²</em></span>
+            </label>
+          </div>
+          <FieldError>{errors.listPrice ?? errors.usableArea}</FieldError>
+        </ItemRow>
+        <ItemRow title="Số phòng ngủ">
+          <SegmentedControl id="bedroomCount" label="Số phòng ngủ" options={['Studio', '1', '2', '3', '4', '4+']} value={form.bedroomCount} onChange={(value) => update('bedroomCount', value)} />
+        </ItemRow>
+        <ItemRow title="Số toilet">
+          <SegmentedControl id="bathroomCount" label="Số toilet" className="hn-segmented--toilet" options={['1', '2', '3', '4+']} value={form.bathroomCount} onChange={(value) => update('bathroomCount', value)} />
+        </ItemRow>
+        {['balconyDirection', 'handoverStatus', 'paperworkStatus', 'furnishedStatus', 'mainEntranceDirection'].map(sheetRow)}
+        <ItemRow title="Vị trí toà" required={false}>
+          <div className="hn-tower-grid">
+            <input id="unitCode" className="hn-input" aria-label="Mã căn" placeholder="Nhập mã căn hộ" value={form.unitCode} onChange={(event) => update('unitCode', event.target.value)} />
+            <input id="floor" className="hn-input" aria-label="Tầng" placeholder="Nhập vị trí tầng" value={form.floor} onChange={(event) => update('floor', event.target.value)} />
+            <input id="tower" className="hn-input" aria-label="Tháp" placeholder="Toà / Tháp" value={form.tower} onChange={(event) => update('tower', event.target.value)} />
+          </div>
+        </ItemRow>
+        <ItemRow title="Mã định danh Bất động sản (NPID)" htmlFor="npid" required={false}>
+          <input id="npid" className="hn-input" placeholder="Nhập mã định danh Bất động sản" value={form.npid} onChange={(event) => update('npid', event.target.value)} autoCapitalize="characters" spellCheck={false} aria-describedby="npid-help" aria-invalid={Boolean(errors.npid)} data-testid="hn-npid-input" />
+          <p className="hn-field__help" id="npid-help">Nhập NPID để liên kết tin đăng với hồ sơ trên HNRE và gửi yêu cầu cấp quyền đại diện</p>
+          <FieldError>{errors.npid}</FieldError>
+        </ItemRow>
+      </div>
+    </section>
+  )
+}
+
+function PhotoStrip({ photos }) {
+  return (
+    <div className="hn-photo-strip">
+      {photos.slice(0, 4).map((photo) => <img key={photo.id} src={photo.src} alt="Ảnh nhà" />)}
+    </div>
+  )
+}
+
+/** -Form.Step2: "Đăng bán" switch card, then the review card. */
+function DesktopReview({ content, npid, photos, video, publicListing, onTogglePublic }) {
+  return (
+    <div className="hn-dreview" data-testid="hn-preview">
+      <div className="hn-dcard hn-dcard--switch">
+        <div className="hn-public-switch">
+          <img src="/assets/demo/housenow-icon.png" alt="" className={publicListing ? '' : 'is-off'} />
+          <div><strong>Đăng bán</strong><span>Đăng tin công khai lên HouseNow</span></div>
+          <button type="button" role="switch" aria-checked={publicListing} aria-label="Đăng bán" className="hn-switch" onClick={onTogglePublic}><span /></button>
+        </div>
+      </div>
+      <div className="hn-dcard hn-dcard--review">
+        <PhotoStrip photos={photos} />
+        <section className="hn-dreview__title"><h2>{content.title}</h2><p>{content.address}</p></section>
+        <PreviewRows content={content} npid={npid} />
+        <div className="hn-divider" />
+        <ItemRow title="Hình ảnh nhà" required={false}>
+          <ul className="hn-dthumbs hn-dthumbs--readonly">
+            {photos.map((photo, index) => <li key={photo.id}><img src={photo.src} alt={photo.name} />{index === 0 ? <span className="hn-photo-tile__cover">Ảnh bìa</span> : null}</li>)}
+          </ul>
+        </ItemRow>
+        {video ? (
+          <>
+            <div className="hn-divider" />
+            <ItemRow title="Video giới thiệu nhà" required={false}>
+              <div className="hn-video-tile hn-video-tile--desktop"><video src={video.src} controls playsInline preload="metadata" aria-label={video.name} /></div>
+            </ItemRow>
+          </>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 /**
  * @param {{
  *   onSync: (npid: string, content: object) => { status: string, listingId?: string, propertyId?: string, existing?: boolean, representationStatus?: string },
@@ -426,6 +713,8 @@ export default function HouseNowPosting({ onSync, onPosted, onNavigate, onReset 
   const [toast, setToast] = useState('')
   const [result, setResult] = useState(null)
   const [sync, setSync] = useState({ phase: 'idle' })
+  const [photoError, setPhotoError] = useState(false)
+  const desktop = useDesktop()
   const timer = useRef(0)
   const npid = form.npid.trim().toLocaleUpperCase('vi')
 
@@ -443,8 +732,12 @@ export default function HouseNowPosting({ onSync, onPosted, onNavigate, onReset 
   }
 
   function addPhotos(event) {
-    const picked = [...event.target.files].filter((file) => file.type.startsWith('image/'))
+    addPhotoFiles(event.target.files)
     event.target.value = ''
+  }
+
+  function addPhotoFiles(fileList) {
+    const picked = [...fileList].filter((file) => file.type.startsWith('image/'))
     const files = picked.filter((file) => file.size < MAX_PHOTO_BYTES)
     if (files.length < picked.length) setToast('Kích thước ảnh tải lên cần dưới 10MB')
     setPhotos((current) => [...current, ...files.map((file, index) => ({ id: `${Date.now()}-${index}`, src: URL.createObjectURL(file), name: file.name }))])
@@ -477,7 +770,30 @@ export default function HouseNowPosting({ onSync, onPosted, onNavigate, onReset 
     }, SYNC_DELAY_MS)
   }
 
+  function formIsValid() {
+    const found = validate(form)
+    setErrors(found)
+    const first = Object.keys(found).find((key) => found[key])
+    if (!first) return true
+    setToast('Vui lòng kiểm tra các thông tin còn thiếu/lỗi')
+    document.getElementById(first)?.scrollIntoView({ block: 'center' })
+    return false
+  }
+
   function next() {
+    // Desktop has no separate media step: its form (step 1 or 2) checks photos and details together.
+    if (desktop && step < 3) {
+      const photosMissing = photos.length < MIN_PHOTOS
+      setPhotoError(photosMissing)
+      const detailsValid = formIsValid()
+      if (photosMissing) {
+        setToast('Vui lòng kiểm tra các thông tin còn thiếu/lỗi')
+        document.getElementById('hn-media')?.scrollIntoView({ block: 'start' })
+      } else if (detailsValid) {
+        setStep(3)
+      }
+      return
+    }
     if (step === 1) {
       if (photos.length < MIN_PHOTOS) {
         setToast('Tải lên tối thiểu 4 ảnh')
@@ -487,15 +803,11 @@ export default function HouseNowPosting({ onSync, onPosted, onNavigate, onReset 
       return
     }
     if (step === 2) {
-      const found = validate(form)
-      setErrors(found)
-      const first = Object.keys(found).find((key) => found[key])
-      if (first) {
-        setToast('Vui lòng kiểm tra các thông tin còn thiếu/lỗi')
-        document.getElementById(first)?.scrollIntoView({ block: 'center' })
-        return
-      }
-      setStep(3)
+      if (formIsValid()) setStep(3)
+      return
+    }
+    if (photos.length < MIN_PHOTOS) {
+      setToast('Tải lên tối thiểu 4 ảnh')
       return
     }
     if (npid) {
@@ -533,10 +845,78 @@ export default function HouseNowPosting({ onSync, onPosted, onNavigate, onReset 
     setForm(EMPTY_FORM)
     setResult(null)
     setSync({ phase: 'idle' })
+    setPhotoError(false)
   }
 
   const content = step === 3 || result ? postingContent(form) : null
   const projectSheet = sheet === 'project'
+  const toastNode = toast ? <div className="hn-toast" role="status">{toast}</div> : null
+
+  if (desktop) {
+    const listingId = result?.kind === 'plain' ? result.listingId : sync.listingId
+    if (result) {
+      return (
+        <DashboardShell
+          title="Quản lý BĐS"
+          right={<button type="button" className="hn-button hn-button--primary hn-button--sm" onClick={startOver}><Plus size={18} weight="bold" aria-hidden="true" />Thêm BĐS</button>}
+          onNavigate={onNavigate}
+          onReset={onReset}
+        >
+          <div className="hn-dcard hn-dsuccess" data-testid="hn-posting-result">
+            <div className="hn-dsuccess__media">
+              <PhotoStrip photos={photos} />
+              <span className="hn-dsuccess__badge" aria-hidden="true"><CheckCircle size={56} weight="fill" /></span>
+            </div>
+            <h2>Thêm bất động sản thành công!</h2>
+            <p>{publicListing
+              ? 'Tin đăng sẽ được HouseNow kiểm duyệt trong thời gian sớm nhất trước khi được đăng công khai'
+              : 'Bất động sản này sẽ được lưu ở chế độ riêng tư cho tới khi bạn đăng bán trên HouseNow'}</p>
+            {result.kind === 'linked' ? (
+              <SyncStatus sync={sync} npid={npid} onRetry={runSync} onEdit={editNpid} onContinue={() => onNavigate(`#/vai-tro/agent/ho-so/${sync.propertyId}`)} />
+            ) : null}
+            <div className="hn-dsuccess__actions">
+              <button type="button" className="hn-button hn-button--secondary" onClick={startOver}>Đăng thêm tin nữa</button>
+              <button type="button" className="hn-button hn-button--primary" disabled={!listingId} onClick={() => onNavigate(`#/housenow/tin/${listingId}`)} data-testid="hn-manage-listing">Quản lý bất động sản</button>
+            </div>
+          </div>
+          {toastNode}
+        </DashboardShell>
+      )
+    }
+    const reviewing = step === 3
+    return (
+      <DashboardShell
+        title="Thêm bất động sản"
+        left={reviewing ? <button type="button" className="hn-icon-button hn-dash__back" onClick={() => setStep(1)} aria-label="Quay lại"><ArrowLeft size={20} /></button> : null}
+        right={(
+          <>
+            <button type="button" className="hn-button hn-button--secondary hn-button--sm" onClick={() => onNavigate('#/housenow')}>Lưu nháp & Thoát</button>
+            <button type="button" className="hn-button hn-button--primary hn-button--sm" onClick={next} data-testid="hn-next">{reviewing ? 'Xác nhận đăng tin' : 'Tiếp tục'}</button>
+          </>
+        )}
+        onNavigate={onNavigate}
+        onReset={onReset}
+      >
+        {reviewing ? (
+          <DesktopReview content={content} npid={npid} photos={photos} video={video} publicListing={publicListing} onTogglePublic={() => setPublicListing((value) => !value)} />
+        ) : (
+          <div className="hn-dform" data-testid="hn-posting-form">
+            <DesktopMedia
+              photos={photos}
+              video={video}
+              onAddFiles={addPhotoFiles}
+              onRemovePhoto={(id) => setPhotos((current) => current.filter((photo) => photo.id !== id))}
+              onMovePhoto={movePhoto}
+              onVideo={setVideo}
+              photoError={photoError && photos.length < MIN_PHOTOS}
+            />
+            <DesktopDetails form={form} errors={errors} update={update} />
+          </div>
+        )}
+        {toastNode}
+      </DashboardShell>
+    )
+  }
 
   if (result) {
     const listingId = result.kind === 'plain' ? result.listingId : sync.listingId
@@ -644,7 +1024,7 @@ export default function HouseNowPosting({ onSync, onPosted, onNavigate, onReset 
       {sheet && !projectSheet ? (
         <SelectSheet title={SHEETS[sheet].title} options={SHEETS[sheet].options} value={form[sheet]} onSelect={(value) => update(sheet, value)} onClose={() => setSheet(null)} />
       ) : null}
-      {toast ? <div className="hn-toast" role="status">{toast}</div> : null}
+      {toastNode}
     </div>
   )
 }
