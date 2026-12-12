@@ -222,6 +222,12 @@
   align-self: center;
 }
 
+.lp-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 @media (max-width: 720px) {
   .lp-lookup,
   .lp-modes,

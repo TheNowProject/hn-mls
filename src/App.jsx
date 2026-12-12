@@ -7,7 +7,11 @@ import V5Workspace from './components/V5Workspace.jsx'
 import PersonalDashboard from './components/dashboard/PersonalDashboard.jsx'
 import { DASHBOARD_HASH, DASHBOARD_ROLES } from './components/dashboard/dashboardFormat.js'
 import VNeIDSessionControl from './components/VNeIDSession.jsx'
+import HouseNowPosting from './components/housenow/HouseNowPosting.jsx'
+import HouseNowDetail from './components/housenow/HouseNowDetail.jsx'
+import { HouseNowMyListings } from './components/housenow/HouseNowShell.jsx'
 import {
+  BROKER_DIRECTORY,
   PRIMARY_LISTING_ID,
   PUBLIC_LISTINGS,
   V5_ROLES,
@@ -16,7 +20,8 @@ import {
   EXTRA_REGISTRATIONS_STORAGE_KEY,
 } from './demo/v5Data.js'
 import { PRIMARY_CASE, V5_CASES } from './demo/v5Cases.js'
-import { caseForId, journeyForCase } from './demo/v5Journey.js'
+import { V5_ACTIONS, caseForId, journeyForCase } from './demo/v5Journey.js'
+import { clearHouseNowPostings, loadHouseNowPostings } from './demo/houseNowPostings.js'
 import {
   AUTH_SESSION_STORAGE_KEY,
   authenticateDemoAccount,
@@ -119,6 +124,11 @@ function parseRoute(rawHash) {
   if (registerMatch && ROLE_IDS.has(registerMatch[1])) {
     return { page: 'register', roleId: registerMatch[1], propertyId: registerMatch[2], valid: true }
   }
+  // HouseNow (the listing platform): the Môi giới's listings, Đăng tin, and a public tin đăng.
+  if (hash === '#/housenow') return { page: 'housenow', view: 'mine', valid: true }
+  if (hash === '#/housenow/dang-tin') return { page: 'housenow', view: 'post', valid: true }
+  const houseNowListingMatch = hash.match(/^#\/housenow\/tin\/(HN-LST-\d{5})$/)
+  if (houseNowListingMatch) return { page: 'housenow', view: 'detail', listingId: houseNowListingMatch[1], valid: true }
   const dossierMatch = hash.match(/^#\/vai-tro\/([^/]+)\/ho-so\/([^/]+)$/)
   if (dossierMatch && ROLE_IDS.has(dossierMatch[1])) {
     return {
@@ -243,7 +253,7 @@ export default function App() {
   // Each property runs its own case. A dossier opens by its PTID once the transaction exists,
   // or by the property's NPID before that; registration opens by NPID.
   const routeCase = route.page === 'ho-so' ? caseForId(route.dossierId)
-    : route.page === 'register' ? caseForId(route.propertyId)
+    : route.page === 'register' ? (caseForId(route.propertyId)?.houseNowOrigin ? null : caseForId(route.propertyId))
       : null
   const routeState = routeCase ? states[routeCase.caseId] : null
   const validDossierRoute = route.page !== 'ho-so'
@@ -377,6 +387,7 @@ export default function App() {
   // are shown to every visitor until an Agent requests selling rights. A property its owner has
   // not posted stays off Tin bán; once posted it shows the poster's price and area.
   const registrableProperties = V5_CASES
+    .filter(({ houseNowOrigin }) => !houseNowOrigin)
     .filter(({ caseId }) => states[caseId].records.representation.status === 'Chưa gửi')
     .filter(({ caseId, requiresPosting }) => !requiresPosting || states[caseId].records.sellerPosting)
     .filter(({ caseId }) => caseId !== PRIMARY_CASE.caseId || accountRole?.id === 'agent')
@@ -446,6 +457,64 @@ export default function App() {
     navigate('#/')
   }
 
+  // HouseNow listings: the Môi giới's postings without an NPID, plus each tin đăng linked to an HNRE
+  // case by its NPID (kept in that case, so its badge follows the Người bán's confirmation).
+  const [plainPostings, setPlainPostings] = useState(loadHouseNowPostings)
+  // Each "Đăng tin" or reset starts a new, empty posting form.
+  const [postingRun, setPostingRun] = useState(0)
+  function openHouseNow(target) {
+    if (target === '#/housenow/dang-tin') setPostingRun((run) => run + 1)
+    navigate(target)
+  }
+  const houseNowBroker = BROKER_DIRECTORY[0]
+  const houseNowListings = useMemo(() => [
+    ...V5_CASES.filter(({ houseNowOrigin }) => houseNowOrigin).flatMap(({ caseId }) => {
+      const linked = journeyForCase(caseId).projectHouseNowListing(states[caseId])
+      return linked ? [{ ...linked, id: linked.houseNowListingId, verified: Boolean(linked.verification) }] : []
+    }),
+    ...plainPostings.map((posting) => ({
+      ...posting,
+      broker: { maskedName: houseNowBroker.maskedName, organization: houseNowBroker.organization },
+      verification: null,
+    })),
+  ], [states, plainPostings, houseNowBroker])
+
+  // Hoàn tất with an NPID: link the tin đăng to the Property's HNRE case. A repeat (retry, or the
+  // same NPID posted again) returns the existing link instead of creating another.
+  function syncHouseNowPosting(rawNpid, content) {
+    const npid = String(rawNpid ?? '').trim().toLocaleUpperCase('vi')
+    const fixtures = V5_CASES.find(({ property }) => property.id === npid)
+    if (!fixtures) {
+      return { status: PUBLIC_LISTINGS.some(({ propertyId }) => propertyId === npid) ? 'unavailable' : 'not-found' }
+    }
+    const records = statesRef.current[fixtures.caseId].records
+    if (!fixtures.houseNowOrigin) return { status: 'unavailable' }
+    const outcome = (existing) => ({
+      status: 'synced',
+      existing,
+      listingId: fixtures.snapshot.externalListingId,
+      propertyId: fixtures.property.id,
+      representationStatus: statesRef.current[fixtures.caseId].records.representation.status,
+    })
+    if (records.incomingListing) return outcome(true)
+    const accepted = dispatchAction({
+      type: V5_ACTIONS.SYNC_HOUSENOW_POSTING,
+      actor: 'agent',
+      payload: { houseNowListingId: fixtures.snapshot.externalListingId, propertyId: fixtures.property.id, content },
+    }, fixtures.caseId)
+    return accepted ? outcome(false) : { status: 'failed' }
+  }
+
+  function resetHouseNow() {
+    clearHouseNowPostings()
+    setPlainPostings([])
+    const next = freshStates()
+    statesRef.current = next
+    setStates(next)
+    setAnnouncement('Đã đặt lại dữ liệu ban đầu.')
+    openHouseNow('#/housenow/dang-tin')
+  }
+
   function resetDemo() {
     const next = freshStates()
     statesRef.current = next
@@ -493,6 +562,28 @@ export default function App() {
 
   if (route.page === 'cma-public') {
     return <CmaPublicView key={hash} kind={route.kind} reportId={route.reportId} version={route.version} />
+  }
+
+  if (route.page === 'housenow') {
+    const listing = route.view === 'detail' ? houseNowListings.find(({ id }) => id === route.listingId) : null
+    return (
+      <>
+        {route.view === 'post' ? (
+          <HouseNowPosting
+            key={postingRun}
+            onSync={syncHouseNowPosting}
+            onPosted={() => setPlainPostings(loadHouseNowPostings())}
+            onNavigate={openHouseNow}
+            onReset={resetHouseNow}
+          />
+        ) : listing ? (
+          <HouseNowDetail key={listing.id} listing={listing} onNavigate={openHouseNow} onReset={resetHouseNow} />
+        ) : (
+          <HouseNowMyListings listings={houseNowListings} onNavigate={openHouseNow} onReset={resetHouseNow} />
+        )}
+        <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
+      </>
+    )
   }
 
   if (route.page === 'dashboard' && !guardRedirect && accountRole) {

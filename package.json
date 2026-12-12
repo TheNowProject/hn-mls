@@ -19,6 +19,7 @@
     "@fontsource/be-vietnam-pro": "latest",
     "@fontsource/ibm-plex-mono": "latest",
     "@fontsource/ibm-plex-sans": "latest",
+    "@fontsource/manrope": "latest",
     "@phosphor-icons/react": "^2.1.10",
     "react": "latest",
     "react-dom": "latest"

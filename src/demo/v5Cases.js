@@ -7,6 +7,7 @@
 
 import {
   HOUSE_NOW_SNAPSHOT,
+  HOUSENOW_LINKED_PROPERTIES,
   PRIMARY_DECLARATION_PAYLOAD,
   PRIMARY_HOUSENOW_PUBLICATION_PAYLOAD,
   PRIMARY_LISTING,
@@ -57,6 +58,8 @@ const LISTING_TERMS = [
   [7.3, 3], [14.5, 4], [4.9, 2], [8.8, 4], [5.6, 3], [9.4, 4],
   // Unposted properties: used only when a Môi giới registers one without the owner's posting.
   [15.8, 4], [7.6, 3], [12.9, 4],
+  // HouseNow-linked properties: the broker's HouseNow posting overrides these terms.
+  [8.6, 3],
 ]
 
 // Owners before the current Người bán, varied per property.
@@ -167,6 +170,8 @@ function buildCase(property, index) {
     idSuffix: `-${code}`,
     // Off Tin bán until the owner posts it or a Môi giới registers it by NPID.
     requiresPosting: UNPOSTED_PROPERTIES.includes(property),
+    // Starts from a Môi giới's HouseNow posting that carries this NPID.
+    houseNowOrigin: HOUSENOW_LINKED_PROPERTIES.includes(property),
     shortName: property.location.ward,
     property,
     history: buildHistory(property.id, code, price, index),
@@ -212,6 +217,6 @@ function buildCase(property, index) {
   }
 }
 
-export const EXTRA_CASES = deepFreeze([...REGISTRABLE_PROPERTIES, ...UNPOSTED_PROPERTIES].map(buildCase))
+export const EXTRA_CASES = deepFreeze([...REGISTRABLE_PROPERTIES, ...UNPOSTED_PROPERTIES, ...HOUSENOW_LINKED_PROPERTIES].map(buildCase))
 
 export const V5_CASES = deepFreeze([PRIMARY_CASE, ...EXTRA_CASES])

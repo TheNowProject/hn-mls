@@ -245,6 +245,19 @@ export const UNPOSTED_PROPERTIES = deepFreeze([
   },
 ])
 
+// Registry properties a Môi giới links by NPID from a HouseNow posting. They stay off Tin bán: the
+// HouseNow posting syncs into HNRE, then the Môi giới asks the Người bán for representation rights.
+export const HOUSENOW_LINKED_PROPERTIES = deepFreeze([
+  {
+    id: 'NPID-HN-09876',
+    label: 'Căn hộ S2-12A · Thụy Khuê',
+    type: 'Căn hộ chung cư',
+    certificateStatus: 'Đã có Giấy chứng nhận',
+    location: { ward: 'Thụy Khuê', district: 'Tây Hồ', city: 'Hà Nội' },
+    area: { value: 96, unit: 'm²' },
+  },
+])
+
 // Môi giới a Người bán can assign directly, found by either identification code.
 export const BROKER_DIRECTORY = deepFreeze([
   {

@@ -14,6 +14,7 @@ import {
 import {
   V5_ACTIONS,
   allowedV5ActionsFor,
+  caseForId,
   createV5InitialState,
   getUnreadNotificationCount,
   getNextExternalMilestone,
@@ -1101,4 +1102,41 @@ test('an owner posting carries their terms; a direct assignment skips the Môi g
   const registrable = journeyForCase('hnre-case-10501')
   const registrableState = registrable.createV5InitialState()
   assert.equal(registrable.v5Reducer(registrableState, { type: V5_ACTIONS.POST_LISTING, actor: 'seller', payload: { mode: 'public', ...terms } }), registrableState)
+})
+
+test('a HouseNow posting with an NPID links once; PLID needs the Seller and PTID needs the ready Buyer', () => {
+  const linked = journeyForCase('hnre-case-09876')
+  const fx = linked.createV5InitialState()
+  const act = (state, type, actor, payload = {}) => linked.v5Reducer(state, { type, actor, payload })
+  const content = { title: 'Căn hộ S2-12A 3 PN, 96 m²', askingPrice: 8_450_000_000, area: 96, bedrooms: 3 }
+  const request = { propertyId: 'NPID-HN-09876', scope: 'Độc quyền', startsOn: '2026-08-11', expiresOn: '2026-09-10' }
+
+  // The Môi giới cannot ask for representation until the HouseNow posting has synced.
+  assert.equal(act(fx, V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', request), fx)
+  // Only the fixture's own HouseNow listing code links; a second sync is a no-op, not a new dossier.
+  assert.equal(act(fx, V5_ACTIONS.SYNC_HOUSENOW_POSTING, 'agent', { houseNowListingId: 'HN-LST-00001', propertyId: 'NPID-HN-09876', content }), fx)
+  let state = act(fx, V5_ACTIONS.SYNC_HOUSENOW_POSTING, 'agent', { houseNowListingId: 'HN-LST-79517', propertyId: 'NPID-HN-09876', content })
+  assert.equal(state.records.incomingListing.content.title, content.title)
+  assert.equal(act(state, V5_ACTIONS.SYNC_HOUSENOW_POSTING, 'agent', { houseNowListingId: 'HN-LST-79517', propertyId: 'NPID-HN-09876', content }), state)
+  assert.equal(state.records.listing, null)
+
+  state = act(state, V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', request)
+  assert.equal(linked.projectHouseNowListing(state).verification, null)
+  assert.equal(state.records.listing, null)
+
+  state = act(state, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
+  const verification = linked.projectHouseNowListing(state).verification
+  assert.equal(verification.listingId, 'PLID-HN-00317')
+  assert.equal(verification.propertyId, 'NPID-HN-09876')
+  assert.equal(JSON.stringify(linked.projectHouseNowListing(state)).includes('Trần'), false)
+
+  // The signed-contract declaration is refused until the Buyer confirmed readiness for notarisation.
+  const caseFixtures = caseForId('NPID-HN-09876')
+  assert.equal(act(state, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION, 'agent', caseFixtures.declarationPayload), state)
+  state = act(state, V5_ACTIONS.RECORD_BUYER, 'agent', { buyerRef: caseFixtures.declarationPayload.buyerRef, notaryOffice: caseFixtures.declarationPayload.notaryOffice })
+  assert.equal(act(state, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION, 'agent', caseFixtures.declarationPayload), state)
+  state = act(state, V5_ACTIONS.CONFIRM_NOTARY_READINESS, 'buyer', { accepted: true })
+  state = act(state, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION, 'agent', caseFixtures.declarationPayload)
+  assert.equal(state.records.transaction.id, 'PTID-HN-00117')
+  assert.equal(linked.restoreV5State(linked.serializeV5State(state)).actionLog.length, 6)
 })
