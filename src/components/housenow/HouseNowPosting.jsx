@@ -420,6 +420,7 @@ function SyncStatus({ sync, npid, onRetry, onEdit, onContinue }) {
             <div><dt>NPID</dt><dd>{sync.propertyId}</dd></div>
           </dl>
           <p className="hn-sync__state" data-testid="hn-representation-state"><span className="hn-pill hn-pill--pending">{sync.representationStatus === 'Đã xác nhận' ? 'Đã xác thực quyền đại diện' : 'Chờ xác nhận quyền đại diện'}</span></p>
+          {sync.representationStatus === 'Chờ xác nhận' ? <p>HNRE đã tự động gửi yêu cầu xác nhận quyền đại diện đến Người bán.</p> : null}
           {sync.existing ? <p>NPID này đã được liên kết với tin {sync.listingId}; HNRE không tạo hồ sơ mới.</p> : null}
           <div className="hn-sync__actions"><button type="button" className="hn-button hn-button--primary" onClick={onContinue} data-testid="hn-continue-hnre">Tiếp tục trên HNRE <ArrowCircleRight size={20} aria-hidden="true" /></button></div>
         </div>

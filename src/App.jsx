@@ -502,7 +502,15 @@ export default function App() {
       actor: 'agent',
       payload: { houseNowListingId: fixtures.snapshot.externalListingId, propertyId: fixtures.property.id, content },
     }, fixtures.caseId)
-    return accepted ? outcome(false) : { status: 'failed' }
+    if (!accepted) return { status: 'failed' }
+    // The Môi giới does not sign in to HNRE to ask for rights: syncing sends the Người bán the
+    // representation request with the standard scope and term.
+    dispatchAction({
+      type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION,
+      actor: 'agent',
+      payload: { propertyId: fixtures.property.id, scope: 'Độc quyền', startsOn: '2026-08-11', expiresOn: '2026-09-10' },
+    }, fixtures.caseId)
+    return outcome(false)
   }
 
   function resetHouseNow() {

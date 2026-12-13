@@ -106,6 +106,7 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận → bad
   await expect(page.getByTestId('hn-preview-rows')).toContainText('NPID-HN-09876')
   await page.getByTestId('hn-next').click()
   await expect(page.getByTestId('hn-sync-status')).toContainText('Đã đồng bộ với HNRE')
+  await expect(page.getByTestId('hn-sync-status')).toContainText('HNRE đã tự động gửi yêu cầu xác nhận quyền đại diện đến Người bán.')
 
   // Tiếp tục trên HNRE opens the linked dossier once the Môi giới signs in.
   await page.getByTestId('hn-continue-hnre').click()
@@ -118,8 +119,9 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận → bad
   await expect(incoming).toContainText(TITLE)
   await expect(page.getByTestId('housenow-incoming-ids')).toContainText('HN-LST-79517')
   await expect(page.getByTestId('housenow-incoming-ids')).toContainText('Phạm Q••• M•••')
-  await page.getByRole('button', { name: /Gửi yêu cầu đến Người bán/ }).click()
+  // The request already went out on sync; the Môi giới has nothing to send.
   await expect(page.getByTestId('housenow-incoming-statuses')).toContainText('Chờ xác nhận quyền đại diện')
+  await expect(page.getByRole('button', { name: /Gửi yêu cầu đến Người bán/ })).toHaveCount(0)
 
   // Pending: the HouseNow listing shows no verification badge yet.
   await page.getByTestId('open-housenow-listing').click()
@@ -129,6 +131,9 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận → bad
 
   await page.goto('/')
   await signIn(page, 'seller')
+  await page.goto('/#/vai-tro/seller/cong-viec')
+  await expect(page.getByRole('main')).toContainText('NPID-HN-09876')
+  await expect(page.getByRole('main')).toContainText('Chờ Người bán xác nhận')
   await page.goto('/#/vai-tro/seller/ho-so/NPID-HN-09876')
   await expect(page.getByTestId('housenow-incoming-panel')).toContainText(TITLE)
   await page.getByRole('checkbox', { name: /Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn/ }).check()

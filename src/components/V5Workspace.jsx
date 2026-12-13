@@ -470,7 +470,7 @@ function RepresentationLifecycle({ representation, listing, listingSharing, hous
   const stages = incomingListing ? [
     { label: 'Môi giới đăng tin trên HouseNow', status: incomingListing.houseNowListingId, done: true },
     { label: 'Đồng bộ với HNRE', status: 'Đã đồng bộ với HNRE', done: true },
-    { label: 'Môi giới gửi yêu cầu', status: requested ? 'Đã gửi' : 'Chưa gửi', done: requested },
+    { label: 'HNRE gửi yêu cầu đến Người bán', status: requested ? 'Đã gửi tự động' : 'Chưa gửi', done: requested },
     {
       label: 'Người bán xác nhận',
       status: confirmed ? 'Đã xác nhận' : representation?.status === 'Đã từ chối' ? 'Đã từ chối' : requested ? 'Chờ xác nhận' : 'Chưa bắt đầu',

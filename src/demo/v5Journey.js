@@ -34,7 +34,8 @@ export const V5_ACTIONS = Object.freeze({
 // Builds the journey engine for one case. Every case runs the same rules; only its fixtures differ.
 function createJourney(fx) {
   const LISTING_POSTED_AT = '2026-08-10T09:00:00+07:00'
-  const REPRESENTATION_REQUESTED_AT = '2026-08-11T08:38:00+07:00'
+  // A HouseNow-origin request is sent automatically the moment the posting syncs to HNRE.
+  const REPRESENTATION_REQUESTED_AT = fx.houseNowOrigin ? '2026-08-10T09:01:00+07:00' : '2026-08-11T08:38:00+07:00'
   const REPRESENTATION_DECLINED_AT = '2026-08-11T15:20:00+07:00'
   const REPRESENTATION_DECLINE_READ_AT = '2026-08-11T15:25:00+07:00'
   const REPRESENTATION_REREQUESTED_AT = '2026-08-11T16:00:00+07:00'
