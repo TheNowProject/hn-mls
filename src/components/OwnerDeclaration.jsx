@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, CheckCircle, MagnifyingGlass, Warning } from '@p
 import {
   DECLARATION_STATUS,
   OWNER_DECLARATION_ACTIONS,
+  isInitialOwnerDeclarationState,
   TRANSACTION_SIGNALS,
   searchBrokers,
   signalById,
@@ -48,12 +49,12 @@ function IdentityRow({ signal, record }) {
   )
 }
 
-/** Vận hành HNRE: delivers one of the two source signals, or clears both. */
+/** Vận hành HNRE: where the two preloaded source signals stand, and a reset back to the start. */
 export function SignalSimulator({ state, onDispatch }) {
   return (
     <>
       <header className="v5-workspace-heading">
-        <div><span className="v5-eyebrow">Vận hành HNRE</span><h1>Tín hiệu giao dịch từ nguồn ngoài</h1><p>Mô phỏng hai nguồn gửi tín hiệu về Bất động sản chưa có Tin bán trên HNRE. Tín hiệu chỉ gửi thông báo và điền sẵn thông tin; Người bán vẫn phải tự xác nhận và khai giao dịch.</p></div>
+        <div><span className="v5-eyebrow">Vận hành HNRE</span><h1>Tín hiệu giao dịch từ nguồn ngoài</h1><p>Hai nguồn đã gửi tín hiệu về Bất động sản chưa có Tin bán trên HNRE, và Người bán đã nhận thông báo. Tín hiệu chỉ gửi thông báo và điền sẵn thông tin; Người bán vẫn phải tự xác nhận và khai giao dịch.</p></div>
       </header>
       <p className="od-callout" data-testid="signal-simulation-note"><Warning aria-hidden="true" />HNRE chưa kết nối trực tiếp với hệ thống 357 hay VPĐKĐĐ; tín hiệu dưới đây được tạo trong trình duyệt.</p>
       <div className="od-signal-grid">
@@ -62,7 +63,7 @@ export function SignalSimulator({ state, onDispatch }) {
           const recipient = findDemoAccount(signal.sellerUsername)
           return (
             <section key={signal.id} className="v5-panel od-signal" data-testid={`signal-${signal.source}`}>
-              <header><div><span className="v5-eyebrow">{signal.scenario}</span><h2>{signal.scenarioTitle}</h2></div>{record ? <Status>{record.status}</Status> : <Status>Chưa đồng bộ</Status>}</header>
+              <header><div><span className="v5-eyebrow">{signal.scenario}</span><h2>{signal.scenarioTitle}</h2></div><Status>{record.status}</Status></header>
               <dl className="v5-facts v5-facts--compact">
                 <div><dt>Nguồn</dt><dd>{signal.sourceLabel}</dd></div>
                 <div><dt>Mã bản ghi nguồn</dt><dd className="v5-mono">{signal.sourceRecordId}</dd></div>
@@ -70,25 +71,15 @@ export function SignalSimulator({ state, onDispatch }) {
                 <div><dt>Trên HNRE</dt><dd>Chưa có Tin bán hoặc giao dịch</dd></div>
                 <div><dt>Người nhận thông báo</dt><dd>{recipient?.displayName} · Người bán<span className="v5-secondary-identity">{signal.source === 'vpdkdd' ? 'Bên chuyển nhượng, không phải chủ sở hữu mới' : 'Bên bán theo khai báo của VPCC'}</span></dd></div>
                 <div><dt>{signal.sourceDateLabel}</dt><dd>{formatDate(signal.sourceDate)}</dd></div>
+                <div><dt>Đã gửi thông báo</dt><dd data-testid={`signal-sent-${signal.source}`}>{formatDateTime(record.receivedAt)}</dd></div>
               </dl>
-              <div className="v5-form-actions">
-                <button
-                  type="button"
-                  className="v5-primary-button"
-                  disabled={Boolean(record)}
-                  onClick={() => onDispatch({ type: OWNER_DECLARATION_ACTIONS.RECEIVE_SIGNAL, payload: { signalId: signal.id } })}
-                  data-testid={`trigger-${signal.source}`}
-                >
-                  {record ? `Đã gửi thông báo lúc ${formatDateTime(record.receivedAt)}` : 'Đồng bộ tín hiệu và gửi thông báo'}
-                </button>
-              </div>
             </section>
           )
         })}
       </div>
       <div className="od-reset">
-        <button type="button" className="v5-secondary-button" disabled={!Object.keys(state.signals).length} onClick={() => onDispatch({ type: OWNER_DECLARATION_ACTIONS.RESET })} data-testid="reset-signals">Đặt lại hai tình huống</button>
-        <span>Xóa thông báo và khai báo của cả hai tình huống để làm lại nhánh có hoặc không thông qua môi giới.</span>
+        <button type="button" className="v5-secondary-button" disabled={isInitialOwnerDeclarationState(state)} onClick={() => onDispatch({ type: OWNER_DECLARATION_ACTIONS.RESET })} data-testid="reset-signals">Đặt lại hai tình huống</button>
+        <span>Đưa cả hai thông báo của Người bán về trạng thái Chờ khai báo để làm lại nhánh có hoặc không thông qua môi giới.</span>
       </div>
     </>
   )

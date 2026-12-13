@@ -1,18 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { signIn } from './demoAuth.js'
 
-async function triggerSignals(page, ...sources) {
-  await signIn(page, 'vmls')
-  await page.goto('/#/vai-tro/vmls/tin-hieu-nguon')
-  for (const source of sources) {
-    await page.getByTestId(`trigger-${source}`).click()
-    await expect(page.getByTestId(`signal-${source}`)).toContainText('Chờ khai báo')
-  }
-}
-
 async function openSellerNotification(page, text) {
   await signIn(page, 'seller')
-  await expect(page.getByTestId('dash-notifications')).toContainText(/\d/)
+  await expect(page.getByTestId('dash-notifications')).toContainText('2')
   await page.getByTestId('dash-notifications').click()
   const item = page.getByTestId('role-inbox').getByRole('button', { name: new RegExp(text) })
   await expect(item).toContainText('Chờ khai báo')
@@ -21,7 +12,6 @@ async function openSellerNotification(page, text) {
 }
 
 test('VPCC signal: seller declares a transaction through a broker found on HNRE', async ({ page }) => {
-  await triggerSignals(page, 'vpcc357')
   await openSellerNotification(page, 'hệ thống 357')
 
   const check = page.getByTestId('declaration-check')
@@ -55,7 +45,6 @@ test('VPCC signal: seller declares a transaction through a broker found on HNRE'
 })
 
 test('VPĐKĐĐ result: leaving keeps it pending, then the seller declares without a broker', async ({ page }) => {
-  await triggerSignals(page, 'vpdkdd')
   await openSellerNotification(page, 'kết quả sang tên')
   await expect(page.getByTestId('declaration-check')).toContainText('Kết quả sang tên từ VPĐKĐĐ')
 
@@ -78,8 +67,7 @@ test('VPĐKĐĐ result: leaving keeps it pending, then the seller declares witho
   await expect(page.getByTestId('declaration-success')).toBeVisible()
 })
 
-test('seller can reject a signal, and Vận hành can reset both scenarios', async ({ page }) => {
-  await triggerSignals(page, 'vpcc357')
+test('seller can reject a signal, and Vận hành resets it to waiting', async ({ page }) => {
   await openSellerNotification(page, 'hệ thống 357')
   await page.getByTestId('report-mismatch').click()
   await page.getByLabel('Tôi không phải người bán trong giao dịch này').check()
@@ -90,9 +78,9 @@ test('seller can reject a signal, and Vận hành can reset both scenarios', asy
   await page.goto('/#/vai-tro/vmls/tin-hieu-nguon')
   await expect(page.getByTestId('signal-vpcc357')).toContainText('Đã phản hồi sai thông tin')
   await page.getByTestId('reset-signals').click()
-  await expect(page.getByTestId('trigger-vpcc357')).toBeEnabled()
+  await expect(page.getByTestId('signal-vpcc357')).toContainText('Chờ khai báo')
+  await expect(page.getByTestId('reset-signals')).toBeDisabled()
 
-  await signIn(page, 'seller')
-  await page.goto('/#/vai-tro/seller/khai-bao/TH-357-HN-0701')
-  await expect(page).toHaveURL(/#\/vai-tro\/seller\/thong-bao$/)
+  await openSellerNotification(page, 'hệ thống 357')
+  await expect(page.getByTestId('confirm-seller')).toBeVisible()
 })

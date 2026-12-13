@@ -560,7 +560,6 @@ export default function App() {
   }
   const dispatchDeclaration = useCallback((action) => {
     setDeclarations((current) => ownerDeclarationReducer(current, action))
-    if (action.type === OWNER_DECLARATION_ACTIONS.RECEIVE_SIGNAL) setAnnouncement('Đã gửi thông báo đến Người bán.')
     if (action.type === OWNER_DECLARATION_ACTIONS.SUBMIT_DECLARATION) setAnnouncement('Đã tiếp nhận khai báo giao dịch.')
     if (action.type === OWNER_DECLARATION_ACTIONS.RESET) setAnnouncement('Đã đặt lại hai tình huống.')
   }, [])

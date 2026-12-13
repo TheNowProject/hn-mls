@@ -3,6 +3,9 @@ import { loginAs, openDeclaration, openRepresentationRegistration, signIn } from
 
 const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v8'
 
+// Người bán starts with 2 unread invitations to declare a transaction (357/VPCC and VPĐKĐĐ), so a
+// journey notification shows as 3 unread on the seller's bell.
+
 async function openRole(page, roleId) {
   await loginAs(page, roleId)
 }
@@ -59,7 +62,7 @@ async function completeRepresentation(page) {
   await expect(actionBar.getByTestId('open-declaration')).toBeDisabled()
 
   await switchRole(page, 'seller')
-  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/1 chưa đọc/)
+  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/3 chưa đọc/)
   await openNotifications(page)
   await page.getByTestId('role-inbox').getByRole('button', {
     name: /Có yêu cầu xác nhận quyền đại diện/,
@@ -166,7 +169,7 @@ test('Người bán xác nhận quyền và dữ liệu chia sẻ trước khi M
   await expect(page.getByTestId('confirm-representation')).toHaveCount(0)
 
   await switchRole(page, 'seller')
-  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/1 chưa đọc/)
+  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/3 chưa đọc/)
   await page.getByTestId('notification-bell').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/thong-bao$/)
   await page.getByTestId('role-inbox').getByRole('button', {
@@ -341,7 +344,7 @@ test('sáu lần đồng bộ tạo đúng Seller notification, hai dòng đã �
   await advance.click()
   await expect(page.getByTestId('processing-panel')).toContainText('Cần thực hiện nghĩa vụ tài chính')
   await switchRole(page, 'seller')
-  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/1 chưa đọc/)
+  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/3 chưa đọc/)
   await openNotifications(page)
   await expect(page.getByTestId('role-inbox')).toContainText('Có thông báo nghĩa vụ tài chính')
   await expect(page.getByTestId('role-inbox')).toContainText('Cần thực hiện ngoài HNRE')
@@ -351,7 +354,7 @@ test('sáu lần đồng bộ tạo đúng Seller notification, hai dòng đã �
   await page.getByTestId('role-inbox').getByRole('button', { name: /Có thông báo nghĩa vụ tài chính/ }).click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/PTID-HN-00062$/)
   await expect(page.locator('#dossier')).toBeFocused()
-  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName('Thông báo')
+  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/2 chưa đọc/)
 
   await switchRole(page, 'vmls')
   await advance.click()
@@ -574,7 +577,7 @@ test('Người bán từ chối cấp quyền đại diện, Môi giới nhận 
   await expect(page.getByTestId('representation-lifecycle')).toContainText('Chờ xác nhận')
 
   await switchRole(page, 'seller')
-  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/1 chưa đọc/)
+  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/3 chưa đọc/)
   await openNotifications(page)
   await page.getByTestId('role-inbox').getByRole('button', { name: /Môi giới gửi lại yêu cầu xác nhận quyền đại diện/ }).click()
   await page.getByRole('checkbox', { name: /Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn/ }).check()

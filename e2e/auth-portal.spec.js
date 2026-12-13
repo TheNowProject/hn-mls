@@ -324,7 +324,8 @@ test('đăng xuất rồi đăng nhập vai trò khác tiếp tục cùng hành 
   await expect(page.getByTestId('representation-lifecycle')).toContainText('Chờ xác nhận')
 
   await loginAs(page, 'seller')
-  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/1 chưa đọc/)
+  // 1 from this journey plus the 2 preloaded declaration invitations.
+  await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/3 chưa đọc/)
   await page.getByRole('checkbox', {
     name: /Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn/,
   }).check()

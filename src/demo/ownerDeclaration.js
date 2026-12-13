@@ -4,9 +4,10 @@
 // on the 357 system, or a transfer result from the land registration office (VPĐKĐĐ), arrives for a
 // property that never had a Tin bán on HNRE. The signal only notifies the seller and prefills the
 // form: HNRE holds no declared transaction until the seller confirms and submits one.
-// Both sources are simulated in the browser; there is no live 357 or VPĐKĐĐ connection.
+// Both sources are simulated in the browser; there is no live 357 or VPĐKĐĐ connection, and both
+// signals arrive preloaded so the seller can start without Vận hành syncing them first.
 
-export const OWNER_DECLARATION_STORAGE_KEY = 'hnre:owner-declarations:2026-12:v1'
+export const OWNER_DECLARATION_STORAGE_KEY = 'hnre:owner-declarations:2026-12:v2'
 
 export const DECLARATION_STATUS = Object.freeze({
   pending: 'Chờ khai báo',
@@ -15,7 +16,6 @@ export const DECLARATION_STATUS = Object.freeze({
 })
 
 export const OWNER_DECLARATION_ACTIONS = Object.freeze({
-  RECEIVE_SIGNAL: 'RECEIVE_SIGNAL',
   MARK_READ: 'MARK_READ',
   SUBMIT_DECLARATION: 'SUBMIT_DECLARATION',
   REPORT_MISMATCH: 'REPORT_MISMATCH',
@@ -95,8 +95,26 @@ export function signalById(id) {
   return TRANSACTION_SIGNALS.find((signal) => signal.id === id) ?? null
 }
 
+// When each preloaded signal reached HNRE: the morning after its source record.
+const PRELOADED_AT = Object.freeze({
+  'TH-357-HN-0701': '2026-12-09T02:15:00.000Z',
+  'TH-VPDK-HN-0702': '2026-12-11T03:40:00.000Z',
+})
+
+/** The starting state, and the state a reset returns to: both invitations waiting, unread. */
 export function createOwnerDeclarationState() {
-  return { version: 1, signals: {} }
+  return {
+    version: 1,
+    signals: Object.fromEntries(TRANSACTION_SIGNALS.map((signal) => [
+      signal.id,
+      { status: DECLARATION_STATUS.pending, receivedAt: PRELOADED_AT[signal.id], readAt: null, declaration: null, feedback: null },
+    ])),
+  }
+}
+
+/** Whether nothing has happened since the starting state, so a reset would change nothing. */
+export function isInitialOwnerDeclarationState(state) {
+  return JSON.stringify(state) === JSON.stringify(createOwnerDeclarationState())
 }
 
 function normalize(value) {
@@ -170,7 +188,7 @@ function receiptId(signal) {
 export function ownerDeclarationReducer(state, action) {
   const at = action.at ?? new Date().toISOString()
   if (action.type === OWNER_DECLARATION_ACTIONS.RESET) {
-    return Object.keys(state.signals).length ? createOwnerDeclarationState() : state
+    return isInitialOwnerDeclarationState(state) ? state : createOwnerDeclarationState()
   }
   const signal = signalById(action.payload?.signalId)
   if (!signal) return state
@@ -178,9 +196,6 @@ export function ownerDeclarationReducer(state, action) {
   const put = (record) => ({ ...state, signals: { ...state.signals, [signal.id]: record } })
 
   switch (action.type) {
-    case OWNER_DECLARATION_ACTIONS.RECEIVE_SIGNAL:
-      // One source record syncs once; a repeated sync must not notify the seller again.
-      return current ? state : put({ status: DECLARATION_STATUS.pending, receivedAt: at, readAt: null, declaration: null, feedback: null })
     case OWNER_DECLARATION_ACTIONS.MARK_READ:
       return current && !current.readAt ? put({ ...current, readAt: at }) : state
     case OWNER_DECLARATION_ACTIONS.SUBMIT_DECLARATION: {
