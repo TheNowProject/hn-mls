@@ -2069,7 +2069,7 @@ button.v5-property-row:focus-visible {
   display: flex;
   gap: 0.6rem;
   margin: 0;
-  padding: 0 1.25rem 1rem;
+  padding: 1rem 1.25rem;
   overflow-x: auto;
   list-style: none;
 }
