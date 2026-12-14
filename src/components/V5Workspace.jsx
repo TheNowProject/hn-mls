@@ -34,7 +34,7 @@ import {
   PRIMARY_DECLARATION_PAYLOAD,
   TRANSACTION_357_FIXTURE,
 } from '../demo/v5Data.js'
-import { V5_ACTIONS } from '../demo/v5Journey.js'
+import { HOUSENOW_HIDEABLE_FIELDS, V5_ACTIONS } from '../demo/v5Journey.js'
 import { HANOI_NOTARY_OFFICES, NOTARY_WARDS } from '../demo/notaryOffices.js'
 import { HANOI_WARDS } from '../demo/hanoiWards.js'
 import { useListingMedia } from './housenow/houseNowMedia.js'
@@ -535,18 +535,25 @@ function HouseNowIncomingPanel({ incoming, representation, listing, distribution
   const verified = representation?.status === 'Đã xác nhận' && distribution?.status === 'Đã phát hành'
   const { photos } = useListingMedia(incoming.houseNowListingId)
   const [editing, setEditing] = useState(false)
-  const details = [
-    ['Mã căn', content.unitCode],
-    ['Tầng', content.floor],
-    ['Tòa', content.tower],
-    ['Số toilet', content.bathroomCount],
-    ...Object.entries(SHEETS).map(([key, sheet]) => [sheet.title, content[key]]),
-  ].filter(([, value]) => value)
+  const hidden = incoming.hiddenFields ?? []
+  const facts = [
+    ['Giá', 'askingPrice', formatMoney(content.askingPrice)],
+    ['Diện tích', 'area', formatArea(content.area)],
+    ['Phòng ngủ', 'bedrooms', content.bedrooms],
+    ['Dự án', 'project', content.project],
+    ['Địa chỉ', 'address', content.address],
+    ['Mã căn', 'unitCode', content.unitCode],
+    ['Tầng', 'floor', content.floor],
+    ['Tòa', 'tower', content.tower],
+    ['Số toilet', 'bathroomCount', content.bathroomCount],
+    ...Object.entries(SHEETS).map(([key, sheet]) => [sheet.title, key, content[key]]),
+  ].filter(([, , value]) => value !== undefined && value !== '')
+  const privateTag = (field) => (hidden.includes(field) ? <span className="v5-private-tag">Không công khai</span> : null)
   return (
     <section className="v5-panel" data-testid="housenow-incoming-panel">
       <header>
         <div>
-          <span className="v5-eyebrow">Tin đăng từ HouseNow</span><h2>{content.title}</h2>
+          <span className="v5-eyebrow">Tin đăng từ HouseNow</span><h2>{content.title}{privateTag('title')}</h2>
           <p data-testid="housenow-content-source">{incoming.sellerEditedAt
             ? `Người bán đã chỉnh sửa lúc ${formatTimestamp(incoming.sellerEditedAt)}; HouseNow và HNRE hiển thị thông tin theo Người bán.`
             : 'Nội dung Môi giới đã nhập trên HouseNow, giữ nguyên khi đồng bộ sang HNRE.'}</p>
@@ -562,14 +569,10 @@ function HouseNowIncomingPanel({ incoming, representation, listing, distribution
         <div><dt>Mã tin HouseNow</dt><dd className="v5-mono">{incoming.houseNowListingId}</dd></div>
         <div><dt>NPID (Bất động sản)</dt><dd className="v5-mono">{incoming.propertyId}</dd></div>
         <div><dt>PLID (Tin bán HNRE)</dt><dd className="v5-mono">{listing?.id ?? 'Cấp sau khi Người bán xác nhận'}</dd></div>
-        <div><dt>Giá</dt><dd>{formatMoney(content.askingPrice)}</dd></div>
-        <div><dt>Diện tích</dt><dd>{formatArea(content.area)}</dd></div>
-        {content.bedrooms !== undefined ? <div><dt>Phòng ngủ</dt><dd>{content.bedrooms}</dd></div> : null}
-        {content.address ? <div><dt>Địa chỉ</dt><dd>{content.address}</dd></div> : null}
-        {details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {facts.map(([label, field, value]) => <div key={field}><dt>{label}{privateTag(field)}</dt><dd>{value}</dd></div>)}
         <div><dt>Môi giới</dt><dd>{incoming.broker.maskedName}<span className="v5-secondary-identity">{incoming.broker.organization}</span></dd></div>
       </dl>
-      {content.description ? <p className="v5-housenow-description">{content.description}</p> : null}
+      {content.description ? <p className="v5-housenow-description">{privateTag('description')}{content.description}</p> : null}
       <dl className="v5-facts v5-facts--compact" aria-label="Trạng thái tin đăng" data-testid="housenow-incoming-statuses">
         <div><dt>Đồng bộ</dt><dd><StatusBadge>Đã đồng bộ với HNRE</StatusBadge></dd></div>
         <div><dt>Quyền đại diện</dt><dd><StatusBadge>{representation?.status === 'Chưa gửi' ? 'Chưa gửi yêu cầu' : representation?.status === 'Chờ xác nhận' ? 'Chờ xác nhận quyền đại diện' : representation?.status ?? 'Chưa gửi yêu cầu'}</StatusBadge></dd></div>
@@ -582,7 +585,7 @@ function HouseNowIncomingPanel({ incoming, representation, listing, distribution
       </div>
       {editing ? (
         <WorkspaceDialog label="Chỉnh sửa tin đăng" testId="housenow-edit-dialog" onClose={() => setEditing(false)}>
-          <HouseNowListingEditForm content={content} onDispatch={onDispatch} onDone={() => setEditing(false)} />
+          <HouseNowListingEditForm content={content} hiddenFields={incoming.hiddenFields} onDispatch={onDispatch} onDone={() => setEditing(false)} />
         </WorkspaceDialog>
       ) : null}
     </section>
@@ -607,17 +610,37 @@ function ListingCreatedPanel({ listing, representation }) {
   )
 }
 
-// The Người bán corrects what the Môi giới entered. Saving replaces the posting's content on HNRE
-// and HouseNow; photos stay the ones the Môi giới uploaded.
-function HouseNowListingEditForm({ content, onDispatch, onDone }) {
+// One field of the Người bán's edit form, with the switch that keeps it on or off the public listing.
+function HouseNowEditField({ id, label, field, hiddenFields, onToggle, wide = false, children }) {
+  const isPublic = !hiddenFields.includes(field)
+  return (
+    <div className={`v5-edit-field${wide ? ' v5-form-grid__wide' : ''}${isPublic ? '' : ' is-private'}`}>
+      <div className="v5-edit-field__head">
+        <label htmlFor={id}>{label}</label>
+        <label className="v5-public-switch">
+          <input type="checkbox" role="switch" checked={isPublic} onChange={() => onToggle(field)} aria-label={`Công khai ${label}`} data-testid={`public-${field}`} />
+          <span>{isPublic ? 'Công khai' : 'Không công khai'}</span>
+        </label>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+// The Người bán corrects what the Môi giới entered and chooses which fields the public sees.
+// Saving replaces the posting's content on HNRE and HouseNow; photos stay the Môi giới's and stay public.
+function HouseNowListingEditForm({ content, hiddenFields: savedHidden = [], onDispatch, onDone }) {
   const [form, setForm] = useState(() => ({
     ...content,
     bedroomCount: content.bedroomLabel ? content.bedroomLabel.replace(' PN', '') : String(content.bedrooms ?? 'Studio'),
     askingPrice: String(content.askingPrice),
     area: String(content.area),
   }))
+  const [hiddenFields, setHiddenFields] = useState(savedHidden)
   const [error, setError] = useState('')
   const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
+  const toggle = (field) => setHiddenFields((current) => (current.includes(field) ? current.filter((item) => item !== field) : [...current, field]))
+  const fieldProps = { hiddenFields, onToggle: toggle }
 
   function submit(event) {
     event.preventDefault()
@@ -628,20 +651,23 @@ function HouseNowListingEditForm({ content, onDispatch, onDone }) {
       return
     }
     const { bedroomCount, ...rest } = form
-    const next = {
+    const next = JSON.parse(JSON.stringify({
       ...rest,
       ...bedroomFields(bedroomCount),
       title: form.title.trim(),
       description: form.description.trim(),
+      project: form.project?.trim() || undefined,
+      address: form.address?.trim() || undefined,
       unitCode: form.unitCode?.trim() || undefined,
       floor: form.floor?.trim() || undefined,
       tower: form.tower?.trim() || undefined,
       mainEntranceDirection: form.mainEntranceDirection || undefined,
       askingPrice: Number(form.askingPrice),
       area,
-    }
-    const unchanged = JSON.stringify(JSON.parse(JSON.stringify(next))) === JSON.stringify(content)
-    if (unchanged || onDispatch({ type: V5_ACTIONS.EDIT_HOUSENOW_LISTING, actor: 'seller', payload: { content: JSON.parse(JSON.stringify(next)) } })) {
+    }))
+    const hidden = HOUSENOW_HIDEABLE_FIELDS.filter((field) => hiddenFields.includes(field))
+    const unchanged = JSON.stringify(next) === JSON.stringify(content) && JSON.stringify(hidden) === JSON.stringify(savedHidden)
+    if (unchanged || onDispatch({ type: V5_ACTIONS.EDIT_HOUSENOW_LISTING, actor: 'seller', payload: { content: next, hiddenFields: hidden } })) {
       onDone()
       return
     }
@@ -653,23 +679,27 @@ function HouseNowListingEditForm({ content, onDispatch, onDone }) {
       <header>
         <div><span className="v5-eyebrow">Tin đăng HouseNow</span><h2>Chỉnh sửa tin đăng</h2></div>
       </header>
-      <p>Thông tin Người bán lưu sẽ thay thế thông tin Môi giới đã nhập, trên cả HNRE và HouseNow.</p>
+      <p>Thông tin Người bán lưu sẽ thay thế thông tin Môi giới đã nhập, trên cả HNRE và HouseNow. Tắt "Công khai" để ẩn một thông tin khỏi tin đăng; hình ảnh luôn được công khai.</p>
       <div className="v5-form-grid">
-        <label className="v5-form-grid__wide"><span>Tiêu đề</span><input value={form.title} onChange={update('title')} maxLength={256} required /></label>
-        <label className="v5-form-grid__wide"><span>Mô tả</span><textarea value={form.description} onChange={update('description')} rows={5} /></label>
-        <label><span>Giá bán (VND)</span><MoneyInput value={form.askingPrice} onChange={(value) => setForm((current) => ({ ...current, askingPrice: value }))} required /></label>
-        <label><span>Diện tích sử dụng (m²)</span><input inputMode="decimal" value={form.area} onChange={update('area')} required /></label>
-        <label><span>Số phòng ngủ</span><select value={form.bedroomCount} onChange={update('bedroomCount')}>{BEDROOM_OPTIONS.map((option) => <option key={option}>{option}</option>)}</select></label>
-        <label><span>Số toilet</span><select value={form.bathroomCount} onChange={update('bathroomCount')}>{BATHROOM_OPTIONS.map((option) => <option key={option}>{option}</option>)}</select></label>
+        <HouseNowEditField id="hn-edit-title" label="Tiêu đề" field="title" wide {...fieldProps}><input id="hn-edit-title" value={form.title} onChange={update('title')} maxLength={256} required /></HouseNowEditField>
+        <HouseNowEditField id="hn-edit-description" label="Mô tả" field="description" wide {...fieldProps}><textarea id="hn-edit-description" value={form.description} onChange={update('description')} rows={5} /></HouseNowEditField>
+        <HouseNowEditField id="hn-edit-project" label="Dự án" field="project" {...fieldProps}><input id="hn-edit-project" value={form.project ?? ''} onChange={update('project')} /></HouseNowEditField>
+        <HouseNowEditField id="hn-edit-address" label="Địa chỉ" field="address" {...fieldProps}><input id="hn-edit-address" value={form.address ?? ''} onChange={update('address')} /></HouseNowEditField>
+        <HouseNowEditField id="hn-edit-price" label="Giá bán (VND)" field="askingPrice" {...fieldProps}><MoneyInput id="hn-edit-price" value={form.askingPrice} onChange={(value) => setForm((current) => ({ ...current, askingPrice: value }))} required /></HouseNowEditField>
+        <HouseNowEditField id="hn-edit-area" label="Diện tích sử dụng (m²)" field="area" {...fieldProps}><input id="hn-edit-area" inputMode="decimal" value={form.area} onChange={update('area')} required /></HouseNowEditField>
+        <HouseNowEditField id="hn-edit-bedrooms" label="Số phòng ngủ" field="bedrooms" {...fieldProps}><select id="hn-edit-bedrooms" value={form.bedroomCount} onChange={update('bedroomCount')}>{BEDROOM_OPTIONS.map((option) => <option key={option}>{option}</option>)}</select></HouseNowEditField>
+        <HouseNowEditField id="hn-edit-bathrooms" label="Số toilet" field="bathroomCount" {...fieldProps}><select id="hn-edit-bathrooms" value={form.bathroomCount} onChange={update('bathroomCount')}>{BATHROOM_OPTIONS.map((option) => <option key={option}>{option}</option>)}</select></HouseNowEditField>
         {Object.entries(SHEETS).map(([key, sheet]) => (
-          <label key={key}><span>{sheet.title}</span><select value={form[key] ?? ''} onChange={update(key)} required={sheet.required}>
-            {sheet.required ? null : <option value="">Chưa chọn</option>}
-            {sheet.options.map((option) => <option key={option}>{option}</option>)}
-          </select></label>
+          <HouseNowEditField key={key} id={`hn-edit-${key}`} label={sheet.title} field={key} {...fieldProps}>
+            <select id={`hn-edit-${key}`} value={form[key] ?? ''} onChange={update(key)} required={sheet.required}>
+              {sheet.required ? null : <option value="">Chưa chọn</option>}
+              {sheet.options.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </HouseNowEditField>
         ))}
-        <label><span>Mã căn</span><input value={form.unitCode ?? ''} onChange={update('unitCode')} /></label>
-        <label><span>Tầng</span><input value={form.floor ?? ''} onChange={update('floor')} /></label>
-        <label><span>Tòa</span><input value={form.tower ?? ''} onChange={update('tower')} /></label>
+        <HouseNowEditField id="hn-edit-unit" label="Mã căn" field="unitCode" {...fieldProps}><input id="hn-edit-unit" value={form.unitCode ?? ''} onChange={update('unitCode')} /></HouseNowEditField>
+        <HouseNowEditField id="hn-edit-floor" label="Tầng" field="floor" {...fieldProps}><input id="hn-edit-floor" value={form.floor ?? ''} onChange={update('floor')} /></HouseNowEditField>
+        <HouseNowEditField id="hn-edit-tower" label="Tòa" field="tower" {...fieldProps}><input id="hn-edit-tower" value={form.tower ?? ''} onChange={update('tower')} /></HouseNowEditField>
       </div>
       {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
       <button className="v5-primary-button" type="submit" data-testid="save-housenow-listing">Lưu thay đổi <Check weight="bold" aria-hidden="true" /></button>

@@ -91,18 +91,22 @@ export default function HouseNowDetail({ listing, onNavigate, onReset }) {
   const { photos, video } = useListingMedia(listing.id)
   const cover = photos[photoIndex] ?? photos[0]
   const bedrooms = content.bedroomLabel ?? (content.bedrooms ? `${content.bedrooms} PN` : null)
+  // A field the Người bán chose not to make public is absent from the content.
+  const title = content.title ?? 'Căn hộ chung cư'
+  const hasPrice = content.askingPrice !== undefined
+  const area = content.area !== undefined ? `${content.area} m²` : null
 
   return (
     <div className="hn-app hn-app--site">
       <HouseNowHeader onNavigate={onNavigate} onReset={onReset} />
       <main className="hn-detail" data-testid="hn-listing-detail">
         <nav className="hn-breadcrumbs" aria-label="Đường dẫn">
-          <a href="#/housenow">HouseNow</a><span>›</span><span>Căn hộ chung cư</span><span>›</span><span>{content.project}</span><span>›</span><span aria-current="page">{content.title}</span>
+          <a href="#/housenow">HouseNow</a><span>›</span><span>Căn hộ chung cư</span><span>›</span>{content.project ? <><span>{content.project}</span><span>›</span></> : null}<span aria-current="page">{title}</span>
         </nav>
         <div className="hn-detail__grid">
           <div className="hn-detail__main">
             <div className="hn-gallery">
-              {cover ? <img src={cover.src} alt={`${content.title} - ảnh ${photoIndex + 1}`} /> : <div className="hn-gallery__empty"><House size={56} weight="duotone" aria-hidden="true" /></div>}
+              {cover ? <img src={cover.src} alt={`${title} - ảnh ${photoIndex + 1}`} /> : <div className="hn-gallery__empty"><House size={56} weight="duotone" aria-hidden="true" /></div>}
             </div>
             {photos.length > 1 ? (
               <ul className="hn-gallery__thumbs">
@@ -116,17 +120,17 @@ export default function HouseNowDetail({ listing, onNavigate, onReset }) {
             <section className="hn-general">
               <div className="hn-general__price-row">
                 <div>
-                  <span className="hn-price">{roundedCurrency(content.askingPrice)}</span>
-                  <b className="hn-price-per">~{(content.askingPrice / content.area / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu/m²</b>
+                  <span className="hn-price" data-testid="hn-detail-price">{hasPrice ? roundedCurrency(content.askingPrice) : 'Giá thỏa thuận'}</span>
+                  {hasPrice && area ? <b className="hn-price-per">~{(content.askingPrice / content.area / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu/m²</b> : null}
                 </div>
                 <ul className="hn-chips">
                   <li><Bed size={20} aria-hidden="true" />{bedrooms ?? '--'}</li>
                   <li><Bathtub size={20} aria-hidden="true" />{content.bathroomCount ? `${content.bathroomCount} WC` : '--'}</li>
-                  <li><Ruler size={20} aria-hidden="true" />{content.area} m²</li>
+                  <li><Ruler size={20} aria-hidden="true" />{area ?? '--'}</li>
                 </ul>
               </div>
               <div className="hn-title-row">
-                <h1 data-testid="hn-detail-title">{content.title}</h1>
+                <h1 data-testid="hn-detail-title">{title}</h1>
                 {verification ? (
                   <button type="button" className="hn-verified-tag" onClick={() => setOpen(true)} data-testid="hn-verified-badge">
                     <SealCheck size={16} weight="fill" aria-hidden="true" /><span>Đã xác thực quyền đại diện</span>
@@ -134,22 +138,24 @@ export default function HouseNowDetail({ listing, onNavigate, onReset }) {
                 ) : null}
               </div>
               <div className="hn-general__meta">
-                <p>{content.address}</p>
+                {content.address ? <p>{content.address}</p> : null}
                 <span>Đăng ngày {onlyDate(listing.postedAt)}</span>
               </div>
             </section>
 
-            <section className="hn-content-item">
-              <SectionTitle>Mô tả</SectionTitle>
-              <p className="hn-description">{content.description}</p>
-            </section>
+            {content.description ? (
+              <section className="hn-content-item">
+                <SectionTitle>Mô tả</SectionTitle>
+                <p className="hn-description">{content.description}</p>
+              </section>
+            ) : null}
 
             <section className="hn-content-item">
               <SectionTitle>Chi tiết</SectionTitle>
               <div className="hn-detail-group">
                 <DetailCell icon={Bed} label="Phòng ngủ" value={bedrooms} />
                 <DetailCell icon={Bathtub} label="Số phòng tắm / WC" value={content.bathroomCount} />
-                <DetailCell icon={Ruler} label="Diện tích thông thuỷ" value={`${content.area} m²`} />
+                <DetailCell icon={Ruler} label="Diện tích thông thuỷ" value={area} />
               </div>
               <hr />
               <div className="hn-detail-group">

@@ -13,6 +13,24 @@ import {
 import { PRIMARY_CASE, V5_CASES } from './v5Cases.js'
 import { HANOI_WARDS } from './hanoiWards.js'
 
+// Tin đăng fields the Người bán may keep off the public HouseNow listing and Tin bán. Photos are
+// always public. `bedrooms` covers both the count and HouseNow's label for it.
+export const HOUSENOW_HIDEABLE_FIELDS = Object.freeze([
+  'title', 'description', 'project', 'address', 'askingPrice', 'area', 'bedrooms', 'bathroomCount',
+  'mainEntranceDirection', 'balconyDirection', 'handoverStatus', 'paperworkStatus', 'furnishedStatus',
+  'unitCode', 'floor', 'tower',
+])
+
+/** The tin đăng content as the public sees it: every field the Người bán hid is removed. */
+export function publicHouseNowContent(content, hiddenFields = []) {
+  const visible = { ...content }
+  for (const field of hiddenFields) {
+    delete visible[field]
+    if (field === 'bedrooms') delete visible.bedroomLabel
+  }
+  return visible
+}
+
 export const V5_ACTIONS = Object.freeze({
   REQUEST_SELLER_CONFIRMATION: 'REQUEST_SELLER_CONFIRMATION',
   CONFIRM_REPRESENTATION: 'CONFIRM_REPRESENTATION',
@@ -942,18 +960,29 @@ function createJourney(fx) {
     })
   }
 
+  // A HouseNow-origin Tin bán shows only the terms the Người bán left public.
+  function hidePublicTerms(listing, hiddenFields) {
+    const hidden = { ...listing }
+    for (const field of ['askingPrice', 'area', 'bedrooms']) {
+      if (hiddenFields.includes(field)) hidden[field] = null
+    }
+    if (hiddenFields.includes('title')) hidden.title = fx.publicListing.propertyType
+    return hidden
+  }
+
   function projectV5Public(state) {
     if (!isV5State(state)) return { dataLabel: 'Dữ liệu HNRE Hà Nội', listings: [] }
     const otherListings = fx === PRIMARY_CASE ? PUBLIC_LISTINGS.filter(({ id }) => id !== fx.listing.id) : []
     // Published terms are the Tin bán's own: the poster's price, area and bedrooms when they posted it.
     const primarySourceListing = state.records.houseNowDistribution?.status === 'Đã phát hành'
       && state.records.houseNowSnapshot
-      ? {
+      ? hidePublicTerms({
         ...fx.publicListing,
+        ...(state.records.incomingListing ? { title: state.records.incomingListing.content.title } : {}),
         askingPrice: state.records.listing.askingPrice,
         area: state.records.listing.area,
         bedrooms: state.records.listing.bedrooms,
-      }
+      }, state.records.incomingListing?.hiddenFields ?? [])
       : null
     const listings = primarySourceListing
       ? [primarySourceListing, ...otherListings]
@@ -1140,7 +1169,7 @@ function createJourney(fx) {
     return clone({
       houseNowListingId: incoming.houseNowListingId,
       propertyId: incoming.propertyId,
-      content: incoming.content,
+      content: publicHouseNowContent(incoming.content, incoming.hiddenFields),
       broker: { maskedName: incoming.broker.maskedName, organization: incoming.broker.organization },
       postedAt: incoming.postedAt,
       syncedAt: incoming.syncedAt,
@@ -1641,12 +1670,26 @@ function createJourney(fx) {
   // After confirming, the Người bán may correct what the Môi giới entered. The Người bán's values
   // replace the posting's content on HNRE and HouseNow, and the Tin bán's price, area and bedrooms.
   // Edits stop once the transaction is declared.
+  // `hiddenFields` lists what the Người bán keeps off the public listing; edits saved before the
+  // choice existed carry only `content` and keep everything public.
+  function isHouseNowEditPayload(payload) {
+    const hiddenFields = payload?.hiddenFields
+    return (hasExactKeys(payload, ['content']) || hasExactKeys(payload, ['content', 'hiddenFields']))
+      && isHouseNowContent(payload.content)
+      && (hiddenFields === undefined || (
+        Array.isArray(hiddenFields)
+        && new Set(hiddenFields).size === hiddenFields.length
+        && hiddenFields.every((field) => HOUSENOW_HIDEABLE_FIELDS.includes(field))
+      ))
+  }
+
   function editHouseNowListing(state, action) {
-    if (action.actor !== 'seller' || !fx.houseNowOrigin
-      || !hasExactKeys(action.payload, ['content']) || !isHouseNowContent(action.payload.content)) return state
+    if (action.actor !== 'seller' || !fx.houseNowOrigin || !isHouseNowEditPayload(action.payload)) return state
     const incoming = state.records.incomingListing
     if (!incoming || !state.records.listing || state.records.declaration) return state
-    if (JSON.stringify(incoming.content) === JSON.stringify(action.payload.content)) return state
+    const hiddenFields = HOUSENOW_HIDEABLE_FIELDS.filter((field) => action.payload.hiddenFields?.includes(field))
+    if (JSON.stringify(incoming.content) === JSON.stringify(action.payload.content)
+      && JSON.stringify(incoming.hiddenFields ?? []) === JSON.stringify(hiddenFields)) return state
 
     const editCount = (incoming.sellerEditCount ?? 0) + 1
     const editedAt = vietnamTimestamp(Date.parse(REPRESENTATION_CONFIRMED_AT) + editCount * SELLER_EDIT_STEP_MS)
@@ -1661,7 +1704,7 @@ function createJourney(fx) {
       ...state,
       records: {
         ...state.records,
-        incomingListing: { ...incoming, content, sellerEditedAt: editedAt, sellerEditCount: editCount },
+        incomingListing: { ...incoming, content, hiddenFields, sellerEditedAt: editedAt, sellerEditCount: editCount },
         listing,
         houseNowSnapshot: { ...state.records.houseNowSnapshot, payload: { ...state.records.houseNowSnapshot.payload, askingPrice: listing.askingPrice } },
       },
@@ -1685,8 +1728,8 @@ function createJourney(fx) {
         reason: 'Người bán chỉnh sửa thông tin tin đăng sau khi xác nhận quyền đại diện',
         targetType: 'Listing',
         targetId: listing.id,
-        before: { content: incoming.content },
-        after: { content },
+        before: { content: incoming.content, hiddenFields: incoming.hiddenFields ?? [] },
+        after: { content, hiddenFields },
         correlationId: incoming.houseNowListingId,
         occurredAt: editedAt,
       }],

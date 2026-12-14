@@ -2096,3 +2096,94 @@ button.v5-property-row:focus-visible {
   font: inherit;
   resize: vertical;
 }
+
+.v5-edit-field {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+}
+
+.v5-edit-field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.v5-edit-field__head > label:first-child {
+  color: var(--color-ink-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.v5-form-grid .v5-public-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ledger-green, #1f5c4a);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.v5-form-grid .v5-public-switch input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 32px;
+  min-height: 0;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #1f7a5c;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.v5-form-grid .v5-public-switch input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 16px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+
+.v5-form-grid .v5-public-switch input:not(:checked) {
+  background: #b8c2bd;
+}
+
+.v5-form-grid .v5-public-switch input:not(:checked)::after {
+  left: 2px;
+}
+
+.v5-form-grid .v5-public-switch input:focus-visible {
+  outline: 2px solid var(--ledger-ink);
+  outline-offset: 2px;
+}
+
+.v5-edit-field.is-private .v5-public-switch {
+  color: var(--color-ink-muted);
+}
+
+.v5-edit-field.is-private input,
+.v5-edit-field.is-private select,
+.v5-edit-field.is-private textarea {
+  background: #f1f3f2;
+}
+
+.v5-private-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: #eceeed;
+  color: var(--color-ink-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: middle;
+}

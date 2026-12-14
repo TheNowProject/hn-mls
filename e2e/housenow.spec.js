@@ -146,19 +146,25 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận và s�
   // After confirming, the Người bán edits the posting; the edited values are the ones shown.
   await page.getByTestId('edit-housenow-listing').click()
   const editForm = page.getByTestId('housenow-edit-form')
-  await editForm.getByLabel('Tiêu đề').fill(EDITED_TITLE)
-  await editForm.getByLabel('Giá bán (VND)').fill('8200000000')
-  await editForm.getByLabel('Hướng ban công').selectOption('Tây Nam')
+  await editForm.getByLabel('Tiêu đề', { exact: true }).fill(EDITED_TITLE)
+  await editForm.getByLabel('Giá bán (VND)', { exact: true }).fill('8200000000')
+  await editForm.getByLabel('Hướng ban công', { exact: true }).selectOption('Tây Nam')
+  // The Người bán keeps the balcony direction off the public listing; photos have no switch.
+  await editForm.getByRole('switch', { name: 'Công khai Hướng ban công' }).uncheck()
+  await expect(editForm.getByTestId('public-balconyDirection').locator('..')).toContainText('Không công khai')
+  await expect(editForm.getByRole('switch', { name: 'Công khai Tiêu đề' })).toBeChecked()
   await page.getByTestId('save-housenow-listing').click()
   await expect(page.getByTestId('housenow-edit-dialog')).toHaveCount(0)
   await expect(page.getByTestId('housenow-incoming-panel')).toContainText(EDITED_TITLE)
   await expect(page.getByTestId('housenow-incoming-panel')).toContainText('Tây Nam')
+  await expect(page.getByTestId('housenow-incoming-ids')).toContainText('Hướng ban côngKhông công khai')
   await expect(page.getByTestId('housenow-content-source')).toContainText('Người bán đã chỉnh sửa')
 
   // Verified: the same HouseNow listing shows the badge and its verification drawer.
   await page.goto('/#/housenow/tin/HN-LST-79517')
   await expect(page.getByTestId('hn-detail-title')).toHaveText(EDITED_TITLE)
   await expect(page.getByTestId('hn-listing-detail')).toContainText('8,2 tỷ')
+  await expect(page.getByTestId('hn-listing-detail')).not.toContainText('Tây Nam')
   await page.getByTestId('hn-verified-badge').click()
   const drawer = page.getByTestId('hn-verification-drawer')
   await expect(drawer).toContainText('Thông tin xác thực')

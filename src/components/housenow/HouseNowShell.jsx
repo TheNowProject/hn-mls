@@ -33,8 +33,8 @@ export function HouseNowMyListings({ listings, onNavigate, onReset }) {
                 <a href={`#/housenow/tin/${listing.id}`} className="hn-mine__card">
                   <ListingThumb listingId={listing.id} />
                   <span className="hn-mine__body">
-                    <strong>{listing.content.title}</strong>
-                    <span className="hn-mine__price">{shortPrice(listing.content.askingPrice)} · {listing.content.area} m²</span>
+                    <strong>{listing.content.title ?? 'Căn hộ chung cư'}</strong>
+                    <span className="hn-mine__price">{listing.content.askingPrice !== undefined ? shortPrice(listing.content.askingPrice) : 'Giá thỏa thuận'} · {listing.content.area !== undefined ? `${listing.content.area} m²` : '--'}</span>
                     <span className="hn-mine__meta">{listing.id}{listing.propertyId ? ` · ${listing.propertyId}` : ''}</span>
                     {listing.propertyId ? (
                       <span className={`hn-pill ${listing.verified ? 'hn-pill--verified' : 'hn-pill--pending'}`}>

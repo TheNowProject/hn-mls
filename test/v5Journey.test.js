@@ -1141,10 +1141,24 @@ test('a HouseNow posting with an NPID links once; PLID needs the Seller, who may
   assert.equal(linked.projectV5Public(state).listings[0].area.value, 97)
   assert.equal(act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content: edited }), state)
 
+  // The Người bán keeps the price and title off the public listing: HouseNow and the Tin bán drop
+  // them, HNRE keeps them, and an unknown field name is rejected.
+  assert.equal(act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content: edited, hiddenFields: ['phone'] }), state)
+  state = act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content: edited, hiddenFields: ['title', 'askingPrice'] })
+  const publicPosting = linked.projectHouseNowListing(state).content
+  assert.equal('askingPrice' in publicPosting || 'title' in publicPosting, false)
+  assert.equal(publicPosting.area, 97)
+  const tinBan = linked.projectV5Public(state).listings[0]
+  assert.equal(tinBan.askingPrice, null)
+  assert.equal(tinBan.title.includes('hồ Tây'), false)
+  assert.equal(state.records.incomingListing.content.askingPrice, 8_200_000_000)
+  state = act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content: edited, hiddenFields: [] })
+  assert.equal(linked.projectHouseNowListing(state).content.askingPrice, 8_200_000_000)
+
   // The declaration follows the original flow straight after confirmation; edits stop once it is in.
   const caseFixtures = caseForId('NPID-HN-09876')
   state = act(state, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION, 'agent', caseFixtures.declarationPayload)
   assert.equal(state.records.transaction.id, 'PTID-HN-00117')
   assert.equal(act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content }), state)
-  assert.equal(linked.restoreV5State(linked.serializeV5State(state)).actionLog.length, 5)
+  assert.equal(linked.restoreV5State(linked.serializeV5State(state)).actionLog.length, 7)
 })
