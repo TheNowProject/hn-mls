@@ -1161,9 +1161,10 @@ function DeclarationSummary({ declaration, transaction }) {
   const deposit = declaration.documents?.depositContract
   return (
     <section className="v5-panel" data-testid="declaration-summary" data-guide-slot="transaction-declaration-summary">
-      <header><div><span className="v5-eyebrow">Nguồn HNRE</span><h2>{declaration.submittedBy === 'seller' ? 'Khai báo của Người bán' : 'Khai báo của Môi giới'}</h2></div><StatusBadge>Đã submit</StatusBadge></header>
+      <header><div><span className="v5-eyebrow">Nguồn HNRE</span><h2>Thông tin giao dịch được khai báo</h2></div><StatusBadge>Đã submit</StatusBadge></header>
       <dl className="v5-facts">
         <div><dt>PTID</dt><dd className="v5-mono">{transaction?.id}</dd></div>
+        <div><dt>Người khai báo</dt><dd>{declaration.submittedBy === 'seller' ? 'Người bán' : 'Môi giới'}</dd></div>
         <div><dt>Hợp đồng</dt><dd>{declaration.contractNumber ?? 'Không có trong khai báo'}</dd></div>
         <div><dt>{declaration.submittedBy === 'seller' ? 'Thời điểm giao dịch' : 'Ngày hợp đồng'}</dt><dd>{declaration.contractDate}</dd></div>
         <div><dt>Giá trị giao dịch</dt><dd>{formatMoney(declaration.transactionValue)}</dd></div>

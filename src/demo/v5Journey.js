@@ -1095,6 +1095,7 @@ function createJourney(fx) {
       sellerMasked: declaration.sellerMasked,
       buyerMasked: declaration.buyerMasked,
       submittedAt: declaration.submittedAt,
+      submittedBy: declaration.submittedBy,
     }
     if (includeDocuments) projected.documents = clone(declaration.documents)
     return clone(projected)
@@ -1204,6 +1205,8 @@ function createJourney(fx) {
     if (ownerDeclaration && (['seller', 'vmls'].includes(roleId)
       || (['agent', 'brokerage'].includes(roleId) && ownerDeclaration.broker?.memberId === AGENT_MEMBER_ID))) {
       projection.ownerDeclaration = clone(ownerDeclaration)
+      // The seller sees the declaration he made himself.
+      if (roleId === 'seller') projection.declaration = projectMaskedDeclaration(state.records.declaration, false)
     }
 
     if (roleId === 'agent') {

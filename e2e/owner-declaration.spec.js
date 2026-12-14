@@ -51,6 +51,8 @@ test('VPCC signal: the declared transaction reaches the named broker, who confir
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/PTID-HN-00701$/)
   await expect(page.getByTestId('object-plid')).toContainText('PLID-HN-00701')
   await expect(page.getByTestId('owner-declaration-panel')).toContainText('Chờ Môi giới xác nhận')
+  await expect(page.getByTestId('declaration-summary')).toContainText('Thông tin giao dịch được khai báo')
+  await expect(page.getByTestId('declaration-summary')).toContainText('Người bán')
 
   // Phạm Quang Minh receives the transaction with its identifiers and confirms taking part.
   await signIn(page, 'agent')

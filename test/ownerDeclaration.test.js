@@ -123,6 +123,7 @@ test('a declared signal becomes an ordinary transaction with NPID, PLID and PTID
   const seller = journey.projectV5StateForRole(state, 'seller')
   assert.deepEqual([seller.property.id, seller.listing.id, seller.transaction.id], ['NPID-HN-10701', 'PLID-HN-00701', 'PTID-HN-00701'])
   assert.equal(seller.processing.tax.status, 'Đã chuyển hồ sơ')
+  assert.deepEqual([seller.declaration.submittedBy, seller.declaration.transactionValue], ['seller', 6_850_000_000], 'the seller sees his own declaration')
   assert.ok(journey.allowedV5ActionsFor(state, 'vmls').includes(V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING))
   assert.equal(journey.restoreV5State(journey.serializeV5State(state)).records.transaction.id, 'PTID-HN-00701', 'replays from storage')
 })
