@@ -1186,9 +1186,10 @@ function OwnerDeclarationPanel({ ownerDeclaration, canConfirm, onDispatch }) {
         <div><span className="v5-eyebrow">Giao dịch do Người bán khai báo</span><h2>Môi giới tham gia giao dịch</h2></div>
         <StatusBadge>{ownerDeclaration.brokerStatus}</StatusBadge>
       </header>
-      <dl className="v5-facts">
+      <dl className="v5-facts od-broker-facts">
         <div><dt>Người bán khai báo lúc</dt><dd>{formatTimestamp(ownerDeclaration.declaredAt)}</dd></div>
-        <div><dt>Môi giới theo khai báo</dt><dd>{broker ? `${broker.name}${broker.brokerage ? ` · ${broker.brokerage}` : ''}` : 'Không thông qua môi giới'}{broker?.memberId ? <span className="v5-secondary-identity v5-mono">{broker.memberId}</span> : null}</dd></div>
+        <div><dt>Môi giới theo khai báo</dt><dd>{broker ? broker.name : 'Không thông qua môi giới'}{broker?.brokerage ? <span className="od-broker-org">{broker.brokerage}</span> : null}</dd></div>
+        {broker?.memberId ? <div><dt>Mã định danh Môi giới</dt><dd className="v5-mono">{broker.memberId}</dd></div> : null}
         {ownerDeclaration.brokerConfirmedAt ? <div><dt>Môi giới xác nhận lúc</dt><dd>{formatTimestamp(ownerDeclaration.brokerConfirmedAt)}</dd></div> : null}
       </dl>
       {broker && !broker.memberId ? <p className="v5-empty-copy">Môi giới này chưa có tài khoản HNRE nên chưa thể xác nhận tham gia trên hệ thống.</p> : null}

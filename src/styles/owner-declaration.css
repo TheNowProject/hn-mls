@@ -387,3 +387,16 @@
   max-width: 22ch;
   font-size: clamp(1.75rem, 3.2vw, 3rem);
 }
+
+/* Broker participation facts: keep each label beside its value, brokerage on its own line. */
+.od-broker-facts > div {
+  align-content: start;
+}
+
+.od-broker-org {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-ink-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
