@@ -7,7 +7,7 @@
 // Both sources are simulated in the browser; there is no live 357 or VPĐKĐĐ connection, and both
 // signals arrive preloaded so the seller can start without Vận hành syncing them first.
 
-export const OWNER_DECLARATION_STORAGE_KEY = 'hnre:owner-declarations:2026-12:v2'
+export const OWNER_DECLARATION_STORAGE_KEY = 'hnre:owner-declarations:2026-12:v3'
 
 export const DECLARATION_STATUS = Object.freeze({
   pending: 'Chờ khai báo',
@@ -29,10 +29,10 @@ export const TRANSACTION_SIGNALS = Object.freeze([
   {
     id: 'TH-357-HN-0701',
     source: 'vpcc357',
-    sourceLabel: 'Hệ thống 357 / VPCC',
+    sourceLabel: 'Đồng bộ từ Hệ thống thông tin về Nhà ở và Thị trường BĐS',
     scenario: 'Tình huống A',
-    scenarioTitle: 'VPCC khai báo giao dịch trên hệ thống 357',
-    sourceRecordId: '357-HN-2026-120801',
+    scenarioTitle: 'VPCC đã khai báo giao dịch',
+    sourceRecordId: 'GD-HN-2026-120801',
     sourceOrganization: 'Văn phòng công chứng Hoàng Mai',
     sourceDate: '2026-12-08',
     sourceDateLabel: 'Ngày công chứng',
@@ -228,7 +228,7 @@ export function declarationNotifications(state, account) {
     .map((signal) => {
       const record = state.signals[signal.id]
       const body = signal.source === 'vpcc357'
-        ? `Có thông tin giao dịch liên quan đến bất động sản tại ${signal.property.address} được ghi nhận từ hệ thống 357. Vui lòng xác nhận và bổ sung thông tin giao dịch.`
+        ? `Có thông tin giao dịch liên quan đến bất động sản tại ${signal.property.address} được đồng bộ từ Hệ thống thông tin về Nhà ở và Thị trường BĐS. Vui lòng xác nhận và bổ sung thông tin giao dịch.`
         : `HNRE đã nhận được kết quả sang tên liên quan đến bất động sản tại ${signal.property.address}. Vui lòng khai thông tin giao dịch để bổ sung hồ sơ.`
       return {
         id: `NOTI-${signal.id}`,

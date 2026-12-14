@@ -1161,15 +1161,50 @@ function DeclarationSummary({ declaration, transaction }) {
   const deposit = declaration.documents?.depositContract
   return (
     <section className="v5-panel" data-testid="declaration-summary" data-guide-slot="transaction-declaration-summary">
-      <header><div><span className="v5-eyebrow">Nguồn HNRE</span><h2>Khai báo của Môi giới</h2></div><StatusBadge>Đã submit</StatusBadge></header>
+      <header><div><span className="v5-eyebrow">Nguồn HNRE</span><h2>{declaration.submittedBy === 'seller' ? 'Khai báo của Người bán' : 'Khai báo của Môi giới'}</h2></div><StatusBadge>Đã submit</StatusBadge></header>
       <dl className="v5-facts">
         <div><dt>PTID</dt><dd className="v5-mono">{transaction?.id}</dd></div>
-        <div><dt>Hợp đồng</dt><dd>{declaration.contractNumber}</dd></div>
-        <div><dt>Ngày hợp đồng</dt><dd>{declaration.contractDate}</dd></div>
+        <div><dt>Hợp đồng</dt><dd>{declaration.contractNumber ?? 'Không có trong khai báo'}</dd></div>
+        <div><dt>{declaration.submittedBy === 'seller' ? 'Thời điểm giao dịch' : 'Ngày hợp đồng'}</dt><dd>{declaration.contractDate}</dd></div>
         <div><dt>Giá trị giao dịch</dt><dd>{formatMoney(declaration.transactionValue)}</dd></div>
-        <div><dt>VPCC</dt><dd>{declaration.notaryOffice}</dd></div>
+        <div><dt>VPCC</dt><dd>{declaration.notaryOffice ?? 'Không có trong khai báo'}</dd></div>
         {transfer || deposit ? <div><dt>Tài liệu</dt><dd>{[transfer?.fileName, deposit?.fileName].filter(Boolean).join(' · ')}</dd></div> : null}
       </dl>
+    </section>
+  )
+}
+
+// A transaction the Người bán declared from an external signal: who declared it, and whether the
+// Môi giới the seller named has confirmed taking part. Only that Môi giới can confirm.
+function OwnerDeclarationPanel({ ownerDeclaration, canConfirm, onDispatch }) {
+  if (!ownerDeclaration) return null
+  const broker = ownerDeclaration.broker
+  return (
+    <section id="broker-participation" className="v5-panel" data-testid="owner-declaration-panel" tabIndex="-1">
+      <header>
+        <div><span className="v5-eyebrow">Giao dịch do Người bán khai báo</span><h2>Môi giới tham gia giao dịch</h2></div>
+        <StatusBadge>{ownerDeclaration.brokerStatus}</StatusBadge>
+      </header>
+      <dl className="v5-facts">
+        <div><dt>Người bán khai báo lúc</dt><dd>{formatTimestamp(ownerDeclaration.declaredAt)}</dd></div>
+        <div><dt>Môi giới theo khai báo</dt><dd>{broker ? `${broker.name}${broker.brokerage ? ` · ${broker.brokerage}` : ''}` : 'Không thông qua môi giới'}{broker?.memberId ? <span className="v5-secondary-identity v5-mono">{broker.memberId}</span> : null}</dd></div>
+        {ownerDeclaration.brokerConfirmedAt ? <div><dt>Môi giới xác nhận lúc</dt><dd>{formatTimestamp(ownerDeclaration.brokerConfirmedAt)}</dd></div> : null}
+      </dl>
+      {broker && !broker.memberId ? <p className="v5-empty-copy">Môi giới này chưa có tài khoản HNRE nên chưa thể xác nhận tham gia trên hệ thống.</p> : null}
+      {canConfirm ? (
+        <div className="v5-form-actions">
+          <button
+            type="button"
+            className="v5-primary-button"
+            data-testid="confirm-broker-participation"
+            onClick={() => onDispatch({
+              type: V5_ACTIONS.CONFIRM_BROKER_PARTICIPATION,
+              actor: 'agent',
+              payload: { confirmedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') },
+            })}
+          ><Check aria-hidden="true" />Xác nhận tham gia giao dịch</button>
+        </div>
+      ) : null}
     </section>
   )
 }
@@ -1396,6 +1431,17 @@ function dossierStatus(projection, roleId) {
 }
 
 function roleIntro(roleId, projection) {
+  if (projection.ownerDeclaration) {
+    const awaitingBroker = projection.ownerDeclaration.brokerStatus === 'Chờ Môi giới xác nhận'
+    const copy = {
+      agent: awaitingBroker
+        ? ['Xác nhận tham gia giao dịch', 'Người bán đã khai giao dịch và cho biết giao dịch thông qua bạn; kiểm tra rồi xác nhận tham gia.']
+        : ['Hồ sơ giao dịch', 'Giao dịch do Người bán khai báo; theo dõi tiến độ Thuế và VPĐKĐĐ.'],
+      brokerage: ['Giám sát giao dịch', 'Giao dịch do Người bán khai báo có nêu Môi giới của sàn; theo dõi xác nhận và tiến độ.'],
+      seller: ['Hồ sơ giao dịch', 'Bạn đã khai giao dịch; HNRE đã chuyển hồ sơ sang Thuế và cập nhật tiến độ tại đây.'],
+    }
+    if (copy[roleId]) return copy[roleId]
+  }
   const representationPending = projection.representation?.status === 'Chờ xác nhận'
   const representationDeclined = projection.representation?.status === 'Đã từ chối'
   const listingReady = Boolean(projection.listing)
@@ -1543,7 +1589,7 @@ export function V5Workspace({
       if (!item?.property) return false
       const requested = Boolean(item.representation?.status) && item.representation.status !== 'Chưa gửi'
       if (role.id === 'buyer') return true
-      return requested || Boolean(item.sellerPosting) || Boolean(item.incomingListing)
+      return requested || Boolean(item.sellerPosting) || Boolean(item.incomingListing) || Boolean(item.ownerDeclaration)
     })
     .map(({ projection: item }) => ({
       property: item.property,
@@ -1798,7 +1844,12 @@ export function V5Workspace({
               hidden={hasDossier && workspaceView !== 'overview'}
               data-testid="workspace-overview-panel"
             >
-              {projection.representation ? <RepresentationLifecycle
+              <OwnerDeclarationPanel
+                ownerDeclaration={projection.ownerDeclaration}
+                canConfirm={role.id === 'agent' && hasAction(projection, V5_ACTIONS.CONFIRM_BROKER_PARTICIPATION)}
+                onDispatch={onDispatch}
+              />
+              {projection.representation && !projection.ownerDeclaration ? <RepresentationLifecycle
                 representation={projection.representation}
                 listing={projection.listing}
                 listingSharing={projection.listingSharing}
@@ -1831,7 +1882,7 @@ export function V5Workspace({
               {canConfirmRepresentation ? <RepresentationConfirmationPanel property={projection.property} representation={projection.representation} parties={parties} onDispatch={onDispatch} presentationMode={presentationMode} onPresentationGateChange={onPresentationGateChange} /> : null}
               {showPendingRepresentation ? <RepresentationPendingSummary representation={projection.representation} parties={parties} /> : null}
               {projection.representation?.status === 'Đã từ chối' ? <RepresentationDeclinedPanel representation={projection.representation} canRequestAgain={canRequestRepresentationAgain} onDispatch={onDispatch} /> : null}
-              <ListingCreatedPanel listing={projection.listing} representation={projection.representation} />
+              {projection.ownerDeclaration ? null : <ListingCreatedPanel listing={projection.listing} representation={projection.representation} />}
               <ListingSharingPanel
                 key={projection.listing?.id ?? 'no-listing'}
                 listing={projection.listing}

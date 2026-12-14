@@ -20,7 +20,7 @@ import {
   EXTRA_CASES_STORAGE_KEY,
   EXTRA_REGISTRATIONS_STORAGE_KEY,
 } from './demo/v5Data.js'
-import { PRIMARY_CASE, V5_CASES } from './demo/v5Cases.js'
+import { OWNER_DECLARED_CASES, PRIMARY_CASE, V5_CASES } from './demo/v5Cases.js'
 import { V5_ACTIONS, caseForId, journeyForCase } from './demo/v5Journey.js'
 import { clearHouseNowPostings, loadHouseNowPostings } from './demo/houseNowPostings.js'
 import { clearListingMedia } from './components/housenow/houseNowMedia.js'
@@ -39,6 +39,7 @@ import {
 } from './demo/vneidSession.js'
 import { findArticle } from './demo/publicArticles.js'
 import {
+  DECLARATION_STATUS,
   OWNER_DECLARATION_ACTIONS,
   OWNER_DECLARATION_STORAGE_KEY,
   declarationNotifications,
@@ -170,8 +171,43 @@ function freshStates() {
   return Object.fromEntries(V5_CASES.map(({ caseId }) => [caseId, journeyForCase(caseId).createV5InitialState()]))
 }
 
+// The journey action that turns a seller's submitted declaration into its case's Tin bán and PTID.
+function ownerDeclarationAction(signalId, declaration) {
+  return {
+    type: 'RECORD_OWNER_DECLARATION',
+    actor: 'seller',
+    payload: {
+      signalId,
+      declaredAt: declaration.submittedAt,
+      transactionDate: declaration.transactionDate,
+      transactionValue: declaration.transactionValue,
+      buyerName: declaration.buyerName,
+      broker: declaration.broker
+        ? { memberId: declaration.broker.memberId, name: declaration.broker.name, brokerage: declaration.broker.brokerage }
+        : null,
+    },
+  }
+}
+
+// Each owner-declared case follows its invitation: declared invitations have their transaction,
+// every other invitation leaves the case unborn.
+function alignOwnerCases(states, declarations) {
+  const aligned = { ...states }
+  for (const { caseId, ownerDeclared } of OWNER_DECLARED_CASES) {
+    const journey = journeyForCase(caseId)
+    const record = declarations.signals[ownerDeclared.signalId]
+    const declared = record?.status === DECLARATION_STATUS.declared
+    if (!declared) {
+      if (aligned[caseId].actionLog.length) aligned[caseId] = journey.createV5InitialState()
+    } else if (!aligned[caseId].records.ownerDeclaration) {
+      aligned[caseId] = journey.v5Reducer(journey.createV5InitialState(), ownerDeclarationAction(ownerDeclared.signalId, record.declaration))
+    }
+  }
+  return aligned
+}
+
 // The primary case keeps its original storage key; every other case is stored by case ID.
-function initialStates() {
+function initialStates(declarations) {
   const states = freshStates()
   try {
     const primary = PRIMARY_CASE.caseId
@@ -185,7 +221,7 @@ function initialStates() {
   } catch {
     // Unreadable storage starts every case fresh.
   }
-  return states
+  return alignOwnerCases(states, declarations)
 }
 
 function initialDeclarations() {
@@ -268,8 +304,9 @@ function normalizeLandingListing(record) {
 export default function App() {
   const hash = useSyncExternalStore(subscribeToHash, getHash, () => '#/')
   const route = parseRoute(hash)
-  const [states, setStates] = useState(initialStates)
   const [declarations, setDeclarations] = useState(initialDeclarations)
+  const [states, setStates] = useState(() => initialStates(declarations))
+  const declarationsRef = useRef(declarations)
   const [vneidSession, setVneidSession] = useState(initialVneidSession)
   const [account, setAccount] = useState(initialAccount)
   const statesRef = useRef(states)
@@ -298,10 +335,14 @@ export default function App() {
   }, [states])
 
   useEffect(() => {
+    declarationsRef.current = declarations
+  }, [declarations])
+
+  useEffect(() => {
     if (route.valid && validDossierRoute) return
     const timeout = window.setTimeout(() => {
       if (hasProgress) {
-        const fresh = freshStates()
+        const fresh = alignOwnerCases(freshStates(), declarationsRef.current)
         statesRef.current = fresh
         setStates(fresh)
         setAnnouncement('Đường dẫn không hợp lệ; đã đặt lại dữ liệu ban đầu.')
@@ -319,6 +360,7 @@ export default function App() {
         : route.page === 'portal' && account && DASHBOARD_ROLES.includes(account.roleId) ? DASHBOARD_HASH
         : route.roleId && route.roleId !== account.roleId ? workspaceHash(account.roleId)
           : route.page === 'register' && (account.roleId !== 'agent' || !routeCase) ? workspaceHash(account.roleId)
+            : route.page === 'ho-so' && routeCase && !journeyForCase(routeCase.caseId).projectV5StateForRole(routeState, account.roleId) ? workspaceHash(account.roleId)
             : route.section === 'declaration' && (signalById(route.signalId).sellerUsername !== account.username || !declarations.signals[route.signalId]) ? `#/vai-tro/${account.roleId}/thong-bao`
             : route.page === 'login' && account ? resolveReturn(route.returnTo, account.roleId)
               : null
@@ -423,6 +465,7 @@ export default function App() {
   // not posted stays off Tin bán; once posted it shows the poster's price and area.
   const registrableProperties = V5_CASES
     .filter(({ houseNowOrigin }) => !houseNowOrigin)
+    .filter(({ ownerDeclared }) => !ownerDeclared)
     .filter(({ caseId }) => states[caseId].records.representation.status === 'Chưa gửi')
     .filter(({ caseId, requiresPosting }) => !requiresPosting || states[caseId].records.sellerPosting)
     .filter(({ caseId }) => caseId !== PRIMARY_CASE.caseId || accountRole?.id === 'agent')
@@ -558,8 +601,19 @@ export default function App() {
     setAnnouncement('Đã đặt lại dữ liệu ban đầu.')
     openHouseNow('#/housenow/dang-tin')
   }
+
+  // A submitted declaration also creates its case's Tin bán and PTID; a reset clears both.
   const dispatchDeclaration = useCallback((action) => {
-    setDeclarations((current) => ownerDeclarationReducer(current, action))
+    const current = declarationsRef.current
+    const next = ownerDeclarationReducer(current, { ...action, at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') })
+    if (next === current) return
+    declarationsRef.current = next
+    setDeclarations(next)
+    if (action.type === OWNER_DECLARATION_ACTIONS.SUBMIT_DECLARATION || action.type === OWNER_DECLARATION_ACTIONS.RESET) {
+      const updated = alignOwnerCases(statesRef.current, next)
+      statesRef.current = updated
+      setStates(updated)
+    }
     if (action.type === OWNER_DECLARATION_ACTIONS.SUBMIT_DECLARATION) setAnnouncement('Đã tiếp nhận khai báo giao dịch.')
     if (action.type === OWNER_DECLARATION_ACTIONS.RESET) setAnnouncement('Đã đặt lại hai tình huống.')
   }, [])
@@ -568,7 +622,9 @@ export default function App() {
     const next = freshStates()
     statesRef.current = next
     setStates(next)
-    setDeclarations((current) => ownerDeclarationReducer(current, { type: OWNER_DECLARATION_ACTIONS.RESET }))
+    const declarationsNext = ownerDeclarationReducer(declarationsRef.current, { type: OWNER_DECLARATION_ACTIONS.RESET })
+    declarationsRef.current = declarationsNext
+    setDeclarations(declarationsNext)
     setAnnouncement('Đã đặt lại dữ liệu ban đầu.')
     navigate('#/')
   }
@@ -722,7 +778,7 @@ export default function App() {
         declarationView={route.section === 'signals'
           ? <SignalSimulator state={declarations} onDispatch={dispatchDeclaration} />
           : route.section === 'declaration'
-            ? <OwnerDeclarationPage key={route.signalId} signalId={route.signalId} state={declarations} onDispatch={dispatchDeclaration} onBack={() => navigate(`#/vai-tro/${role.id}/thong-bao`)} />
+            ? <OwnerDeclarationPage key={route.signalId} signalId={route.signalId} state={declarations} onDispatch={dispatchDeclaration} onBack={() => navigate(`#/vai-tro/${role.id}/thong-bao`)} onOpenDossier={(transactionId) => navigate(`#/vai-tro/${role.id}/ho-so/${transactionId}`)} />
             : null}
         cmaView={route.section === 'cma' ? (
           <CmaWorkspace

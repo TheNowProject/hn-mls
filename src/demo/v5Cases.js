@@ -23,6 +23,7 @@ import {
   V5_PRIMARY_CASE_ID,
 } from './v5Data.js'
 import { HANOI_NOTARY_OFFICES } from './notaryOffices.js'
+import { TRANSACTION_SIGNALS } from './ownerDeclaration.js'
 
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -219,4 +220,60 @@ function buildCase(property, index) {
 
 export const EXTRA_CASES = deepFreeze([...REGISTRABLE_PROPERTIES, ...UNPOSTED_PROPERTIES, ...HOUSENOW_LINKED_PROPERTIES].map(buildCase))
 
-export const V5_CASES = deepFreeze([PRIMARY_CASE, ...EXTRA_CASES])
+// Properties that never had a Tin bán: an external signal invites the Người bán to declare the
+// transaction. They stay out of every list until the seller declares it; then HNRE creates the
+// Tin bán (PLID) and the transaction (PTID) and the case runs like any other.
+const OWNER_DECLARED_PROPERTIES = [
+  { signalId: 'TH-357-HN-0701', type: 'Nhà ở riêng lẻ', ward: 'Tương Mai', district: 'Hoàng Mai', area: 42, bedrooms: 4, price: 6_850_000_000, contractNumber: 'HDCN-2026-1208-10701', notaryOffice: 'Văn phòng công chứng Hoàng Mai' },
+  { signalId: 'TH-VPDK-HN-0702', type: 'Căn hộ chung cư', ward: 'Cầu Giấy', district: 'Cầu Giấy', area: 86, bedrooms: 3, price: 5_200_000_000, contractNumber: null, notaryOffice: null },
+]
+
+function buildOwnerDeclaredCase({ signalId, type, ward, district, area, bedrooms, price, contractNumber, notaryOffice }, index) {
+  const signal = TRANSACTION_SIGNALS.find(({ id }) => id === signalId)
+  const fixtures = buildCase({
+    id: signal.property.id,
+    label: signal.property.label,
+    type,
+    certificateStatus: 'Đã có Giấy chứng nhận',
+    location: { ward, district, city: 'Hà Nội' },
+    area: { value: area, unit: 'm²' },
+  }, 0)
+  const code = signal.property.id.slice(-5)
+  const listingId = `PLID-HN-007${String(index + 1).padStart(2, '0')}`
+  const listing = { ...fixtures.listing, id: listingId, askingPrice: { value: price, currency: 'VND' }, bedrooms, status: 'Đã giao dịch' }
+  return {
+    ...fixtures,
+    requiresPosting: false,
+    ownerDeclared: { signalId, contractNumber, notaryOffice },
+    history: buildHistory(signal.property.id, code, price, index + 2),
+    publicListing: { ...fixtures.publicListing, id: listingId },
+    listing,
+    publicationPayload: { listingId, platforms: ['housenow'] },
+    snapshot: { ...fixtures.snapshot, id: `HNSNAP-${listingId}`, listingId },
+    declarationPayload: { ...fixtures.declarationPayload, listingId },
+    transactionId: `PTID-HN-007${String(index + 1).padStart(2, '0')}`,
+    taxCaseId: `THUE-HN-2026-0${7000 + index + 1}`,
+    landCaseId: `VPĐK-TTHC-2026-3${String(index + 1).padStart(4, '0')}`,
+    // What the 357 system holds for the transfer; a VPĐKĐĐ result carries no contract or notary.
+    source357: {
+      transactionCode: `357-GD-2026-${String(701 + index).padStart(6, '0')}`,
+      npid: signal.property.id,
+      contractNumber,
+      transactionValue: signal.prefill.transactionValue ?? price,
+      buyerMasked: maskName(signal.prefill.buyerName),
+      sellerMasked: PRIMARY_REPRESENTATION.parties.seller.maskedName,
+      notaryOffice,
+      sourceUpdatedAt: `${signal.sourceDate}T16:30:00+07:00`,
+    },
+  }
+}
+
+/** “Lê Minh Khôi” → “Lê M••• K•••”, the way HNRE shows another party's name. */
+export function maskName(name) {
+  const [family, ...rest] = String(name).trim().split(/\s+/)
+  return [family, ...rest.map((part) => `${part[0]}•••`)].join(' ')
+}
+
+export const OWNER_DECLARED_CASES = deepFreeze(OWNER_DECLARED_PROPERTIES.map(buildOwnerDeclaredCase))
+
+export const V5_CASES = deepFreeze([PRIMARY_CASE, ...EXTRA_CASES, ...OWNER_DECLARED_CASES])

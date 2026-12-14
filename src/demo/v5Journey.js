@@ -10,7 +10,7 @@ import {
   V5_SCHEMA,
   V5_SCHEMA_VERSION,
 } from './v5Data.js'
-import { PRIMARY_CASE, V5_CASES } from './v5Cases.js'
+import { PRIMARY_CASE, V5_CASES, maskName } from './v5Cases.js'
 import { HANOI_WARDS } from './hanoiWards.js'
 
 // Tin đăng fields the Người bán may keep off the public HouseNow listing and Tin bán. Photos are
@@ -46,7 +46,12 @@ export const V5_ACTIONS = Object.freeze({
   POST_LISTING: 'POST_LISTING',
   SYNC_HOUSENOW_POSTING: 'SYNC_HOUSENOW_POSTING',
   EDIT_HOUSENOW_LISTING: 'EDIT_HOUSENOW_LISTING',
+  RECORD_OWNER_DECLARATION: 'RECORD_OWNER_DECLARATION',
+  CONFIRM_BROKER_PARTICIPATION: 'CONFIRM_BROKER_PARTICIPATION',
 })
+
+// Phạm Quang Minh, the only Môi giới with an HNRE account here; a declaration naming him reaches him.
+const AGENT_MEMBER_ID = 'HV-MG-0208'
 
 // Builds the journey engine for one case. Every case runs the same rules; only its fixtures differ.
 function createJourney(fx) {
@@ -71,6 +76,27 @@ function createJourney(fx) {
   const HOUSENOW_LINKED_AT = fx.houseNowOrigin ? REPRESENTATION_CONFIRMED_AT : HOUSENOW_PUBLISHED_AT
   // The Người bán edits the linked posting after confirming; each edit lands one step later.
   const SELLER_EDIT_STEP_MS = 5 * 60 * 1000
+
+  // An owner-declared case runs on the seller's own clock: processing follows the declaration.
+  function ownerDeclaredAt(state) {
+    return fx.ownerDeclared ? state?.records?.ownerDeclaration?.declaredAt ?? null : null
+  }
+
+  function caseMilestones(state) {
+    const declaredAt = ownerDeclaredAt(state)
+    if (!declaredAt) return fx.milestones
+    const shift = Date.parse(declaredAt) - Date.parse(SUBMITTED_AT)
+    return fx.milestones.map((milestone) => ({
+      ...milestone,
+      sourceUpdatedAt: vietnamTimestamp(Date.parse(milestone.sourceUpdatedAt) + shift),
+      receivedAt: vietnamTimestamp(Date.parse(milestone.receivedAt) + shift),
+    }))
+  }
+
+  function source357ReceivedAt(state) {
+    const declaredAt = ownerDeclaredAt(state)
+    return declaredAt ? vietnamTimestamp(Date.parse(declaredAt) + 21 * 60 * 1000) : SOURCE_357_RECEIVED_AT
+  }
 
   function roleOrganization(roleId) {
     return V5_ROLES.find(({ id }) => id === roleId)?.organization ?? null
@@ -737,6 +763,7 @@ function createJourney(fx) {
       && records?.transactionSource357 === null
       && records?.reconciliation === null
       && ['Chưa gửi', 'Chờ xác nhận', 'Đã từ chối'].includes(representation?.status)
+      && (!fx.ownerDeclared || records?.ownerDeclaration === null)
     const hasCreatedListing = records?.listing?.id === fx.listing.id
       && records?.listing?.propertyId === records?.property?.id
       && records?.listing?.representationId === fx.representation.id
@@ -764,6 +791,19 @@ function createJourney(fx) {
           && records?.houseNowSnapshot?.id === fx.snapshot.id)
       )
 
+    // A Người bán declared the transaction of a property that never had a Tin bán.
+    const hasOwnerDeclaredTransaction = Boolean(fx.ownerDeclared)
+      && isPlainObject(records?.ownerDeclaration)
+      && records.listing?.id === fx.listing.id
+      && transaction?.listingId === fx.listing.id
+      && transaction?.id === fx.transactionId
+      && records.declaration?.submittedBy === 'seller'
+      && representation?.status === 'Chưa gửi'
+      && records.listingSharing === null
+      && records.houseNowDistribution === null
+      && records.listingDistributions === null
+      && records.houseNowSnapshot === null
+
     return Boolean(
       state
       && state.version === V5_SCHEMA_VERSION
@@ -779,7 +819,7 @@ function createJourney(fx) {
       && hasValidRepresentationState(representation)
       && representation.propertyId === records.property.id
       && isPlainObject(transaction)
-      && (hasUnbornListing || hasCreatedListing)
+      && (hasUnbornListing || hasCreatedListing || hasOwnerDeclaredTransaction)
       && Array.isArray(state.financialObligations)
       && Array.isArray(state.notifications)
       && Array.isArray(state.workItems)
@@ -844,18 +884,18 @@ function createJourney(fx) {
     'receivedAt',
   ]
 
-  function hasValidExternalEventHistory(events) {
-    if (!Array.isArray(events) || events.length > fx.milestones.length) return false
+  function hasValidExternalEventHistory(events, milestones = fx.milestones) {
+    if (!Array.isArray(events) || events.length > milestones.length) return false
     return events.every((event, index) => {
-      const expected = fx.milestones[index]
+      const expected = milestones[index]
       return expected && EXTERNAL_EVENT_HISTORY_FIELDS.every((field) => event[field] === expected[field])
     })
   }
 
   function getNextExternalMilestone(state) {
     if (!isV5State(state) || !state.records.transaction.id) return null
-    if (!hasValidExternalEventHistory(state.externalEvents)) return null
-    const milestone = fx.milestones[state.externalEvents.length]
+    if (!hasValidExternalEventHistory(state.externalEvents, caseMilestones(state))) return null
+    const milestone = caseMilestones(state)[state.externalEvents.length]
     if (!milestone) return null
     return clone({
       sequence: milestone.sequence,
@@ -883,12 +923,20 @@ function createJourney(fx) {
       && state.records.representation.status === 'Chưa gửi') {
       allowed.push(V5_ACTIONS.POST_LISTING)
     }
-    if (roleId === 'agent' && state.records.representation.status === 'Chưa gửi'
+    if (roleId === 'agent' && state.records.representation.status === 'Chưa gửi' && !fx.ownerDeclared
       && (!fx.houseNowOrigin || state.records.incomingListing)) {
       allowed.push(V5_ACTIONS.REQUEST_SELLER_CONFIRMATION)
     }
     if (roleId === 'agent' && fx.houseNowOrigin && !state.records.incomingListing) {
       allowed.push(V5_ACTIONS.SYNC_HOUSENOW_POSTING)
+    }
+    if (roleId === 'seller' && fx.ownerDeclared && !state.records.ownerDeclaration) {
+      allowed.push(V5_ACTIONS.RECORD_OWNER_DECLARATION)
+    }
+    if (roleId === 'agent'
+      && state.records.ownerDeclaration?.brokerStatus === 'Chờ Môi giới xác nhận'
+      && state.records.ownerDeclaration.broker?.memberId === AGENT_MEMBER_ID) {
+      allowed.push(V5_ACTIONS.CONFIRM_BROKER_PARTICIPATION)
     }
     if (roleId === 'seller' && state.records.representation.status === 'Chờ xác nhận') {
       allowed.push(V5_ACTIONS.CONFIRM_REPRESENTATION, V5_ACTIONS.DECLINE_REPRESENTATION)
@@ -1093,8 +1141,18 @@ function createJourney(fx) {
     }))
   }
 
+  // An owner-declared case exists for nobody until the seller declares it; then for the seller,
+  // Vận hành, the buyer's usual rules, and the Môi giới (and his Sàn) only when it names him.
+  function ownerCaseHiddenFrom(state, roleId) {
+    if (!fx.ownerDeclared) return false
+    const declaration = state.records.ownerDeclaration
+    if (!declaration) return true
+    return ['agent', 'brokerage'].includes(roleId) && declaration.broker?.memberId !== AGENT_MEMBER_ID
+  }
+
   function projectV5StateForRole(state, roleId) {
     if (!isV5State(state) || !V5_ROLES.some(({ id }) => id === roleId)) return null
+    if (ownerCaseHiddenFrom(state, roleId)) return null
     const canViewSourceDetails = roleId === 'vmls'
     const canViewObligations = roleId !== 'buyer'
     const buyerHasDossier = roleId !== 'buyer'
@@ -1141,6 +1199,12 @@ function createJourney(fx) {
     if (representation) projection.representation = representation
     if (roleId === 'seller' && state.records.sellerPosting) projection.sellerPosting = clone(state.records.sellerPosting)
     if (roleId !== 'buyer' && state.records.incomingListing) projection.incomingListing = clone(state.records.incomingListing)
+    // The owner's declaration reaches the seller, Vận hành, and the Môi giới (and his Sàn) it names.
+    const ownerDeclaration = state.records.ownerDeclaration
+    if (ownerDeclaration && (['seller', 'vmls'].includes(roleId)
+      || (['agent', 'brokerage'].includes(roleId) && ownerDeclaration.broker?.memberId === AGENT_MEMBER_ID))) {
+      projection.ownerDeclaration = clone(ownerDeclaration)
+    }
 
     if (roleId === 'agent') {
       projection.houseNowSnapshot = clone(state.records.houseNowSnapshot)
@@ -1229,6 +1293,7 @@ function createJourney(fx) {
         reconciliation: null,
         taxCase: null,
         landRegistryCase: null,
+        ...(fx.ownerDeclared ? { ownerDeclaration: null } : {}),
       },
       financialObligations: [],
       notifications: [],
@@ -1241,6 +1306,7 @@ function createJourney(fx) {
   }
 
   function requestSellerConfirmation(state, action) {
+    if (fx.ownerDeclared) return state
     if (action.actor !== 'agent' || !isRepresentationRequestPayload(action.payload)) return state
     if (state.records.representation.status !== 'Chưa gửi' || state.records.listing) return state
     if (fx.houseNowOrigin && !state.records.incomingListing) return state
@@ -2249,17 +2315,18 @@ function createJourney(fx) {
   function syncTransactionFrom357(state, action) {
     if (action.actor !== 'vmls' || !is357Payload(action.payload)) return state
     if (!state.records.declaration || state.records.transactionSource357) return state
+    const receivedAt = source357ReceivedAt(state)
 
     const transactionSource357 = {
       ...clone(action.payload),
       source: '357',
-      receivedAt: SOURCE_357_RECEIVED_AT,
+      receivedAt: receivedAt,
     }
     const result = reconcileTransactionSources(state.records.declaration, transactionSource357)
     const reconciliation = {
       id: `RECON-${fx.transactionId}-357`,
       ...result,
-      reconciledAt: SOURCE_357_RECEIVED_AT,
+      reconciledAt: receivedAt,
     }
     const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
     const integrationId = `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`
@@ -2287,7 +2354,7 @@ function createJourney(fx) {
             reconciliationStatus: reconciliation.status,
           },
           correlationId: state.records.transaction.id,
-          occurredAt: SOURCE_357_RECEIVED_AT,
+          occurredAt: receivedAt,
         },
       ],
       integrationEvents: [
@@ -2300,7 +2367,7 @@ function createJourney(fx) {
           sourceKey: transactionSource357.transactionCode,
           transactionId: state.records.transaction.id,
           correlationId: state.records.transaction.id,
-          occurredAt: SOURCE_357_RECEIVED_AT,
+          occurredAt: receivedAt,
         },
       ],
       actionLog: [...state.actionLog, clone(action)],
@@ -2310,8 +2377,8 @@ function createJourney(fx) {
   function advanceExternalProcessing(state, action) {
     if (action.actor !== 'vmls' || !hasExactKeys(action.payload, [])) return state
     if (!state.records.transaction.id || !state.records.taxCase) return state
-    if (!hasValidExternalEventHistory(state.externalEvents)) return state
-    const milestone = fx.milestones[state.externalEvents.length]
+    if (!hasValidExternalEventHistory(state.externalEvents, caseMilestones(state))) return state
+    const milestone = caseMilestones(state)[state.externalEvents.length]
     if (!milestone) return state
     const before = processingAuditSnapshot(state.records)
 
@@ -2531,6 +2598,207 @@ function createJourney(fx) {
     }
   }
 
+  function isOwnerDeclarationPayload(payload) {
+    if (!hasExactKeys(payload, ['signalId', 'declaredAt', 'transactionDate', 'transactionValue', 'buyerName', 'broker'])) return false
+    if (payload.signalId !== fx.ownerDeclared?.signalId || !isTimestamp(payload.declaredAt)) return false
+    if (!isDate(payload.transactionDate) || payload.transactionDate > vietnamTimestamp(Date.parse(payload.declaredAt)).slice(0, 10)) return false
+    if (!Number.isSafeInteger(payload.transactionValue) || payload.transactionValue <= 0) return false
+    if (!isNonEmptyString(payload.buyerName)) return false
+    const broker = payload.broker
+    return broker === null || (hasExactKeys(broker, ['memberId', 'name', 'brokerage'])
+      && isOptionalString(broker.memberId)
+      && isNonEmptyString(broker.name)
+      && isOptionalString(broker.brokerage))
+  }
+
+  // The Người bán declares the transaction an external signal reported. HNRE creates the Tin bán
+  // (PLID) and the transaction (PTID), hands it to Thuế like any declaration, and asks the named
+  // Môi giới, when he has an HNRE account, to confirm he took part.
+  function recordOwnerDeclaration(state, action) {
+    if (action.actor !== 'seller' || !fx.ownerDeclared || !isOwnerDeclarationPayload(action.payload)) return state
+    if (state.records.ownerDeclaration || state.records.transaction.id) return state
+    const payload = clone(action.payload)
+    const at = payload.declaredAt
+    const seller = fx.representation.parties.seller
+    const listing = {
+      ...clone(fx.listing),
+      askingPrice: { value: payload.transactionValue, currency: 'VND' },
+      status: 'Đã giao dịch',
+      createdAt: at,
+    }
+    const declaration = {
+      id: fx.declarationId,
+      listingId: listing.id,
+      propertyId: fx.property.id,
+      sellerRef: seller.reference,
+      sellerMasked: seller.maskedName,
+      buyerRef: `PARTY-BUYER-${fx.property.id}`,
+      buyerMasked: maskName(payload.buyerName),
+      transactionValue: payload.transactionValue,
+      contractNumber: fx.ownerDeclared.contractNumber,
+      contractDate: payload.transactionDate,
+      notaryOffice: fx.ownerDeclared.notaryOffice,
+      documents: {},
+      submittedBy: 'seller',
+      submittedAt: at,
+    }
+    const brokerIsAgent = payload.broker?.memberId === AGENT_MEMBER_ID
+    const ownerDeclaration = {
+      signalId: payload.signalId,
+      declaredAt: at,
+      broker: payload.broker,
+      // A seller's word about a broker is not the broker's own confirmation.
+      brokerStatus: payload.broker ? 'Chờ Môi giới xác nhận' : 'Không qua môi giới',
+      brokerConfirmedAt: null,
+    }
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        ownerDeclaration,
+        listing,
+        declaration,
+        transaction: {
+          ...state.records.transaction,
+          id: TRANSACTION_ID,
+          listingId: listing.id,
+          status: 'Đã khai báo giao dịch',
+          createdAt: at,
+        },
+        taxCase: {
+          id: `TAX-CASE-${TRANSACTION_ID}`,
+          transactionId: TRANSACTION_ID,
+          source: 'tax',
+          sourceCaseId: null,
+          status: 'Đã chuyển hồ sơ',
+          handedOffAt: at,
+          updatedAt: at,
+        },
+      },
+      financialObligations: [
+        { id: 'personal_income_tax', label: 'Thuế TNCN', status: 'Chờ thông báo', completedAt: null },
+        { id: 'registration_fee', label: 'Lệ phí trước bạ', status: 'Chờ thông báo', completedAt: null },
+      ],
+      notifications: brokerIsAgent ? [
+        ...state.notifications,
+        {
+          id: `NOTIF-AGENT-OWNER-DECLARATION${fx.idSuffix}`,
+          recipientRole: 'agent',
+          type: 'broker_participation_requested',
+          title: 'Xác nhận tham gia giao dịch',
+          message: `Người bán đã khai giao dịch ${fx.property.label} và cho biết giao dịch thông qua bạn. Kiểm tra và xác nhận tham gia.`,
+          caseId: fx.caseId,
+          transactionId: TRANSACTION_ID,
+          createdAt: at,
+          readAt: null,
+          route: `#/vai-tro/agent/ho-so/${TRANSACTION_ID}`,
+        },
+      ] : state.notifications,
+      workItems: brokerIsAgent ? [
+        ...state.workItems,
+        {
+          id: `WORK-AGENT-CONFIRM-PARTICIPATION${fx.idSuffix}`,
+          ownerRole: 'agent',
+          type: 'confirm_broker_participation',
+          title: 'Xác nhận tham gia giao dịch',
+          instruction: 'Người bán khai giao dịch có thông qua bạn; kiểm tra Bất động sản và giao dịch trước khi xác nhận.',
+          caseId: fx.caseId,
+          transactionId: TRANSACTION_ID,
+          status: 'open',
+          createdAt: at,
+        },
+      ] : state.workItems,
+      auditEvents: [
+        ...state.auditEvents,
+        {
+          id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
+          type: 'owner_transaction_declaration_submitted',
+          actorRole: 'seller',
+          actorOrganization: roleOrganization('seller'),
+          reason: 'Người bán khai giao dịch từ tín hiệu nguồn',
+          targetType: 'TransactionDeclaration',
+          targetId: declaration.id,
+          before: null,
+          after: {
+            declarationId: declaration.id,
+            listingId: listing.id,
+            transactionId: TRANSACTION_ID,
+            brokerStatus: ownerDeclaration.brokerStatus,
+          },
+          correlationId: TRANSACTION_ID,
+          occurredAt: at,
+        },
+      ],
+      integrationEvents: [
+        ...state.integrationEvents,
+        {
+          id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
+          type: 'tax_dossier_handoff_created',
+          source: 'HNRE',
+          destination: 'tax',
+          transactionId: TRANSACTION_ID,
+          correlationId: TRANSACTION_ID,
+          occurredAt: at,
+        },
+      ],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
+  function confirmBrokerParticipation(state, action) {
+    if (action.actor !== 'agent' || !hasExactKeys(action.payload, ['confirmedAt'])) return state
+    const ownerDeclaration = state.records.ownerDeclaration
+    if (ownerDeclaration?.brokerStatus !== 'Chờ Môi giới xác nhận' || ownerDeclaration.broker?.memberId !== AGENT_MEMBER_ID) return state
+    const at = action.payload.confirmedAt
+    if (!isTimestamp(at) || Date.parse(at) < Date.parse(ownerDeclaration.declaredAt)) return state
+
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        ownerDeclaration: { ...ownerDeclaration, brokerStatus: 'Môi giới đã xác nhận', brokerConfirmedAt: at },
+      },
+      notifications: [
+        ...state.notifications,
+        {
+          id: `NOTIF-SELLER-BROKER-CONFIRMED${fx.idSuffix}`,
+          recipientRole: 'seller',
+          type: 'broker_participation_confirmed',
+          title: 'Môi giới đã xác nhận tham gia giao dịch',
+          message: `${ownerDeclaration.broker.name} đã xác nhận tham gia giao dịch ${fx.property.label}.`,
+          caseId: fx.caseId,
+          transactionId: TRANSACTION_ID,
+          createdAt: at,
+          readAt: null,
+          route: `#/vai-tro/seller/ho-so/${TRANSACTION_ID}`,
+        },
+      ],
+      workItems: state.workItems.map((item) => (
+        item.id === `WORK-AGENT-CONFIRM-PARTICIPATION${fx.idSuffix}`
+          ? { ...item, status: 'resolved', resolution: 'Đã xác nhận', resolvedAt: at }
+          : item
+      )),
+      auditEvents: [
+        ...state.auditEvents,
+        {
+          id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
+          type: 'broker_participation_confirmed',
+          actorRole: 'agent',
+          actorOrganization: roleOrganization('agent'),
+          reason: 'Môi giới xác nhận tham gia giao dịch do Người bán khai báo',
+          targetType: 'Transaction',
+          targetId: TRANSACTION_ID,
+          before: { brokerStatus: ownerDeclaration.brokerStatus },
+          after: { brokerStatus: 'Môi giới đã xác nhận' },
+          correlationId: TRANSACTION_ID,
+          occurredAt: at,
+        },
+      ],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
   function markNotificationRead(state, action) {
     if (!V5_ROLES.some(({ id }) => id === action.actor)) return state
     if (!hasExactKeys(action.payload, ['notificationId'])) return state
@@ -2546,6 +2814,7 @@ function createJourney(fx) {
       [`NOTIF-SELLER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
       [`NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
     }[notification.id]
+      ?? (fx.ownerDeclared ? vietnamTimestamp(Date.parse(notification.createdAt) + 60 * 1000) : null)
     if (!readAt) return state
     const auditId = `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`
 
@@ -2610,6 +2879,10 @@ function createJourney(fx) {
         return syncHouseNowPosting(state, action)
       case V5_ACTIONS.EDIT_HOUSENOW_LISTING:
         return editHouseNowListing(state, action)
+      case V5_ACTIONS.RECORD_OWNER_DECLARATION:
+        return recordOwnerDeclaration(state, action)
+      case V5_ACTIONS.CONFIRM_BROKER_PARTICIPATION:
+        return confirmBrokerParticipation(state, action)
       default:
         return state
     }

@@ -11,6 +11,7 @@ import {
   validateDeclaration,
 } from '../demo/ownerDeclaration.js'
 import { findDemoAccount } from '../demo/demoAccounts.js'
+import { OWNER_DECLARED_CASES } from '../demo/v5Cases.js'
 import '../styles/owner-declaration.css'
 
 function formatMoney(value) {
@@ -37,14 +38,18 @@ function Status({ children }) {
   return <span className={`v5-status v5-status--${statusTone(children)}`}>{children}</span>
 }
 
+/** The Tin bán (PLID) and transaction (PTID) HNRE creates when the seller declares a signal. */
+function caseOf(signal) {
+  return OWNER_DECLARED_CASES.find(({ ownerDeclared }) => ownerDeclared.signalId === signal.id)
+}
+
 /** Property, Tin bán and Giao dịch shown as three separate records. */
-function IdentityRow({ signal, record }) {
-  const declared = record?.status === DECLARATION_STATUS.declared
+function IdentityRow({ signal }) {
   return (
     <dl className="od-identity" aria-label="Bất động sản, Tin bán và Giao dịch">
-      <div><dt>Bất động sản</dt><dd className="v5-mono">{signal.property.id}</dd></div>
-      <div><dt>Tin bán trên HNRE</dt><dd>Không có, không cần tạo</dd></div>
-      <div><dt>Giao dịch trên HNRE</dt><dd>{declared ? `Đã khai báo · ${record.declaration.receiptId}` : 'Chưa khai báo'}</dd></div>
+      <div><dt>Bất động sản (NPID)</dt><dd className="v5-mono">{signal.property.id}</dd></div>
+      <div><dt>Tin bán (PLID)</dt><dd>Chưa có; HNRE tạo khi bạn gửi khai báo</dd></div>
+      <div><dt>Giao dịch (PTID)</dt><dd>Chưa có; HNRE tạo khi bạn gửi khai báo</dd></div>
     </dl>
   )
 }
@@ -56,7 +61,7 @@ export function SignalSimulator({ state, onDispatch }) {
       <header className="v5-workspace-heading">
         <div><span className="v5-eyebrow">Vận hành HNRE</span><h1>Tín hiệu giao dịch từ nguồn ngoài</h1><p>Hai nguồn đã gửi tín hiệu về Bất động sản chưa có Tin bán trên HNRE, và Người bán đã nhận thông báo. Tín hiệu chỉ gửi thông báo và điền sẵn thông tin; Người bán vẫn phải tự xác nhận và khai giao dịch.</p></div>
       </header>
-      <p className="od-callout" data-testid="signal-simulation-note"><Warning aria-hidden="true" />HNRE chưa kết nối trực tiếp với hệ thống 357 hay VPĐKĐĐ; tín hiệu dưới đây được tạo trong trình duyệt.</p>
+      <p className="od-callout" data-testid="signal-simulation-note"><Warning aria-hidden="true" />HNRE chưa kết nối trực tiếp với Hệ thống thông tin về Nhà ở và Thị trường BĐS hay VPĐKĐĐ; tín hiệu dưới đây được tạo trong trình duyệt.</p>
       <div className="od-signal-grid">
         {TRANSACTION_SIGNALS.map((signal) => {
           const record = state.signals[signal.id]
@@ -121,7 +126,7 @@ function MismatchForm({ onSubmit, onCancel }) {
 }
 
 function SourceTag({ signal }) {
-  return <small className="od-source-tag">Từ {signal.sourceLabel}</small>
+  return <small className="od-source-tag">{signal.sourceLabel}</small>
 }
 
 function MissingTag() {
@@ -187,7 +192,7 @@ function brokerSummary(draft) {
 const STEPS = Object.freeze([['check', 'Kiểm tra thông tin'], ['form', 'Khai giao dịch'], ['review', 'Kiểm tra và gửi']])
 
 /** Người bán: confirm the synced transaction, declare it, then review and submit. */
-export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack }) {
+export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack, onOpenDossier = () => {} }) {
   const signal = signalById(signalId)
   const record = state.signals[signalId]
   const [step, setStep] = useState('check')
@@ -219,7 +224,7 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack }) {
   const set = (field) => (event) => setDraft((current) => ({ ...current, [field]: event.target.value }))
 
   const heading = (
-    <header className="v5-workspace-heading">
+    <header className="v5-workspace-heading od-heading">
       <div><span className="v5-eyebrow">Người bán · {signal.sourceLabel}</span><h1>Xác nhận và khai thông tin giao dịch</h1><p>{signal.property.address}</p></div>
       <div><span>Trạng thái thông báo</span><Status>{record.status}</Status></div>
     </header>
@@ -227,19 +232,28 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack }) {
 
   if (record.status === DECLARATION_STATUS.declared) {
     const declaration = record.declaration
+    const fixtures = caseOf(signal)
     return <>
       {heading}
       <section className="v5-panel od-success" data-testid="declaration-success" tabIndex="-1">
-        <header><div><span className="v5-eyebrow">Mã tiếp nhận <span className="v5-mono">{declaration.receiptId}</span></span><h2><CheckCircle weight="fill" aria-hidden="true" />Đã tiếp nhận khai báo giao dịch</h2><p>HNRE đã lưu khai báo của bạn lúc {formatDateTime(declaration.submittedAt)}. Thông báo ban đầu được chuyển sang “Đã khai báo”.</p></div></header>
+        <header><div><span className="v5-eyebrow">Giao dịch <span className="v5-mono">{fixtures.transactionId}</span></span><h2><CheckCircle weight="fill" aria-hidden="true" />Đã tiếp nhận khai báo giao dịch</h2><p>HNRE đã lưu khai báo của bạn lúc {formatDateTime(declaration.submittedAt)}, tạo Tin bán và giao dịch, rồi chuyển hồ sơ sang Thuế. Thông báo ban đầu được chuyển sang “Đã khai báo”.</p></div></header>
+        <dl className="od-identity" aria-label="Bất động sản, Tin bán và Giao dịch" data-testid="declaration-identities">
+          <div><dt>Bất động sản (NPID)</dt><dd className="v5-mono">{signal.property.id}</dd></div>
+          <div><dt>Tin bán (PLID)</dt><dd className="v5-mono">{fixtures.listing.id}</dd></div>
+          <div><dt>Giao dịch (PTID)</dt><dd className="v5-mono">{fixtures.transactionId}</dd></div>
+        </dl>
         <dl className="v5-confirmation-summary" data-testid="declaration-receipt">
           <div><dt>Bất động sản</dt><dd>{signal.property.label}<span className="v5-secondary-identity v5-mono">{signal.property.id}</span></dd></div>
           <div><dt>Nguồn thông báo</dt><dd>{signal.sourceLabel}</dd></div>
           <div><dt>Thời điểm giao dịch</dt><dd>{formatDate(declaration.transactionDate)}</dd></div>
           <div><dt>Giá trị giao dịch</dt><dd>{formatMoney(declaration.transactionValue)}</dd></div>
           <div><dt>Bên mua</dt><dd>{declaration.buyerName}</dd></div>
-          <div><dt>Môi giới</dt><dd>{brokerSummary(declaration)}{declaration.viaBroker ? <span className="v5-secondary-identity">Người bán khai báo; môi giới chưa xác nhận tham gia</span> : null}</dd></div>
+          <div><dt>Môi giới</dt><dd>{brokerSummary(declaration)}{declaration.viaBroker ? <span className="v5-secondary-identity">{declaration.broker?.memberId === 'HV-MG-0208' ? 'Đã gửi đến Môi giới để xác nhận tham gia' : 'Người bán khai báo; môi giới chưa xác nhận tham gia'}</span> : null}</dd></div>
         </dl>
-        <div className="v5-form-actions"><button type="button" className="v5-primary-button" onClick={onBack} data-testid="declaration-back-to-inbox">Về Thông báo</button></div>
+        <div className="v5-form-actions">
+          <button type="button" className="v5-primary-button" onClick={() => onOpenDossier(fixtures.transactionId)} data-testid="declaration-open-dossier">Mở hồ sơ giao dịch <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="v5-secondary-button" onClick={onBack} data-testid="declaration-back-to-inbox">Về Thông báo</button>
+        </div>
       </section>
     </>
   }
@@ -279,7 +293,7 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack }) {
     {step === 'check' ? <>
       <section className="v5-panel" data-testid="declaration-check">
         <header><div><span className="v5-eyebrow">Nguồn thông báo</span><h2>{signal.sourceLabel}</h2><p>{signal.sourceOrganization} · mã bản ghi <span className="v5-mono">{signal.sourceRecordId}</span></p></div><Status>{record.status}</Status></header>
-        <IdentityRow signal={signal} record={record} />
+        <IdentityRow signal={signal} />
         <dl className="v5-facts v5-facts--compact" data-testid="source-facts">
           <div><dt>Bất động sản</dt><dd>{signal.property.label} · {signal.property.type}</dd></div>
           <div><dt>Địa chỉ</dt><dd>{signal.property.address}</dd></div>
@@ -289,7 +303,7 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack }) {
           <div><dt>Bên mua</dt><dd>{signal.prefill.buyerName ?? 'Nguồn không cung cấp'}</dd></div>
         </dl>
         <div className="v5-form-actions">
-          <button type="button" className="v5-primary-button" onClick={() => setStep('form')} data-testid="confirm-seller">Tôi là người bán trong giao dịch này <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="v5-primary-button" onClick={() => setStep('form')} data-testid="confirm-seller">Tôi là chủ của BĐS trong giao dịch này <ArrowRight aria-hidden="true" /></button>
           <button type="button" className="v5-secondary-button" onClick={() => setStep('mismatch')} data-testid="report-mismatch">Thông tin không đúng / Không phải giao dịch của tôi</button>
         </div>
       </section>

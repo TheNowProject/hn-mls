@@ -188,7 +188,9 @@ export function transactionProgress(caseId, projection) {
   const events = projection.processing?.externalEvents ?? []
   const next = projection.transaction?.completedAt ? null : plan[events.length] ?? null
   const steps = [
-    { label: 'Khai báo giao dịch đã công chứng', done: Boolean(projection.transaction?.id), at: projection.transaction?.createdAt ?? null, owner: 'Môi giới' },
+    projection.ownerDeclaration
+      ? { label: 'Người bán khai báo giao dịch', done: true, at: projection.ownerDeclaration.declaredAt, owner: 'Người bán' }
+      : { label: 'Khai báo giao dịch đã công chứng', done: Boolean(projection.transaction?.id), at: projection.transaction?.createdAt ?? null, owner: 'Môi giới' },
     ...plan.map((milestone, index) => ({
       label: milestone.label,
       done: index < events.length,
@@ -211,7 +213,8 @@ export function transactionProgress(caseId, projection) {
 export function sellerCases(caseProjections) {
   return caseProjections.filter(({ projection }) => projection?.property
     && ((Boolean(projection.representation?.status) && projection.representation.status !== 'Chưa gửi')
-      || Boolean(projection.sellerPosting)))
+      || Boolean(projection.sellerPosting)
+      || Boolean(projection.ownerDeclaration)))
 }
 
 export function buyerCases(caseProjections) {

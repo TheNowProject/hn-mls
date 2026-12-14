@@ -410,7 +410,7 @@ function sellerListingItem(projection, { pending, update, onOpen }) {
     askingPrice: listing?.askingPrice?.value,
     area: listing?.area,
     plid: listing?.id,
-    broker: brokerLabel(projection.representation),
+    broker: projection.ownerDeclaration ? projection.ownerDeclaration.broker?.name ?? 'Không qua môi giới' : brokerLabel(projection.representation),
     channel: isPublished(projection) ? 'HouseNow' : 'Chưa phát hành',
     next: projection.transaction?.id
       ? { label: 'Giao dịch', value: projection.transaction.status }

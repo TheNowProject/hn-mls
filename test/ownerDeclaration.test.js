@@ -10,6 +10,7 @@ import {
   serializeOwnerDeclarationState,
 } from '../src/demo/ownerDeclaration.js'
 import { findDemoAccount } from '../src/demo/demoAccounts.js'
+import { V5_ACTIONS, journeyForCase } from '../src/demo/v5Journey.js'
 
 const VPCC = 'TH-357-HN-0701'
 const VPDK = 'TH-VPDK-HN-0702'
@@ -34,7 +35,8 @@ test('the seller starts with both invitations waiting; neither creates a declare
   const notifications = declarationNotifications(state, seller)
   assert.deepEqual(notifications.map((item) => item.declarationSignalId), [VPCC, VPDK])
   const [notification] = notifications
-  assert.match(notification.body, /được ghi nhận từ hệ thống 357\. Vui lòng xác nhận và bổ sung thông tin giao dịch\.$/)
+  assert.match(notification.body, /được đồng bộ từ Hệ thống thông tin về Nhà ở và Thị trường BĐS\. Vui lòng xác nhận và bổ sung thông tin giao dịch\.$/)
+  assert.equal(notification.sourceLabel, 'Đồng bộ từ Hệ thống thông tin về Nhà ở và Thị trường BĐS')
   assert.equal(notification.actionLabel, 'Xác nhận và khai giao dịch')
   assert.equal(notification.readAt, null)
   assert.deepEqual(declarationNotifications(state, buyer), [], 'the new owner is not the recipient')
@@ -97,4 +99,49 @@ test('state survives storage, and reset returns both invitations to waiting', ()
   assert.deepEqual(restoreOwnerDeclarationState('{"version":1,"signals":{"TH-UNKNOWN":{"status":"Chờ khai báo","receivedAt":"x"}}}').signals, {})
   assert.deepEqual(ownerDeclarationReducer(state, { type: A.RESET }), createOwnerDeclarationState())
   assert.deepEqual(restoreOwnerDeclarationState(null), createOwnerDeclarationState(), 'a new browser starts with both invitations')
+})
+
+function declareCase(caseId, signalId, broker) {
+  const journey = journeyForCase(caseId)
+  const state = journey.v5Reducer(journey.createV5InitialState(), {
+    type: V5_ACTIONS.RECORD_OWNER_DECLARATION,
+    actor: 'seller',
+    payload: { signalId, declaredAt: '2026-12-14T03:00:00Z', transactionDate: '2026-12-08', transactionValue: 6_850_000_000, buyerName: 'Lê Minh Khôi', broker },
+  })
+  return { journey, state }
+}
+
+const MINH = { memberId: 'HV-MG-0208', name: 'Phạm Quang Minh', brokerage: 'Sàn giao dịch bất động sản Hưng Thịnh Phát' }
+
+test('a declared signal becomes an ordinary transaction with NPID, PLID and PTID, handed to Thuế', () => {
+  const journey = journeyForCase('hnre-case-10701')
+  const unborn = journey.createV5InitialState()
+  assert.equal(journey.projectV5StateForRole(unborn, 'seller'), null, 'nobody sees the case before the seller declares')
+  assert.equal(journey.projectV5StateForRole(unborn, 'vmls'), null)
+
+  const { state } = declareCase('hnre-case-10701', VPCC, MINH)
+  const seller = journey.projectV5StateForRole(state, 'seller')
+  assert.deepEqual([seller.property.id, seller.listing.id, seller.transaction.id], ['NPID-HN-10701', 'PLID-HN-00701', 'PTID-HN-00701'])
+  assert.equal(seller.processing.tax.status, 'Đã chuyển hồ sơ')
+  assert.ok(journey.allowedV5ActionsFor(state, 'vmls').includes(V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING))
+  assert.equal(journey.restoreV5State(journey.serializeV5State(state)).records.transaction.id, 'PTID-HN-00701', 'replays from storage')
+})
+
+test('only the Môi giới the seller named receives the transaction and can confirm taking part', () => {
+  const { journey, state } = declareCase('hnre-case-10701', VPCC, MINH)
+  const agent = journey.projectV5StateForRole(state, 'agent')
+  assert.deepEqual([agent.listing.id, agent.transaction.id], ['PLID-HN-00701', 'PTID-HN-00701'])
+  assert.equal(agent.ownerDeclaration.brokerStatus, 'Chờ Môi giới xác nhận')
+  assert.equal(agent.notifications[0].transactionId, 'PTID-HN-00701')
+  assert.equal(journey.v5Reducer(state, { type: V5_ACTIONS.CONFIRM_BROKER_PARTICIPATION, actor: 'seller', payload: { confirmedAt: '2026-12-14T04:00:00Z' } }), state, 'the seller cannot confirm for the broker')
+
+  const confirmed = journey.v5Reducer(state, { type: V5_ACTIONS.CONFIRM_BROKER_PARTICIPATION, actor: 'agent', payload: { confirmedAt: '2026-12-14T04:00:00Z' } })
+  assert.equal(journey.projectV5StateForRole(confirmed, 'seller').ownerDeclaration.brokerStatus, 'Môi giới đã xác nhận')
+  assert.ok(journey.projectV5StateForRole(confirmed, 'seller').notifications.some(({ title }) => title === 'Môi giới đã xác nhận tham gia giao dịch'))
+
+  const other = declareCase('hnre-case-10702', VPDK, { memberId: 'HV-MG-0315', name: 'Lê Thu Trang', brokerage: null })
+  assert.equal(other.journey.projectV5StateForRole(other.state, 'agent'), null, 'another Môi giới does not see it')
+  assert.equal(other.journey.projectV5StateForRole(other.state, 'seller').transaction.id, 'PTID-HN-00702')
+  const unbrokered = declareCase('hnre-case-10702', VPDK, null)
+  assert.equal(unbrokered.journey.projectV5StateForRole(unbrokered.state, 'seller').ownerDeclaration.brokerStatus, 'Không qua môi giới')
 })
