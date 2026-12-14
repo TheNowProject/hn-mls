@@ -64,7 +64,7 @@ const PERSONAS = Object.freeze([
 ])
 
 const JOURNEY_STEPS = Object.freeze([
-  { icon: MagnifyingGlass, title: 'Tra cứu hồ sơ', text: 'Tìm Bất động sản theo NPID, PLID hoặc khu vực và xem nguồn của từng thông tin.' },
+  { icon: MagnifyingGlass, title: 'Tra cứu hồ sơ', text: 'Tìm Bất động sản theo Mã định danh BĐS, Mã rao bán hoặc khu vực và xem nguồn của từng thông tin.' },
   { icon: Handshake, title: 'Kết nối môi giới', text: 'Người bán giao quyền đại diện cho Môi giới; người mua liên hệ qua Môi giới của Tin bán.' },
   { icon: ShieldCheck, title: 'Xác nhận thông tin', text: 'Người bán xác nhận quyền đại diện và chọn thông tin được chia sẻ trước khi đăng Tin bán.' },
   { icon: Path, title: 'Theo dõi giao dịch', text: 'Sau khi công chứng, các bên theo dõi hồ sơ giao dịch qua từng mốc Thuế và đăng ký đất đai.' },
@@ -210,13 +210,13 @@ function Hero({ onNavigate, onExplore }) {
           >
             <div className="landing-v5-search">
               <MagnifyingGlass aria-hidden="true" />
-              <label className="sr-only" htmlFor="landing-home-search">Tìm theo NPID, PLID, tên Tin bán hoặc khu vực</label>
+              <label className="sr-only" htmlFor="landing-home-search">Tìm theo Mã định danh BĐS, Mã rao bán, tên Tin bán hoặc khu vực</label>
               <input
                 id="landing-home-search"
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Tìm NPID, PLID, tên Tin bán hoặc khu vực…"
+                placeholder="Tìm Mã định danh BĐS, Mã rao bán, tên Tin bán hoặc khu vực…"
                 autoComplete="off"
                 data-testid="home-search"
               />

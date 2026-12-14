@@ -228,7 +228,7 @@ export function DealCard({ property, broker, platform, status, statusTone = 'war
 export function MyListingCard({ item }) {
   const TypeIcon = item.type === 'Căn hộ chung cư' ? Buildings : HouseLine
   const facts = [
-    { label: 'PLID', value: item.plid ?? 'Chưa cấp', mono: true, testId: `dash-plid-${item.id}` },
+    { label: 'Mã rao bán', value: item.plid ?? 'Chưa cấp', mono: true, testId: `dash-plid-${item.id}` },
     { label: 'Môi giới', value: item.broker, testId: `dash-broker-${item.id}` },
     { label: 'Kênh đăng', value: item.channel },
     item.next,
@@ -293,7 +293,7 @@ export function TrackedDeal({ caseId, roleId, projection, onNavigate }) {
 
 /** “Ứng dụng của tôi”: the same three apps for both roles; each role supplies where they open. */
 const APPS = [
-  { id: 'tra-cuu', Icon: MagnifyingGlass, name: 'Tra cứu Tin bán', description: 'Tin bán đang chào có PLID và giá chào.' },
+  { id: 'tra-cuu', Icon: MagnifyingGlass, name: 'Tra cứu Tin bán', description: 'Tin bán đang chào có Mã rao bán và giá chào.' },
   { id: 'bao-cao', Icon: ChartBar, name: 'Báo cáo NCTT được chia sẻ', description: 'Báo cáo nghiên cứu thị trường Môi giới chia sẻ với bạn.' },
   { id: 'giao-dich', Icon: FolderOpen, name: 'Hồ sơ giao dịch của tôi', description: 'Tiến độ Thuế và VPĐKĐĐ của giao dịch.' },
 ]

@@ -79,7 +79,7 @@ export function areaArticle(district, listings) {
     thumbnail: '/assets/dashboard/thi-truong.webp',
     listings: items,
     body: [
-      'Số liệu chỉ gồm Tin bán công khai đang chào bán, có PLID và giá chào. Đây là giá chào bán, không phải giá giao dịch.',
+      'Số liệu chỉ gồm Tin bán công khai đang chào bán, có Mã rao bán và giá chào. Đây là giá chào bán, không phải giá giao dịch.',
       'Số Tin bán còn ít nên chưa dùng để kết luận xu hướng thị trường.',
     ],
   }

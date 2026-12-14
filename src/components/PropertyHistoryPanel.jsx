@@ -86,7 +86,7 @@ function TransferHistory({ transfers }) {
         <div>
           <span className="v5-eyebrow">Chuyển quyền</span>
           <h3 id="property-history-transfers-title">Lịch sử chuyển nhượng</h3>
-          <p>Các giao dịch đã được ghi nhận cho cùng một NPID.</p>
+          <p>Các giao dịch đã được ghi nhận cho cùng một Mã định danh BĐS.</p>
         </div>
         <strong>{transfers.length} bản ghi</strong>
       </header>
@@ -226,7 +226,7 @@ export function PropertyHistoryPanel({ property, propertyHistory }) {
           <p>Các bản ghi lịch sử gắn với Bất động sản, không thay thế Tin bán hoặc Giao dịch hiện tại.</p>
         </div>
         <div className="v5-property-history__identity" data-guide-slot="property-history-npid">
-          <span>NPID</span>
+          <span>Mã định danh BĐS</span>
           <strong className="v5-mono">{propertyHistory?.propertyId ?? property?.id ?? 'Chưa có'}</strong>
         </div>
       </header>

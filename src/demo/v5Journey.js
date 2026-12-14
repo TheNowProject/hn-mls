@@ -1714,7 +1714,7 @@ function createJourney(fx) {
         type: 'housenow_listing_synced',
         actorRole: 'agent',
         actorOrganization: roleOrganization('agent'),
-        reason: 'Môi giới đăng tin trên HouseNow có NPID; tin đăng được liên kết với hồ sơ Bất động sản',
+        reason: 'Môi giới đăng tin trên HouseNow có Mã định danh BĐS; tin đăng được liên kết với hồ sơ Bất động sản',
         targetType: 'Property',
         targetId: fx.property.id,
         before: { incomingListing: null },

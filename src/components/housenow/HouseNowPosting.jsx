@@ -289,9 +289,9 @@ function InfoStep({ form, errors, update, openSheet }) {
           <label className="hn-field" htmlFor="tower"><span className="hn-field__label">Tháp</span><input id="tower" placeholder="Tháp" value={form.tower} onChange={(event) => update('tower', event.target.value)} /></label>
         </div>
         <label className="hn-field" htmlFor="npid">
-          <span className="hn-field__label">Mã định danh Bất động sản (NPID)</span>
+          <span className="hn-field__label">Mã định danh BĐS</span>
           <input id="npid" placeholder="Nhập mã định danh Bất động sản" value={form.npid} onChange={(event) => update('npid', event.target.value)} autoCapitalize="characters" spellCheck={false} aria-describedby="npid-help" aria-invalid={Boolean(errors.npid)} data-testid="hn-npid-input" />
-          <span className="hn-field__help" id="npid-help">Nhập NPID để liên kết tin đăng với hồ sơ trên HNRE và gửi yêu cầu cấp quyền đại diện</span>
+          <span className="hn-field__help" id="npid-help">Nhập Mã định danh BĐS để liên kết tin đăng với hồ sơ trên HNRE và gửi yêu cầu cấp quyền đại diện</span>
         </label>
         <FieldError>{errors.npid}</FieldError>
       </div>
@@ -336,7 +336,7 @@ function PreviewRows({ content, npid }) {
     ['Mã căn', content.unitCode],
     ['Tầng', content.floor],
     ['Tháp', content.tower],
-    ...(npid ? [['Mã định danh Bất động sản (NPID)', npid]] : []),
+    ...(npid ? [['Mã định danh BĐS', npid]] : []),
     ['Số phòng ngủ', content.bedroomLabel],
     ['Số toilet', content.bathroomCount],
     ['Diện tích sử dụng', `${new Intl.NumberFormat('vi-VN').format(content.area)} m²`],
@@ -361,7 +361,7 @@ function SyncStatus({ sync, npid, onRetry, onEdit }) {
     return (
       <div className="hn-sync hn-sync--active" role="status" data-testid="hn-sync-status">
         <CircleNotch size={20} className="hn-spin" aria-hidden="true" />
-        <div><strong>Đang đồng bộ</strong><p>Đang kiểm tra NPID {npid} và gửi tin đăng sang HNRE.</p></div>
+        <div><strong>Đang đồng bộ</strong><p>Đang kiểm tra Mã định danh BĐS {npid} và gửi tin đăng sang HNRE.</p></div>
       </div>
     )
   }
@@ -370,11 +370,11 @@ function SyncStatus({ sync, npid, onRetry, onEdit }) {
       <div className="hn-sync hn-sync--error" role="alert" data-testid="hn-sync-status">
         <WarningCircle size={20} weight="fill" aria-hidden="true" />
         <div>
-          <strong>{sync.phase === 'not-found' ? 'Không tìm thấy NPID' : 'NPID chưa thể liên kết'}</strong>
+          <strong>{sync.phase === 'not-found' ? 'Không tìm thấy Mã định danh BĐS' : 'Mã định danh BĐS chưa thể liên kết'}</strong>
           <p>{sync.phase === 'not-found'
-            ? `HNRE không có Bất động sản với mã ${npid}. Kiểm tra lại NPID; nội dung tin đăng vẫn được giữ nguyên.`
-            : `Bất động sản ${npid} đã có Tin bán hoặc quyền đại diện trên HNRE. Kiểm tra lại NPID; nội dung tin đăng vẫn được giữ nguyên.`}</p>
-          <div className="hn-sync__actions"><button type="button" className="hn-button hn-button--primary" onClick={onEdit} data-testid="hn-edit-npid">Sửa NPID</button></div>
+            ? `HNRE không có Bất động sản với mã ${npid}. Kiểm tra lại Mã định danh BĐS; nội dung tin đăng vẫn được giữ nguyên.`
+            : `Bất động sản ${npid} đã có Tin bán hoặc quyền đại diện trên HNRE. Kiểm tra lại Mã định danh BĐS; nội dung tin đăng vẫn được giữ nguyên.`}</p>
+          <div className="hn-sync__actions"><button type="button" className="hn-button hn-button--primary" onClick={onEdit} data-testid="hn-edit-npid">Sửa Mã định danh BĐS</button></div>
         </div>
       </div>
     )
@@ -385,10 +385,10 @@ function SyncStatus({ sync, npid, onRetry, onEdit }) {
         <WarningCircle size={20} weight="fill" aria-hidden="true" />
         <div>
           <strong>Đồng bộ thất bại</strong>
-          <p>Chưa gửi được tin đăng sang HNRE. Nội dung tin đăng vẫn được giữ nguyên; thử lại hoặc sửa NPID.</p>
+          <p>Chưa gửi được tin đăng sang HNRE. Nội dung tin đăng vẫn được giữ nguyên; thử lại hoặc sửa Mã định danh BĐS.</p>
           <div className="hn-sync__actions">
             <button type="button" className="hn-button hn-button--primary" onClick={onRetry} data-testid="hn-retry-sync"><ArrowsClockwise size={18} aria-hidden="true" />Thử lại</button>
-            <button type="button" className="hn-button hn-button--secondary" onClick={onEdit}>Sửa NPID</button>
+            <button type="button" className="hn-button hn-button--secondary" onClick={onEdit}>Sửa Mã định danh BĐS</button>
           </div>
         </div>
       </div>
@@ -402,11 +402,11 @@ function SyncStatus({ sync, npid, onRetry, onEdit }) {
           <strong>Đã đồng bộ với HNRE</strong>
           <dl className="hn-sync__ids">
             <div><dt>Mã tin HouseNow</dt><dd>{sync.listingId}</dd></div>
-            <div><dt>NPID</dt><dd>{sync.propertyId}</dd></div>
+            <div><dt>Mã định danh BĐS</dt><dd>{sync.propertyId}</dd></div>
           </dl>
           <p className="hn-sync__state" data-testid="hn-representation-state"><span className="hn-pill hn-pill--pending">{sync.representationStatus === 'Đã xác nhận' ? 'Đã xác thực quyền đại diện' : 'Chờ xác nhận quyền đại diện'}</span></p>
           {sync.representationStatus === 'Chờ xác nhận' ? <p>HNRE đã tự động gửi yêu cầu xác nhận quyền đại diện đến Người bán.</p> : null}
-          {sync.existing ? <p>NPID này đã được liên kết với tin {sync.listingId}; HNRE không tạo hồ sơ mới.</p> : null}
+          {sync.existing ? <p>Mã định danh BĐS này đã được liên kết với tin {sync.listingId}; HNRE không tạo hồ sơ mới.</p> : null}
         </div>
       </div>
     )
@@ -627,9 +627,9 @@ function DesktopDetails({ form, errors, update }) {
             <input id="tower" className="hn-input" aria-label="Tháp" placeholder="Toà / Tháp" value={form.tower} onChange={(event) => update('tower', event.target.value)} />
           </div>
         </ItemRow>
-        <ItemRow title="Mã định danh Bất động sản (NPID)" htmlFor="npid" required={false}>
+        <ItemRow title="Mã định danh BĐS" htmlFor="npid" required={false}>
           <input id="npid" className="hn-input" placeholder="Nhập mã định danh Bất động sản" value={form.npid} onChange={(event) => update('npid', event.target.value)} autoCapitalize="characters" spellCheck={false} aria-describedby="npid-help" aria-invalid={Boolean(errors.npid)} data-testid="hn-npid-input" />
-          <p className="hn-field__help" id="npid-help">Nhập NPID để liên kết tin đăng với hồ sơ trên HNRE và gửi yêu cầu cấp quyền đại diện</p>
+          <p className="hn-field__help" id="npid-help">Nhập Mã định danh BĐS để liên kết tin đăng với hồ sơ trên HNRE và gửi yêu cầu cấp quyền đại diện</p>
           <FieldError>{errors.npid}</FieldError>
         </ItemRow>
       </div>

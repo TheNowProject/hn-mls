@@ -237,8 +237,8 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
               <div><dt>Loại hình</dt><dd>{listing.propertyType}</dd></div>
               <div><dt>Phòng ngủ</dt><dd>{listing.bedrooms ?? 'Chưa có dữ liệu'}</dd></div>
               <div><dt>Trạng thái</dt><dd>{listing.status}</dd></div>
-              <div><dt>PLID</dt><dd className="landing-portal-mono">{listing.id}</dd></div>
-              <div><dt>NPID</dt><dd className="landing-portal-mono">{listing.propertyId}</dd></div>
+              <div><dt>Mã rao bán</dt><dd className="landing-portal-mono">{listing.id}</dd></div>
+              <div><dt>Mã định danh BĐS</dt><dd className="landing-portal-mono">{listing.propertyId}</dd></div>
               <div><dt>Nguồn</dt><dd>{listing.provenance?.source} · {listing.provenance?.sourceKey}</dd></div>
               <div><dt>Phiên bản nguồn</dt><dd>{listing.provenance?.sourceVersion} · nhận {formatDateTime(listing.provenance?.retrievedAt)}</dd></div>
             </dl>
@@ -262,7 +262,7 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
     const { items, scope } = filterListings(inventory, params, needs)
     return (
       <div className="dash-view">
-        <ViewHeader title="Tra cứu Tin bán" lede="Tin bán đang chào bán, có PLID và giá chào. Bất động sản đang mời đăng ký quyền bán không thuộc danh sách này." onBack={() => go()}>
+        <ViewHeader title="Tra cứu Tin bán" lede="Tin bán đang chào bán, có Mã rao bán và giá chào. Bất động sản đang mời đăng ký quyền bán không thuộc danh sách này." onBack={() => go()}>
           <div className="landing-portal-filters">
             <button type="button" aria-pressed={!scope.length} onClick={() => go('tin-ban')}>Tất cả</button>
             {needs ? <button type="button" aria-pressed={params.get('phu-hop') === '1'} onClick={() => go('tin-ban?phu-hop=1')} data-testid="dash-filter-match">Phù hợp nhu cầu</button> : null}
@@ -331,7 +331,7 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
       ['Khu vực', (l) => formatLocation(l.location)],
       ['Phòng ngủ', (l) => l.bedrooms],
       ['Trạng thái', (l) => l.status],
-      ['NPID', (l) => l.propertyId],
+      ['Mã định danh BĐS', (l) => l.propertyId],
       ['Nguồn', (l) => (l.provenance ? `${l.provenance.source} · ${l.provenance.sourceVersion}` : null)],
     ]
     return (
@@ -486,7 +486,7 @@ export default function BuyerDashboard({ account, data, update, go, onNavigate, 
 function buyerListingItem(listing, props, transactions, saved) {
   return {
     id: listing.id,
-    propertyId: listing.propertyId ?? 'Chưa có NPID',
+    propertyId: listing.propertyId ?? 'Chưa có Mã định danh BĐS',
     type: listing.propertyType,
     status: listing.status,
     statusTone: 'success',

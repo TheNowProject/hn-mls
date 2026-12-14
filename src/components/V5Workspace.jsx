@@ -115,7 +115,7 @@ function reconciliationLabel(value) {
 
 function reconciliationFieldLabel(field) {
   return {
-    npid: 'NPID',
+    npid: 'Mã định danh BĐS',
     contractNumber: 'Số hợp đồng',
     transactionValue: 'Giá trị giao dịch',
     buyerMasked: 'Người mua (đã mask)',
@@ -183,19 +183,19 @@ function IdentityStrip({ property, listing, transaction }) {
     <nav className="v5-identity-strip" aria-label="Quan hệ định danh" data-guide-slot="dossier-identities">
       <div data-testid="object-npid">
         <House aria-hidden="true" />
-        <span>NPID</span>
+        <span>Mã định danh BĐS</span>
         <strong>{property?.id ?? 'Chưa có'}</strong>
       </div>
       <ArrowRight aria-hidden="true" />
       <div data-testid="object-plid">
         <Signpost aria-hidden="true" />
-        <span>PLID</span>
+        <span>Mã rao bán</span>
         <strong>{listing?.id ?? 'Chưa cấp'}</strong>
       </div>
       <ArrowRight aria-hidden="true" />
       <div data-testid="object-ptid">
         <ListChecks aria-hidden="true" />
-        <span>PTID</span>
+        <span>Mã định danh giao dịch</span>
         <strong>{transaction?.id ?? 'Chưa cấp'}</strong>
       </div>
     </nav>
@@ -308,7 +308,7 @@ function RepresentationRequestForm({ property, representation, parties, onDispat
       </header>
       <p>{intro}</p>
       <div className="v5-form-grid" data-guide-slot="representation-request-details">
-        <label data-guide-slot="representation-request-property"><span>Mã định danh Bất động sản</span><input name="propertyId" value={propertyId} onChange={(event) => setPropertyId(event.target.value)} disabled={presentationMode} readOnly={lockedPropertyId} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
+        <label data-guide-slot="representation-request-property"><span>Mã định danh BĐS</span><input name="propertyId" value={propertyId} onChange={(event) => setPropertyId(event.target.value)} disabled={presentationMode} readOnly={lockedPropertyId} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
         <label data-guide-slot="representation-request-scope"><span>Phạm vi đại diện</span><select value={scope} onChange={(event) => setScope(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required><option>Độc quyền</option><option>Không độc quyền</option></select></label>
         <label data-guide-slot="representation-request-start"><span>Ngày hiệu lực</span><input name="startsOn" type="date" value={startsOn} onChange={(event) => setStartsOn(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
         <label data-guide-slot="representation-request-expiry"><span>Ngày hết hạn</span><input name="expiresOn" type="date" value={expiresOn} onChange={(event) => setExpiresOn(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
@@ -392,7 +392,7 @@ function RepresentationConfirmationPanel({
       <p>Kiểm tra đúng Bất động sản, Môi giới, phạm vi và thời hạn trước khi xác nhận.</p>
       <dl className="v5-confirmation-summary" data-guide-slot="representation-confirmation-details">
         <div><dt>Mã bản ghi xác nhận</dt><dd className="v5-mono">{representation?.confirmation?.id ?? representation?.confirmationId ?? 'Chưa có'}</dd></div>
-        <div><dt>Mã định danh Bất động sản</dt><dd className="v5-mono">{property?.id ?? representation?.propertyId}</dd></div>
+        <div><dt>Mã định danh BĐS</dt><dd className="v5-mono">{property?.id ?? representation?.propertyId}</dd></div>
         <div><dt>Người đại diện (Môi giới)</dt><dd>{partyDisplayName(visibleParties.agent)}<span className="v5-secondary-identity">Mã định danh: <span className="v5-mono">{partyReference(visibleParties.agent)}</span></span></dd></div>
         <div><dt>Sàn môi giới</dt><dd>{visibleParties.brokerageName}</dd></div>
         <div><dt>Phạm vi</dt><dd>{request.scope ?? 'Chưa có'}</dd></div>
@@ -479,8 +479,8 @@ function RepresentationLifecycle({ representation, listing, listingSharing, hous
       done: confirmed,
     },
     {
-      label: 'HNRE cấp PLID, xác thực tin HouseNow',
-      status: published ? 'Đã xác thực quyền đại diện' : 'Chưa cấp PLID',
+      label: 'HNRE cấp Mã rao bán, xác thực tin HouseNow',
+      status: published ? 'Đã xác thực quyền đại diện' : 'Chưa cấp Mã rao bán',
       done: published,
     },
   ] : [
@@ -495,8 +495,8 @@ function RepresentationLifecycle({ representation, listing, listingSharing, hous
       done: confirmed,
     },
     {
-      label: 'HNRE cấp PLID',
-      status: listing ? 'Tin bán đã khởi tạo' : 'Chưa cấp PLID',
+      label: 'HNRE cấp Mã rao bán',
+      status: listing ? 'Tin bán đã khởi tạo' : 'Chưa cấp Mã rao bán',
       done: Boolean(listing),
     },
     {
@@ -567,8 +567,8 @@ function HouseNowIncomingPanel({ incoming, representation, listing, distribution
       ) : null}
       <dl className="v5-facts" data-testid="housenow-incoming-ids">
         <div><dt>Mã tin HouseNow</dt><dd className="v5-mono">{incoming.houseNowListingId}</dd></div>
-        <div><dt>NPID (Bất động sản)</dt><dd className="v5-mono">{incoming.propertyId}</dd></div>
-        <div><dt>PLID (Tin bán HNRE)</dt><dd className="v5-mono">{listing?.id ?? 'Cấp sau khi Người bán xác nhận'}</dd></div>
+        <div><dt>Mã định danh BĐS</dt><dd className="v5-mono">{incoming.propertyId}</dd></div>
+        <div><dt>Mã rao bán</dt><dd className="v5-mono">{listing?.id ?? 'Cấp sau khi Người bán xác nhận'}</dd></div>
         {facts.map(([label, field, value]) => <div key={field}><dt>{label}{privateTag(field)}</dt><dd>{value}</dd></div>)}
         <div><dt>Môi giới</dt><dd>{incoming.broker.maskedName}<span className="v5-secondary-identity">{incoming.broker.organization}</span></dd></div>
       </dl>
@@ -602,7 +602,7 @@ function ListingCreatedPanel({ listing, representation }) {
         <StatusBadge>{isPublished ? 'Đã phát hành' : listing.status ?? 'Đã khởi tạo'}</StatusBadge>
       </header>
       <dl className="v5-facts">
-        <div><dt>PLID</dt><dd className="v5-mono">{listing.id}</dd></div>
+        <div><dt>Mã rao bán</dt><dd className="v5-mono">{listing.id}</dd></div>
         {representation ? <div><dt>Quyền đại diện</dt><dd>{representation.status}</dd></div> : null}
         <div><dt>Kênh HouseNow</dt><dd><StatusBadge>{isPublished ? 'Đã phát hành' : 'Chưa phát hành'}</StatusBadge></dd></div>
       </dl>
@@ -923,7 +923,7 @@ function ListingPublicationPanel({ listing, sharing, distribution, distributions
         </div> : null}
       </> : <>
         <dl className="v5-facts v5-facts--compact" data-guide-slot="listing-publication-details">
-          <div><dt>PLID</dt><dd className="v5-mono">{listing.id}</dd></div>
+          <div><dt>Mã rao bán</dt><dd className="v5-mono">{listing.id}</dd></div>
           <div><dt>Kênh nhận</dt><dd>HouseNow</dd></div>
           <div><dt>Xác nhận của Người bán</dt><dd>{sharing?.status ?? 'Chưa có'}</dd></div>
           <div><dt>HouseNow xác nhận đăng lúc</dt><dd>Chưa có</dd></div>
@@ -1046,7 +1046,7 @@ function DeclarationForm({ listing, onDispatch, presentationMode = false, presen
       </header>
       <p>Thông tin Bất động sản, Tin bán và Người bán được lấy từ Listing đã khớp HouseNow.</p>
       <div className="v5-form-grid" data-guide-slot="transaction-declaration-details">
-        <label><span>PLID</span><input value={listing.id} readOnly /></label>
+        <label><span>Mã rao bán</span><input value={listing.id} readOnly /></label>
         <label><span>Mã định danh Người mua</span><input value={buyerRef} onChange={(event) => setBuyerRef(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
         <label><span>Giá trị giao dịch (VND)</span><MoneyInput value={transactionValue} onChange={setTransactionValue} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
         <label><span>Số hợp đồng</span><input value={contractNumber} onChange={(event) => setContractNumber(event.target.value)} disabled={presentationMode} data-guide-locked={presentationMode ? 'true' : undefined} required /></label>
@@ -1163,7 +1163,7 @@ function DeclarationSummary({ declaration, transaction }) {
     <section className="v5-panel" data-testid="declaration-summary" data-guide-slot="transaction-declaration-summary">
       <header><div><span className="v5-eyebrow">Nguồn HNRE</span><h2>Thông tin giao dịch được khai báo</h2></div><StatusBadge>Đã submit</StatusBadge></header>
       <dl className="v5-facts">
-        <div><dt>PTID</dt><dd className="v5-mono">{transaction?.id}</dd></div>
+        <div><dt>Mã định danh giao dịch</dt><dd className="v5-mono">{transaction?.id}</dd></div>
         <div><dt>Người khai báo</dt><dd>{declaration.submittedBy === 'seller' ? 'Người bán' : 'Môi giới'}</dd></div>
         <div><dt>Hợp đồng</dt><dd>{declaration.contractNumber ?? 'Không có trong khai báo'}</dd></div>
         <div><dt>{declaration.submittedBy === 'seller' ? 'Thời điểm giao dịch' : 'Ngày hợp đồng'}</dt><dd>{declaration.contractDate}</dd></div>
@@ -1218,13 +1218,13 @@ function HouseNowSnapshotPanel({ snapshot }) {
     <section className="v5-panel" data-testid="house-now-snapshot" data-guide-slot="listing-housenow-snapshot">
       <header>
         <div><span className="v5-eyebrow">Nguồn dữ liệu Tin bán</span><h2>Dữ liệu HouseNow đã khớp</h2></div>
-        <StatusBadge>Đã khớp NPID · PLID</StatusBadge>
+        <StatusBadge>Đã khớp Mã định danh BĐS · Mã rao bán</StatusBadge>
       </header>
       <dl className="v5-facts v5-facts--compact">
         <div><dt>External Listing ID</dt><dd className="v5-mono">{snapshot.externalListingId}</dd></div>
         <div><dt>Phiên bản nguồn</dt><dd className="v5-mono">{snapshot.sourceVersion}</dd></div>
         <div><dt>Cập nhật tại HouseNow</dt><dd>{formatTimestamp(snapshot.sourceUpdatedAt)}</dd></div>
-        <div><dt>Đối soát định danh</dt><dd>Đã khớp NPID · PLID</dd></div>
+        <div><dt>Đối soát định danh</dt><dd>Đã khớp Mã định danh BĐS · Mã rao bán</dd></div>
         <div><dt>Phân phối từ HNRE</dt><dd>Đã phát hành</dd></div>
       </dl>
     </section>
@@ -1245,7 +1245,7 @@ function OpsControls({ projection, nextMilestone, onDispatch, presentationMode =
         <article className={presentationMode ? 'is-reference-only' : ''} data-guide-slot="external-sync-357">
           <Database aria-hidden="true" />
           <div><h3>Giao dịch từ {HOUSING_MARKET_INFORMATION_SYSTEM_NAME}</h3><p>{presentationMode ? 'Nguồn tham chiếu ngoài flow hướng dẫn; không cần thao tác ở bước này.' : `Dữ liệu được đồng bộ về từ ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME} sau đó đối soát từng trường với khai báo HNRE.`}</p></div>
-          <StatusBadge>{presentationMode ? 'Chỉ xem' : synced357 ? 'Đã đồng bộ' : transactionReady ? 'Sẵn sàng' : 'Chờ PTID'}</StatusBadge>
+          <StatusBadge>{presentationMode ? 'Chỉ xem' : synced357 ? 'Đã đồng bộ' : transactionReady ? 'Sẵn sàng' : 'Chờ Mã định danh giao dịch'}</StatusBadge>
           <button
             type="button"
             disabled={presentationMode || !transactionReady || synced357}
@@ -1264,7 +1264,7 @@ function OpsControls({ projection, nextMilestone, onDispatch, presentationMode =
         <article data-guide-slot="external-sync-progress">
           <Clock aria-hidden="true" />
           <div><h3>Thuế và VPĐKĐĐ</h3><p>{presentationMode ? 'Một thao tác hướng dẫn nhận lần lượt hai event Thuế đã cấu hình.' : 'Hệ thống tự đồng bộ trạng thái lúc 0h hàng ngày hoặc đồng bộ thủ công bằng cách ấn nút dưới'}</p></div>
-          <StatusBadge>{nextMilestone ? `Mốc ${nextMilestone.sequence}/6` : transactionReady ? 'Đã hoàn tất' : 'Chờ PTID'}</StatusBadge>
+          <StatusBadge>{nextMilestone ? `Mốc ${nextMilestone.sequence}/6` : transactionReady ? 'Đã hoàn tất' : 'Chờ Mã định danh giao dịch'}</StatusBadge>
           {processingDone ? null : <div className="v5-next-event" data-guide-slot="external-sync-next"><span>Bản tin tiếp theo</span><strong>{nextMilestone?.label ?? 'Chưa có'}</strong></div>}
           <button
             type="button"
@@ -1390,7 +1390,7 @@ function PropertyList({ items, roleId, onOpen, onOpenListings }) {
                 <span className="v5-property-row__title"><strong>{item.property.label}</strong><small>{formatLocation(item.property.location)}</small></span>
                 <span className="v5-property-row__ids v5-mono">
                   <span>{item.property.id}</span>
-                  <span>{item.listing?.id ?? 'PLID chưa cấp'}</span>
+                  <span>{item.listing?.id ?? 'Mã rao bán chưa cấp'}</span>
                   {item.transaction?.id ? <span>{item.transaction.id}</span> : null}
                 </span>
                 <StatusBadge>{item.status}</StatusBadge>
@@ -1703,7 +1703,7 @@ export function V5Workspace({
               ) : role.id === 'agent' ? (
                 <div className="lp-heading-action lp-heading-actions">
                   <a className="v5-secondary-button" href="#/housenow/dang-tin" data-testid="property-list-housenow-post">Đăng tin trên HouseNow</a>
-                  <button type="button" className="v5-primary-button" onClick={() => onNavigate('register')} data-testid="property-list-register-npid"><Signpost weight="bold" aria-hidden="true" /> Đăng ký quyền bán bằng NPID</button>
+                  <button type="button" className="v5-primary-button" onClick={() => onNavigate('register')} data-testid="property-list-register-npid"><Signpost weight="bold" aria-hidden="true" /> Đăng ký quyền bán bằng Mã định danh BĐS</button>
                 </div>
               ) : null}
             </header>
@@ -1723,7 +1723,7 @@ export function V5Workspace({
 
           {section === 'post' ? <>
             <header className="v5-workspace-heading">
-              <div><span className="v5-eyebrow">{role.label}</span><h1>Đăng Tin bán</h1><p>Nhập NPID để HNRE điền thông tin Bất động sản, nhập giá và diện tích, rồi chọn đăng công khai hoặc giao cho Môi giới.</p></div>
+              <div><span className="v5-eyebrow">{role.label}</span><h1>Đăng Tin bán</h1><p>Nhập Mã định danh BĐS để HNRE điền thông tin Bất động sản, nhập giá và diện tích, rồi chọn đăng công khai hoặc giao cho Môi giới.</p></div>
             </header>
             <PostListingForm
               roleId={role.id}
@@ -1735,7 +1735,7 @@ export function V5Workspace({
 
           {section === 'register-npid' ? <>
             <header className="v5-workspace-heading">
-              <div><span className="v5-eyebrow">{role.label}</span><h1>Đăng ký quyền bán bằng NPID</h1><p>Dành cho Bất động sản chưa có Tin bán: nhập NPID, kiểm tra thông tin rồi gửi đề nghị quyền đại diện đến Người bán.</p></div>
+              <div><span className="v5-eyebrow">{role.label}</span><h1>Đăng ký quyền bán bằng Mã định danh BĐS</h1><p>Dành cho Bất động sản chưa có Tin bán: nhập Mã định danh BĐS, kiểm tra thông tin rồi gửi đề nghị quyền đại diện đến Người bán.</p></div>
             </header>
             <AgentNpidEntry lookupNpid={lookupNpid} onContinue={(propertyId) => onNavigate('register', propertyId)} />
           </> : null}
@@ -1788,7 +1788,7 @@ export function V5Workspace({
                 <IdentityStrip property={projection.property} listing={projection.listing} transaction={projection.transaction} />
                 <div className="v5-property-facts">
                   <span>{projection.property.type}</span>
-                  {projection.listing ? <span>{projection.listing.askingPrice?.displayValue ?? formatMoney(projection.listing.askingPrice?.value)}</span> : <span>PLID: Chưa cấp</span>}
+                  {projection.listing ? <span>{projection.listing.askingPrice?.displayValue ?? formatMoney(projection.listing.askingPrice?.value)}</span> : <span>Mã rao bán: Chưa cấp</span>}
                   {projection.houseNowSnapshot
                     ? <span>Nguồn dữ liệu Tin bán: HouseNow</span>
                     : projection.listing
@@ -1877,7 +1877,7 @@ export function V5Workspace({
                   parties={parties}
                   lockedPropertyId
                   submitLabel="Gửi yêu cầu đến Người bán"
-                  intro="Bổ sung phạm vi đại diện, ngày hiệu lực và ngày hết hạn. Người bán xác nhận trước khi HNRE cấp PLID và xác thực tin đăng trên HouseNow."
+                  intro="Bổ sung phạm vi đại diện, ngày hiệu lực và ngày hết hạn. Người bán xác nhận trước khi HNRE cấp Mã rao bán và xác thực tin đăng trên HouseNow."
                   onDispatch={onDispatch}
                 />
               ) : null}

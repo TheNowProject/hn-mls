@@ -87,8 +87,8 @@ export function Property357Panel({ record, compact = false }) {
 
       <div className="gov-357-identity">
         <div>
-          <span>Mã định danh Bất động sản</span>
-          <strong className="gov-mono">{npid ?? 'Chưa có NPID'}</strong>
+          <span>Mã định danh BĐS</span>
+          <strong className="gov-mono">{npid ?? 'Chưa có Mã định danh BĐS'}</strong>
         </div>
         <span className="gov-status gov-status--ready"><CheckCircle weight="fill" aria-hidden="true" /> {pick(record, 'publicationStatus', 'status') ?? 'Đã công bố'}</span>
       </div>

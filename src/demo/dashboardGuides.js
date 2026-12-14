@@ -12,12 +12,12 @@ export const DASHBOARD_GUIDES = Object.freeze([
     id: 'doc-ho-so',
     audience: 'buyer',
     type: 'Hướng dẫn',
-    title: 'Đọc NPID, PLID và PTID trong hồ sơ',
+    title: 'Đọc Mã định danh BĐS, Mã rao bán và Mã định danh giao dịch trong hồ sơ',
     summary: 'Ba định danh tách Bất động sản, Tin bán và Giao dịch để không gộp nhầm bản ghi.',
     body: [
-      'NPID là định danh bền vững của Bất động sản, giữ nguyên qua mọi lần rao bán và chuyển nhượng.',
-      'PLID là định danh của một lần chào bán. Lần rao bán mới tạo PLID mới, không ghi đè Tin bán cũ.',
-      'PTID được tạo khi Môi giới khai báo giao dịch đã công chứng. Người mua chỉ thấy hồ sơ giao dịch khi được ghi nhận là bên mua của PTID đó.',
+      'Mã định danh BĐS là định danh bền vững của Bất động sản, giữ nguyên qua mọi lần rao bán và chuyển nhượng.',
+      'Mã rao bán là định danh của một lần chào bán. Lần rao bán mới tạo Mã rao bán mới, không ghi đè Tin bán cũ.',
+      'Mã định danh giao dịch được tạo khi Môi giới khai báo giao dịch đã công chứng. Người mua chỉ thấy hồ sơ giao dịch khi được ghi nhận là bên mua của Mã định danh giao dịch đó.',
     ],
   },
   {
@@ -39,7 +39,7 @@ export const DASHBOARD_GUIDES = Object.freeze([
     title: 'Chuẩn bị giao dịch: từ công chứng đến sang tên',
     summary: 'Sau khai báo, hồ sơ đi qua các mốc của Cơ quan Thuế và VPĐKĐĐ; HNRE chỉ ghi nhận trạng thái nhận được.',
     body: [
-      'Môi giới khai báo hợp đồng đã công chứng và HNRE tạo PTID. Hồ sơ giao dịch hiển thị cho Người mua có cùng định danh bên mua.',
+      'Môi giới khai báo hợp đồng đã công chứng và HNRE tạo Mã định danh giao dịch. Hồ sơ giao dịch hiển thị cho Người mua có cùng định danh bên mua.',
       'Các mốc Thuế và VPĐKĐĐ được cập nhật khi HNRE nhận sự kiện từ cơ quan xử lý. Thời gian xử lý thực tế phụ thuộc cơ quan, HNRE không cam kết thời hạn.',
       'Khi hoàn thành sang tên, Người mua nhận thông báo và việc cần làm “Nhận Giấy chứng nhận tại VPĐKĐĐ”.',
     ],
@@ -52,7 +52,7 @@ export const DASHBOARD_GUIDES = Object.freeze([
     summary: 'Kiểm tra Môi giới, phạm vi và thời hạn trước khi xác nhận; chọn nhóm dữ liệu Tin bán được chia sẻ.',
     body: [
       'Môi giới gửi đề nghị quyền đại diện cho Bất động sản. Chỉ tài khoản Người bán của hồ sơ mới xác nhận được; trang tổng quan chỉ mở đúng màn hình để bạn tự kiểm tra và xác nhận.',
-      'Khi quyền đại diện được xác nhận, HNRE khởi tạo Tin bán với PLID riêng. Bạn chọn nhóm dữ liệu được chia sẻ trước khi Môi giới phát hành lên HouseNow.',
+      'Khi quyền đại diện được xác nhận, HNRE khởi tạo Tin bán với Mã rao bán riêng. Bạn chọn nhóm dữ liệu được chia sẻ trước khi Môi giới phát hành lên HouseNow.',
       'Định danh, thông tin Bất động sản và thông tin Môi giới là nhóm bắt buộc; giá chào và nội dung, hình ảnh có thể ẩn.',
     ],
   },
@@ -63,7 +63,7 @@ export const DASHBOARD_GUIDES = Object.freeze([
     title: 'Chuẩn bị Tin bán trước khi đăng',
     summary: 'Tin bán chỉ được phát hành sau khi quyền đại diện và phạm vi chia sẻ đã được xác nhận.',
     body: [
-      'Kiểm tra tên tài sản, NPID, loại hình và giá chào trong Tin bán đã khởi tạo.',
+      'Kiểm tra tên tài sản, Mã định danh BĐS, loại hình và giá chào trong Tin bán đã khởi tạo.',
       'Muốn thay đổi giá chào sau khi Tin bán đã tạo, gửi yêu cầu chỉnh sửa. Giá hiện tại vẫn được dùng cho đến khi Sàn áp dụng yêu cầu.',
       'Lượt xem trên kênh đăng chỉ hiển thị khi HNRE nhận được dữ liệu từ kênh đó; HouseNow chưa gửi dữ liệu lượt xem về HNRE.',
     ],

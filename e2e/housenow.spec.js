@@ -40,7 +40,7 @@ async function fillPosting(page, npid) {
     await expect(page.getByLabel('Địa chỉ')).toHaveValue('69B Thụy Khuê, Phường Tây Hồ, Hà Nội')
   }
   await page.getByLabel('Mã căn').fill('S2-12A')
-  await page.getByLabel('Mã định danh Bất động sản (NPID)').fill(npid)
+  await page.getByLabel('Mã định danh BĐS').fill(npid)
   await page.getByRole('radiogroup', { name: 'Số phòng ngủ' }).getByRole('radio', { name: '3', exact: true }).click()
   for (const [row, label, option] of [['balconyDirection', 'Hướng ban công', 'Đông Nam'], ['handoverStatus', 'Tình trạng bất động sản', 'Đã bàn giao'], ['paperworkStatus', 'Giấy tờ pháp lý', 'Đã có sổ'], ['furnishedStatus', 'Nội thất', 'Đầy đủ']]) {
     if (mobile) {
@@ -68,7 +68,7 @@ for (const layout of ['desktop', 'mobile']) {
   test(`tin đăng không có NPID giữ nguyên luồng HouseNow và không tạo hồ sơ HNRE (${layout})`, async ({ page }) => {
     if (layout === 'mobile') await page.setViewportSize(MOBILE)
     await fillPosting(page, '')
-    await expect(page.getByTestId('hn-preview-rows')).not.toContainText('NPID')
+    await expect(page.getByTestId('hn-preview-rows')).not.toContainText('Mã định danh BĐS')
     await page.getByTestId('hn-next').click()
     await expect(page.getByTestId('hn-posting-result')).toContainText(layout === 'mobile' ? 'Đăng tin thành công!' : 'Thêm bất động sản thành công!')
     await expect(page.getByTestId('hn-sync-status')).toHaveCount(0)
@@ -82,11 +82,11 @@ for (const layout of ['desktop', 'mobile']) {
     await fillPosting(page, 'NPID-HN-00000')
     await page.getByTestId('hn-next').click()
     await expect(page.getByTestId('hn-sync-status')).toContainText('Đang đồng bộ')
-    await expect(page.getByTestId('hn-sync-status')).toContainText('Không tìm thấy NPID')
+    await expect(page.getByTestId('hn-sync-status')).toContainText('Không tìm thấy Mã định danh BĐS')
     await page.getByTestId('hn-edit-npid').click()
     await expect(page.getByLabel('Tiêu đề tin đăng')).toHaveValue(TITLE)
     await expect(page.getByLabel('Giá bán')).toHaveValue('8.450.000.000')
-    await page.getByLabel('Mã định danh Bất động sản (NPID)').fill('npid-hn-09876')
+    await page.getByLabel('Mã định danh BĐS').fill('npid-hn-09876')
     await page.getByTestId('hn-next').click()
     await page.getByTestId('hn-next').click()
     await expect(page.getByTestId('hn-sync-status')).toContainText('Đã đồng bộ với HNRE')

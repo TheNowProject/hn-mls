@@ -100,8 +100,8 @@ function Toast({ message }) {
 function SubjectFacts({ subject }) {
   return (
     <dl className="cma-subject-facts">
-      <div><dt>NPID</dt><dd className="cma-mono">{subject.propertyId}</dd></div>
-      <div><dt>PLID</dt><dd className="cma-mono">{subject.listingId ?? 'Chưa cấp'}</dd></div>
+      <div><dt>Mã định danh BĐS</dt><dd className="cma-mono">{subject.propertyId}</dd></div>
+      <div><dt>Mã rao bán</dt><dd className="cma-mono">{subject.listingId ?? 'Chưa cấp'}</dd></div>
       <div><dt>Loại hình</dt><dd>{subject.propertyType ?? 'Chưa có dữ liệu'}</dd></div>
       <div><dt>Giá chào</dt><dd>{subject.askingPrice ? formatVnd(subject.askingPrice) : 'Chưa có Tin bán'}</dd></div>
       <div><dt>Diện tích</dt><dd>{subject.area ? `${subject.area.value} m²${subject.areaSource === 'manual' ? ' · Môi giới nhập' : ''}` : 'Chưa có dữ liệu'}</dd></div>
@@ -208,7 +208,7 @@ function SubjectPicker({ options, selectedId, onSelect }) {
               <span className="cma-picker__body">
                 <strong>{subject.title}</strong>
                 <small>{formatLocation(subject.location)}</small>
-                <span className="cma-mono">{subject.propertyId} · {subject.listingId ?? 'PLID: Chưa cấp'}</span>
+                <span className="cma-mono">{subject.propertyId} · {subject.listingId ?? 'Mã rao bán: Chưa cấp'}</span>
                 <span className="cma-picker__facts">{subject.propertyType}{subject.area?.value ? ` · ${subject.area.value} m²` : ''}{subject.askingPrice ? ` · ${formatVnd(subject.askingPrice)}` : ''}</span>
                 <StatusPill tone="success">Đã xác nhận đại diện · {representation.scope ?? 'Đại diện bán'}{representation.expiresOn ? ` · đến ${representation.expiresOn.split('-').reverse().join('/')}` : ''}</StatusPill>
               </span>
@@ -288,10 +288,10 @@ function CriteriaStep({ report, subject, pool, update, onSearched }) {
           <div className={`cma-method__option${criteria.mode === 'exact' ? ' is-selected' : ''}`}>
             <label className="cma-radio">
               <input type="radio" name="cma-mode" checked={criteria.mode === 'exact'} onChange={() => setCriteria({ mode: 'exact' })} data-testid="cma-mode-exact" />
-              <span><strong>Chọn Tin bán cụ thể</strong><small>Theo mã PLID</small></span>
+              <span><strong>Chọn Tin bán cụ thể</strong><small>Theo Mã rao bán</small></span>
             </label>
             <label className="cma-field">
-              <span>Danh sách PLID</span>
+              <span>Danh sách Mã rao bán</span>
               <textarea rows={4} value={criteria.listingIdsText} onFocus={() => criteria.mode !== 'exact' && setCriteria({ mode: 'exact' })} onChange={(event) => setCriteria({ mode: 'exact', listingIdsText: event.target.value })} placeholder="PLID-HN-00182, PLID-HN-00178" data-testid="cma-plid-input" />
             </label>
             <small>Ngăn cách bằng dấu phẩy, khoảng trắng hoặc xuống dòng.</small>
@@ -416,7 +416,7 @@ function ComparableCard({ comp, number, active, expanded, onFocus, onToggleInclu
       <div className="cma-comp__copy">
         <h3>{comp.title}</h3>
         <p>{formatLocation(comp.location)} · {formatKm(comp.distanceKm)}</p>
-        <p className="cma-ids"><span>NPID <b>{comp.propertyId}</b></span><span>PLID <b>{comp.id}</b></span></p>
+        <p className="cma-ids"><span>Mã định danh BĐS <b>{comp.propertyId}</b></span><span>Mã rao bán <b>{comp.id}</b></span></p>
         <p>{comp.propertyType} · {comp.area ? `${comp.area.value} m²` : 'Chưa có diện tích'} · {comp.bedrooms ? `${comp.bedrooms} PN` : 'Chưa có số phòng'}</p>
         <small>Nguồn: {comp.source}</small>
       </div>
@@ -780,7 +780,7 @@ function PublishStep({ report, hasChanges, onRepublish, onBack, notify }) {
           <dl className="cma-ready__facts">
             <div><dt>Khách hàng nhận báo cáo</dt><dd>{snapshot.reportFor || 'Chưa nhập'}</dd></div>
             <div><dt>Bất động sản chủ thể</dt><dd>{snapshot.subject.title}</dd></div>
-            <div><dt>Định danh</dt><dd className="cma-mono">{snapshot.subject.propertyId} · {snapshot.subject.listingId ?? 'PLID chưa cấp'}</dd></div>
+            <div><dt>Định danh</dt><dd className="cma-mono">{snapshot.subject.propertyId} · {snapshot.subject.listingId ?? 'Mã rao bán chưa cấp'}</dd></div>
             <div><dt>Khoảng giá trong báo cáo</dt><dd>{snapshot.range.final.low ? `${formatVnd(snapshot.range.final.low)} – ${formatVnd(snapshot.range.final.high)}` : 'Chưa đủ dữ liệu'}</dd></div>
           </dl>
           <div className="cma-ready__actions">

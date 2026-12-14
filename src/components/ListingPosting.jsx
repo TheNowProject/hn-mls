@@ -23,7 +23,7 @@ function ErrorText({ children, testId }) {
 export function RegistryFacts({ property }) {
   const registry = property.registry ?? {}
   const facts = [
-    ['NPID', property.id, true],
+    ['Mã định danh BĐS', property.id, true],
     ['Loại hình', property.type],
     ['Địa chỉ', [property.location?.ward, property.location?.district].filter(Boolean).join(', ')],
     ['Số Giấy chứng nhận', registry.certificateNumber, true],
@@ -94,7 +94,7 @@ function NpidLookup({ lookupNpid, onFound, disabled = false }) {
   return (
     <form className="lp-lookup" onSubmit={submit} data-testid="npid-lookup">
       <label>
-        <span>Mã định danh Bất động sản (NPID)</span>
+        <span>Mã định danh BĐS</span>
         <input value={npid} onChange={(event) => setNpid(event.target.value)} placeholder="VD: NPID-HN-10601" autoComplete="off" required disabled={disabled} data-testid="npid-input" />
       </label>
       <button type="submit" className="v5-secondary-button" disabled={disabled} data-testid="npid-lookup-submit"><MagnifyingGlass weight="bold" aria-hidden="true" /> Tra cứu</button>
@@ -108,7 +108,7 @@ export function AgentNpidEntry({ lookupNpid, onContinue }) {
   const [found, setFound] = useState(null)
   return (
     <section className="v5-panel lp-panel" data-testid="agent-npid-entry">
-      <header><div><span className="v5-eyebrow">Bước 1</span><h2>Nhập NPID của Bất động sản</h2><p>Bất động sản đã có Tin bán hoặc đã được cấp quyền bán không thể đăng ký mới.</p></div></header>
+      <header><div><span className="v5-eyebrow">Bước 1</span><h2>Nhập Mã định danh BĐS</h2><p>Bất động sản đã có Tin bán hoặc đã được cấp quyền bán không thể đăng ký mới.</p></div></header>
       <NpidLookup lookupNpid={lookupNpid} onFound={setFound} />
       {found ? <>
         <RegistryFacts property={found.property} />
@@ -204,7 +204,7 @@ export function PostListingForm({ roleId, lookupNpid, onDispatch, onDone }) {
         <h2>{posted.mode === 'public' ? 'Đã đăng Tin bán công khai' : 'Đã giao quyền bán cho Môi giới'}</h2>
         <p>{posted.mode === 'public'
           ? `${posted.property.label} hiển thị trên Tin bán với trạng thái “Có thể đăng ký quyền bán”. Bạn sẽ nhận yêu cầu xác nhận khi có Môi giới đăng ký.`
-          : `${posted.broker.name} đã có quyền bán ${posted.property.label}. HNRE đã cấp PLID; Môi giới có thể đăng Tin bán lên HouseNow.`}</p>
+          : `${posted.broker.name} đã có quyền bán ${posted.property.label}. HNRE đã cấp Mã rao bán; Môi giới có thể đăng Tin bán lên HouseNow.`}</p>
         <button type="button" className="v5-primary-button" onClick={() => onDone(posted.property.id)} data-testid="post-listing-open">
           {roleId === 'seller' ? 'Mở hồ sơ Bất động sản' : 'Về Danh sách BĐS'} <ArrowRight weight="bold" aria-hidden="true" />
         </button>
@@ -214,7 +214,7 @@ export function PostListingForm({ roleId, lookupNpid, onDispatch, onDone }) {
 
   return (
     <section className="v5-panel lp-panel" data-testid="post-listing">
-      <header><div><span className="v5-eyebrow">Bước 1</span><h2>Nhập NPID của Bất động sản</h2><p>HNRE tự điền thông tin từ Hồ sơ Bất động sản; bạn nhập giá và diện tích.</p></div></header>
+      <header><div><span className="v5-eyebrow">Bước 1</span><h2>Nhập Mã định danh BĐS</h2><p>HNRE tự điền thông tin từ Hồ sơ Bất động sản; bạn nhập giá và diện tích.</p></div></header>
       <NpidLookup lookupNpid={lookupNpid} onFound={(result) => { setFound(result); setError('') }} />
       {found ? (
         <form onSubmit={submit} data-testid="post-listing-form">

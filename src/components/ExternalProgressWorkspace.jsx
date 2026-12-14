@@ -102,8 +102,8 @@ function ExternalCaseDetail({ item, authorityLabel }) {
 
       <dl className="gov-detail-grid">
         <div><dt>Mã hồ sơ nguồn</dt><dd className="gov-mono">{caseIdOf(item)}</dd></div>
-        <div><dt>Mã định danh Bất động sản</dt><dd className="gov-mono">{npidOf(item) ?? 'Chưa có'}</dd></div>
-        <div><dt>Mã giao dịch</dt><dd className="gov-mono">{ptidOf(item) ?? 'Chưa có'}</dd></div>
+        <div><dt>Mã định danh BĐS</dt><dd className="gov-mono">{npidOf(item) ?? 'Chưa có'}</dd></div>
+        <div><dt>Mã định danh giao dịch</dt><dd className="gov-mono">{ptidOf(item) ?? 'Chưa có'}</dd></div>
         <div><dt>Bất động sản</dt><dd>{item.propertyLabel ?? 'Chưa có'}</dd></div>
         <div><dt>Đơn vị đang xử lý</dt><dd>{item.processingOrganization ?? authorityLabel}</dd></div>
         <div><dt>Hệ thống nguồn</dt><dd>{item.sourceSystem ?? `Hệ thống của ${authorityLabel}`}</dd></div>
@@ -188,7 +188,7 @@ export function ExternalProgressWorkspace({
               type="search"
               value={searchQuery}
               onChange={(event) => onSearchChange?.(event.target.value)}
-              placeholder="Mã hồ sơ, NPID, PTID hoặc Bất động sản"
+              placeholder="Mã hồ sơ, Mã định danh BĐS, Mã định danh giao dịch hoặc Bất động sản"
               autoComplete="off"
             />
           </label>
@@ -227,8 +227,8 @@ export function ExternalProgressWorkspace({
                   <tr key={caseIdOf(item)} className={caseIdOf(item) === selectedCaseId ? 'is-selected' : ''}>
                     <td data-label="Mã hồ sơ nguồn"><span className="gov-mono">{caseIdOf(item)}</span></td>
                     <td data-label="Định danh">
-                      <span className="gov-mono">{npidOf(item) ?? 'Chưa có NPID'}</span>
-                      <small className="gov-mono">{ptidOf(item) ?? 'Chưa có PTID'}</small>
+                      <span className="gov-mono">{npidOf(item) ?? 'Chưa có Mã định danh BĐS'}</span>
+                      <small className="gov-mono">{ptidOf(item) ?? 'Chưa có Mã định danh giao dịch'}</small>
                     </td>
                     <td data-label="Bất động sản"><strong>{item.propertyLabel}</strong></td>
                     <td data-label="Trạng thái"><span className={`gov-status gov-status--${canonicalStatusId(item)}`}>{statusLabel(item)}</span></td>

@@ -111,8 +111,8 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       {
         target: 'vmls-request-property',
         selector: '[data-testid="object-npid"]',
-        title: 'Bất động sản đã có NPID',
-        body: 'Quyền đại diện được đề nghị cho một Bất động sản đã có định danh; ở thời điểm này chưa có Tin bán hay PLID.',
+        title: 'Bất động sản đã có Mã định danh BĐS',
+        body: 'Quyền đại diện được đề nghị cho một Bất động sản đã có định danh; ở thời điểm này chưa có Tin bán hay Mã rao bán.',
       },
       {
         target: 'vmls-request-scope',
@@ -165,7 +165,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       {
         target: 'vmls-confirm-identity',
         selector: '[data-testid="object-npid"]',
-        title: 'NPID giữ nguyên',
+        title: 'Mã định danh BĐS giữ nguyên',
         body: 'Bất động sản đã tồn tại trước yêu cầu; xác nhận quyền đại diện không tạo một Property mới.',
       },
       {
@@ -177,8 +177,8 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       {
         target: 'vmls-confirm-lifecycle',
         selector: '[data-guide-slot="listing-lifecycle"]',
-        title: 'PLID chưa được cấp',
-        body: 'Trong trạng thái chờ, HNRE chưa khởi tạo Tin bán; PLID chỉ xuất hiện sau xác nhận này.',
+        title: 'Mã rao bán chưa được cấp',
+        body: 'Trong trạng thái chờ, HNRE chưa khởi tạo Tin bán; Mã rao bán chỉ xuất hiện sau xác nhận này.',
       },
     ],
     cta: {
@@ -213,14 +213,14 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       {
         target: 'vmls-sharing-plid',
         selector: '[data-guide-slot="dossier-identities"]',
-        title: 'Chuỗi định danh NPID → PLID',
-        body: 'NPID tiếp tục nhận biết Bất động sản; PLID mới nhận biết Tin bán vừa được khởi tạo và PTID vẫn chưa có.',
+        title: 'Chuỗi định danh: Mã định danh BĐS → Mã rao bán',
+        body: 'Mã định danh BĐS tiếp tục nhận biết Bất động sản; Mã rao bán mới nhận biết Tin bán vừa được khởi tạo và Mã định danh giao dịch vẫn chưa có.',
       },
       {
         target: 'vmls-sharing-listing',
         selector: '[data-guide-slot="listing-created"]',
         title: 'Chưa phát hành ra HouseNow',
-        body: 'Khởi tạo PLID không đồng nghĩa Tin bán đã được công khai hoặc HouseNow đã tiếp nhận.',
+        body: 'Khởi tạo Mã rao bán không đồng nghĩa Tin bán đã được công khai hoặc HouseNow đã tiếp nhận.',
       },
       {
         target: 'vmls-sharing-groups',
@@ -259,7 +259,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-publish-lifecycle',
         selector: '[data-guide-slot="listing-lifecycle"]',
         title: 'Các gate trước phát hành đã hoàn tất',
-        body: 'Quyền đại diện, PLID và phạm vi chia sẻ đều đã được ghi nhận trước thao tác của Môi giới.',
+        body: 'Quyền đại diện, Mã rao bán và phạm vi chia sẻ đều đã được ghi nhận trước thao tác của Môi giới.',
       },
       {
         target: 'vmls-publish-listing',
@@ -277,7 +277,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-publish-channel',
         selector: '[data-guide-slot="listing-publication-details"] > div:nth-child(2)',
         title: 'Kênh nhận là HouseNow',
-        body: 'HNRE sẽ ghi acknowledgement và snapshot nguồn riêng, không nhập HouseNow Listing ID với PLID.',
+        body: 'HNRE sẽ ghi acknowledgement và snapshot nguồn riêng, không nhập HouseNow Listing ID với Mã rao bán.',
       },
     ],
     cta: {
@@ -304,13 +304,13 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-declare-source',
         selector: '[data-guide-slot="listing-housenow-snapshot"]',
         title: 'Tin bán đã khớp HouseNow',
-        body: 'Snapshot giữ external Listing ID, phiên bản nguồn và thời điểm HNRE tiếp nhận tách biệt với PLID.',
+        body: 'Snapshot giữ external Listing ID, phiên bản nguồn và thời điểm HNRE tiếp nhận tách biệt với Mã rao bán.',
       },
       {
         target: 'vmls-declare-identities',
         selector: '[data-guide-slot="dossier-identities"]',
-        title: 'PTID chưa được cấp',
-        body: 'Khai báo tham chiếu đúng NPID và PLID; PTID chỉ được tạo khi submit giao dịch hợp lệ.',
+        title: 'Mã định danh giao dịch chưa được cấp',
+        body: 'Khai báo tham chiếu đúng Mã định danh BĐS và Mã rao bán; Mã định danh giao dịch chỉ được tạo khi submit giao dịch hợp lệ.',
       },
       {
         target: 'vmls-declare-facts',
@@ -329,7 +329,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       mode: 'target',
       selector: '[data-guide-slot="transaction-declaration-cta"]',
       title: 'Khai báo và chuyển hồ sơ sang Thuế',
-      body: 'Submit tạo PTID cùng hồ sơ bàn giao Thuế trong một chuyển trạng thái.',
+      body: 'Submit tạo Mã định danh giao dịch cùng hồ sơ bàn giao Thuế trong một chuyển trạng thái.',
       next: 'Vận hành HNRE nhận cập nhật trạng thái từ hệ thống Thuế.',
     },
   },
@@ -348,7 +348,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       {
         target: 'vmls-sync-ptid',
         selector: '[data-guide-slot="dossier-identities"]',
-        title: 'Chuỗi NPID → PLID → PTID',
+        title: 'Chuỗi Mã định danh BĐS → Mã rao bán → Mã định danh giao dịch',
         body: 'Ba định danh liên kết Bất động sản, Tin bán và Giao dịch nhưng vẫn giữ vai trò riêng trong hồ sơ.',
       },
       {
@@ -440,7 +440,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
         target: 'vmls-buyer-transaction',
         selector: '[data-testid="object-ptid"]',
         title: 'Giao dịch đã hoàn thành sang tên',
-        body: 'PTID đã đi hết chuỗi xử lý và liên kết kết quả với đúng tài khoản Người mua được khai báo.',
+        body: 'Mã định danh giao dịch đã đi hết chuỗi xử lý và liên kết kết quả với đúng tài khoản Người mua được khai báo.',
       },
       {
         target: 'vmls-buyer-land-status',
@@ -471,7 +471,7 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       mode: 'target',
       selector: '[data-guide-slot="property-history-tab"]',
       title: 'Mở Lịch sử BĐS',
-      body: 'Mở hồ sơ lịch sử gắn với NPID để xem các lần chuyển nhượng, biện pháp bảo đảm và khoản vay tách biệt với PTID hiện tại.',
+      body: 'Mở hồ sơ lịch sử gắn với Mã định danh BĐS để xem các lần chuyển nhượng, biện pháp bảo đảm và khoản vay tách biệt với Mã định danh giao dịch hiện tại.',
       next: 'Xem lịch sử Bất động sản và nguồn gốc của từng bản ghi.',
     },
   },
@@ -491,8 +491,8 @@ export const VMLS_TUTORIAL_STEPS = deepFreeze([
       {
         target: 'vmls-history-npid',
         selector: '[data-guide-slot="property-history-npid"]',
-        title: 'Lịch sử gắn với NPID',
-        body: 'Các bản ghi mô tả lịch sử của Bất động sản bền vững, không phải lịch sử của một Tin bán, PTID hay Closing Record.',
+        title: 'Lịch sử gắn với Mã định danh BĐS',
+        body: 'Các bản ghi mô tả lịch sử của Bất động sản bền vững, không phải lịch sử của một Tin bán, Mã định danh giao dịch hay Closing Record.',
       },
       {
         target: 'vmls-history-transfers',

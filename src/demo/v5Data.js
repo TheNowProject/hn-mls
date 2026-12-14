@@ -424,7 +424,7 @@ export const PRIMARY_REPRESENTATION_REQUEST_PAYLOAD = deepFreeze({
 
 // `detail` names the value the Seller enters when sharing that group (see the sharing payload).
 export const LISTING_SHARING_GROUPS = deepFreeze([
-  { id: 'identity', label: 'Định danh NPID và PLID', required: true },
+  { id: 'identity', label: 'Mã định danh BĐS và Mã rao bán', required: true },
   { id: 'property', label: 'Thông tin Bất động sản', required: true },
   { id: 'price', label: 'Giá mong muốn', required: false, detail: 'desiredPrice' },
   { id: 'landArea', label: 'Diện tích sổ đỏ', required: false, detail: 'landArea' },

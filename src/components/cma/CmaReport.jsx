@@ -144,8 +144,8 @@ function unitPrice(comp) {
 function IdLine({ propertyId, listingId }) {
   return (
     <span className="cma-ids">
-      <span>NPID <b>{propertyId ?? 'Chưa có'}</b></span>
-      <span>PLID <b>{listingId ?? 'Chưa cấp'}</b></span>
+      <span>Mã định danh BĐS <b>{propertyId ?? 'Chưa có'}</b></span>
+      <span>Mã rao bán <b>{listingId ?? 'Chưa cấp'}</b></span>
     </span>
   )
 }
@@ -244,8 +244,8 @@ function PageBody({ page, snapshot }) {
           <dl className="cma-doc-facts">
             <div><dt>Bất động sản</dt><dd>{subject.title}</dd></div>
             <div><dt>Địa điểm</dt><dd>{formatLocation(subject.location)}</dd></div>
-            <div><dt>NPID</dt><dd className="cma-mono">{subject.propertyId}</dd></div>
-            <div><dt>PLID</dt><dd className="cma-mono">{subject.listingId ?? 'Chưa cấp'}</dd></div>
+            <div><dt>Mã định danh BĐS</dt><dd className="cma-mono">{subject.propertyId}</dd></div>
+            <div><dt>Mã rao bán</dt><dd className="cma-mono">{subject.listingId ?? 'Chưa cấp'}</dd></div>
             <div><dt>Loại hình</dt><dd>{subject.propertyType ?? 'Chưa có dữ liệu'}</dd></div>
             <div><dt>Diện tích</dt><dd>{subject.area ? `${subject.area.value} m²${subject.areaSource === 'manual' ? ' (Môi giới nhập)' : ''}` : 'Chưa có dữ liệu'}</dd></div>
             <div><dt>Số phòng ngủ</dt><dd>{subject.bedrooms ?? 'Chưa có dữ liệu'}</dd></div>

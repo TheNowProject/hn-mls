@@ -193,7 +193,7 @@ export function parseListingIds(text) {
  */
 export function findExactComparables(text, pool, subject) {
   const tokens = parseListingIds(text)
-  if (!tokens.length) return { ids: [], issues: [], error: 'Nhập ít nhất một PLID, ví dụ PLID-HN-00182.' }
+  if (!tokens.length) return { ids: [], issues: [], error: 'Nhập ít nhất một Mã rao bán, ví dụ PLID-HN-00182.' }
   const seen = new Set()
   const ids = []
   const issues = []
@@ -212,7 +212,7 @@ export function findExactComparables(text, pool, subject) {
     if (!record) { issues.push({ id: token, reason: 'Không tìm thấy Tin bán với mã này trong dữ liệu được phép tra cứu.' }); continue }
     ids.push(record.id)
   }
-  return { ids, issues, error: ids.length ? null : 'Không có PLID hợp lệ để so sánh.' }
+  return { ids, issues, error: ids.length ? null : 'Không có Mã rao bán hợp lệ để so sánh.' }
 }
 
 function numberOrNull(value) {
@@ -231,7 +231,7 @@ export function quickSearchComparables(criteria, pool, subject, asOf = MARKET_DA
   const desired = numberOrNull(criteria.desiredCount)
   const lookback = numberOrNull(criteria.lookbackMonths)
   if (!wardCentroid(subject.location)) {
-    return { ids: [], matched: 0, error: 'Bất động sản chủ thể chưa có vị trí cấp phường nên không tìm theo bán kính được. Hãy nhập PLID cụ thể.', notice: null }
+    return { ids: [], matched: 0, error: 'Bất động sản chủ thể chưa có vị trí cấp phường nên không tìm theo bán kính được. Hãy nhập Mã rao bán cụ thể.', notice: null }
   }
   if (!(radius > 0) || !(desired > 0) || !(lookback >= 0)) {
     return { ids: [], matched: 0, error: 'Nhập số lượng, bán kính và khoảng thời gian lớn hơn 0.', notice: null }

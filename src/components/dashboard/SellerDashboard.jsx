@@ -55,7 +55,7 @@ function listingSteps(projection) {
   return [
     { label: 'Môi giới đề nghị quyền đại diện', done: Boolean(rep?.requestedAt), at: rep?.requestedAt, owner: 'Môi giới' },
     { label: 'Người bán xác nhận quyền đại diện', done: rep?.status === 'Đã xác nhận', at: rep?.confirmedAt, owner: 'Người bán' },
-    { label: 'HNRE khởi tạo Tin bán (PLID)', done: Boolean(projection.listing), at: rep?.confirmedAt, owner: 'HNRE' },
+    { label: 'HNRE khởi tạo Mã rao bán', done: Boolean(projection.listing), at: rep?.confirmedAt, owner: 'HNRE' },
     { label: 'Người bán xác nhận thông tin chia sẻ', done: projection.listingSharing?.status === 'Đã xác nhận', at: projection.listingSharing?.confirmedAt, owner: 'Người bán' },
     { label: 'Phát hành Tin bán lên HouseNow', done: isPublished(projection), at: projection.houseNowDistribution?.acknowledgedAt, owner: 'Môi giới' },
   ]
@@ -120,7 +120,7 @@ function ListingRow({ projection, corrections, onNavigate, onSubmitCorrection })
       <header>
         <div>
           <strong>{projection.property.label}</strong>
-          <small className="landing-portal-mono">{projection.property.id} · {listing?.id ?? 'PLID chưa cấp'}</small>
+          <small className="landing-portal-mono">{projection.property.id} · {listing?.id ?? 'Mã rao bán chưa cấp'}</small>
         </div>
         <StatusPill tone={isPublished(projection) ? 'success' : listing ? 'warning' : 'neutral'}>{listing?.status ?? 'Chưa có Tin bán'}</StatusPill>
       </header>
@@ -182,7 +182,7 @@ function ListingRow({ projection, corrections, onNavigate, onSubmitCorrection })
           ) : null}
         </>
       ) : (
-        <p className="dash-muted">PLID: Chưa cấp. {nextListingStep(projection)?.label ?? 'Chờ Môi giới gửi đề nghị quyền đại diện'}.</p>
+        <p className="dash-muted">Mã rao bán: Chưa cấp. {nextListingStep(projection)?.label ?? 'Chờ Môi giới gửi đề nghị quyền đại diện'}.</p>
       )}
     </article>
   )
@@ -360,7 +360,7 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
         empty: {
           icon: HouseLine,
           title: 'Chưa có Bất động sản liên kết',
-          text: 'Bất động sản xuất hiện tại đây khi Môi giới gửi đề nghị quyền đại diện cho bạn xác nhận. Nhập mã NPID không tự liên kết hay xác nhận quyền sở hữu.',
+          text: 'Bất động sản xuất hiện tại đây khi Môi giới gửi đề nghị quyền đại diện cho bạn xác nhận. Nhập Mã định danh BĐS không tự liên kết hay xác nhận quyền sở hữu.',
         },
       }}
       deals={{

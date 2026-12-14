@@ -497,7 +497,7 @@ export default function App() {
     if (fixtures || PUBLIC_LISTINGS.some(({ propertyId }) => propertyId === npid)) {
       return { error: 'Bất động sản này đã được đăng ký bán, không thể tạo.' }
     }
-    return { error: 'NPID không tồn tại.' }
+    return { error: 'Mã định danh BĐS không tồn tại.' }
   }
   // Báo cáo NCTT subjects: every property whose Người bán confirmed this Agent's representation.
   const confirmedCases = caseProjections

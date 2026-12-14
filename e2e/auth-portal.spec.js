@@ -300,7 +300,7 @@ test('Môi giới tìm Bất động sản trong Tin bán rồi mới thiết l�
   await expect(page.getByTestId('register-unavailable')).toBeVisible()
   await page.goto('/#/tin-ban')
   await openRepresentationRegistration(page)
-  await expect(page.getByLabel('Mã định danh Bất động sản')).toHaveValue('NPID-HN-10421')
+  await expect(page.getByLabel('Mã định danh BĐS')).toHaveValue('NPID-HN-10421')
   await page.getByTestId('request-seller-confirmation').click()
   await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10421$/)
   await expect(page.getByTestId('representation-lifecycle')).toContainText('Chờ xác nhận')
@@ -604,7 +604,7 @@ test('Người bán đăng Tin bán bằng NPID: công khai cho Môi giới đă
   await page.goto('/#/tong-quan')
   await page.getByTestId('dash-post-listing').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/dang-tin$/)
-  for (const [npid, message] of [['NPID-HN-10999', 'NPID không tồn tại.'], ['NPID-HN-10424', 'Bất động sản này đã được đăng ký bán, không thể tạo.']]) {
+  for (const [npid, message] of [['NPID-HN-10999', 'Mã định danh BĐS không tồn tại.'], ['NPID-HN-10424', 'Bất động sản này đã được đăng ký bán, không thể tạo.']]) {
     await page.getByTestId('npid-input').fill(npid)
     await page.getByTestId('npid-lookup-submit').click()
     await expect(page.getByTestId('npid-error')).toHaveText(message)

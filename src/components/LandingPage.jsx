@@ -167,8 +167,8 @@ function RegistrableCard({ property, onRegister }) {
       </div>
 
       <dl className="landing-v5-identifiers" aria-label="Định danh">
-        <div><dt>NPID</dt><dd>{property.id}</dd></div>
-        <div><dt>PLID</dt><dd>Chưa cấp</dd></div>
+        <div><dt>Mã định danh BĐS</dt><dd>{property.id}</dd></div>
+        <div><dt>Mã rao bán</dt><dd>Chưa cấp</dd></div>
       </dl>
 
       <div className="landing-v5-provenance">
@@ -472,7 +472,7 @@ export function LandingPage({
           <div className="landing-v5-container landing-portal-intro">
             <p className="landing-v5-eyebrow"><span /> Tra cứu công khai</p>
             <h1 id="landing-v5-search-title">Tin bán có định danh, dữ liệu có nguồn</h1>
-            <p className="landing-v5-listings-lede">Chỉ hiển thị trường dữ liệu được phép công khai: NPID, PLID, thông tin Tin bán và nguồn dữ liệu.</p>
+            <p className="landing-v5-listings-lede">Chỉ hiển thị trường dữ liệu được phép công khai: Mã định danh BĐS, Mã rao bán, thông tin Tin bán và nguồn dữ liệu.</p>
           </div>
 
           <div className="landing-v5-container landing-v5-listings-body">
@@ -480,14 +480,14 @@ export function LandingPage({
               <div className="landing-v5-listings-toolbar">
                 <form className="landing-v5-search" role="search" onSubmit={(event) => event.preventDefault()}>
                   <MagnifyingGlass aria-hidden="true" />
-                  <label className="sr-only" htmlFor="landing-v5-search-input">Tìm theo NPID, PLID, tên Tin bán hoặc địa điểm</label>
+                  <label className="sr-only" htmlFor="landing-v5-search-input">Tìm theo Mã định danh BĐS, Mã rao bán, tên Tin bán hoặc địa điểm</label>
                   <input
                     ref={searchInputRef}
                     id="landing-v5-search-input"
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Tìm NPID, PLID, tên Tin bán hoặc địa điểm…"
+                    placeholder="Tìm Mã định danh BĐS, Mã rao bán, tên Tin bán hoặc địa điểm…"
                     autoComplete="off"
                     data-testid="landing-search"
                   />
@@ -546,7 +546,7 @@ export function LandingPage({
                 <div className="landing-v5-empty">
                   <MagnifyingGlass aria-hidden="true" />
                   <h3>Chưa tìm thấy Tin bán phù hợp</h3>
-                  <p>Thử lại bằng NPID, PLID, tên Tin bán, địa điểm hoặc bỏ bớt bộ lọc.</p>
+                  <p>Thử lại bằng Mã định danh BĐS, Mã rao bán, tên Tin bán, địa điểm hoặc bỏ bớt bộ lọc.</p>
                   <button type="button" onClick={resetListingFilters}>Xem tất cả Tin bán</button>
                 </div>
               )}
@@ -554,7 +554,7 @@ export function LandingPage({
 
             <aside className="landing-v5-privacy-note">
               <ShieldCheck weight="duotone" aria-hidden="true" />
-              <div><strong>Dữ liệu công khai</strong><p>Thông tin về các bên, hợp đồng, PTID, hồ sơ Thuế và trạng thái xử lý không xuất hiện trên trang công khai.</p></div>
+              <div><strong>Dữ liệu công khai</strong><p>Thông tin về các bên, hợp đồng, Mã định danh giao dịch, hồ sơ Thuế và trạng thái xử lý không xuất hiện trên trang công khai.</p></div>
             </aside>
           </div>
         </section>

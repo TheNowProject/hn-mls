@@ -47,9 +47,9 @@ function caseOf(signal) {
 function IdentityRow({ signal }) {
   return (
     <dl className="od-identity" aria-label="Bất động sản, Tin bán và Giao dịch">
-      <div><dt>Bất động sản (NPID)</dt><dd className="v5-mono">{signal.property.id}</dd></div>
-      <div><dt>Tin bán (PLID)</dt><dd>Chưa có; HNRE tạo khi bạn gửi khai báo</dd></div>
-      <div><dt>Giao dịch (PTID)</dt><dd>Chưa có; HNRE tạo khi bạn gửi khai báo</dd></div>
+      <div><dt>Mã định danh BĐS</dt><dd className="v5-mono">{signal.property.id}</dd></div>
+      <div><dt>Mã rao bán</dt><dd>Chưa có; HNRE tạo khi bạn gửi khai báo</dd></div>
+      <div><dt>Mã định danh giao dịch</dt><dd>Chưa có; HNRE tạo khi bạn gửi khai báo</dd></div>
     </dl>
   )
 }
@@ -238,9 +238,9 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack, onOp
       <section className="v5-panel od-success" data-testid="declaration-success" tabIndex="-1">
         <header><div><span className="v5-eyebrow">Giao dịch <span className="v5-mono">{fixtures.transactionId}</span></span><h2><CheckCircle weight="fill" aria-hidden="true" />Đã tiếp nhận khai báo giao dịch</h2><p>HNRE đã lưu khai báo của bạn lúc {formatDateTime(declaration.submittedAt)}, tạo Tin bán và giao dịch, rồi chuyển hồ sơ sang Thuế. Thông báo ban đầu được chuyển sang “Đã khai báo”.</p></div></header>
         <dl className="od-identity" aria-label="Bất động sản, Tin bán và Giao dịch" data-testid="declaration-identities">
-          <div><dt>Bất động sản (NPID)</dt><dd className="v5-mono">{signal.property.id}</dd></div>
-          <div><dt>Tin bán (PLID)</dt><dd className="v5-mono">{fixtures.listing.id}</dd></div>
-          <div><dt>Giao dịch (PTID)</dt><dd className="v5-mono">{fixtures.transactionId}</dd></div>
+          <div><dt>Mã định danh BĐS</dt><dd className="v5-mono">{signal.property.id}</dd></div>
+          <div><dt>Mã rao bán</dt><dd className="v5-mono">{fixtures.listing.id}</dd></div>
+          <div><dt>Mã định danh giao dịch</dt><dd className="v5-mono">{fixtures.transactionId}</dd></div>
         </dl>
         <dl className="v5-confirmation-summary" data-testid="declaration-receipt">
           <div><dt>Bất động sản</dt><dd>{signal.property.label}<span className="v5-secondary-identity v5-mono">{signal.property.id}</span></dd></div>

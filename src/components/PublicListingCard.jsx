@@ -32,8 +32,8 @@ export function PublicListingCard({ listing }) {
       </div>
 
       <dl className="landing-v5-identifiers" aria-label="Định danh công khai">
-        <div><dt>NPID</dt><dd>{listing.propertyId ?? 'Chưa cấp'}</dd></div>
-        <div><dt>PLID</dt><dd>{listing.listingId ?? 'Chưa cấp'}</dd></div>
+        <div><dt>Mã định danh BĐS</dt><dd>{listing.propertyId ?? 'Chưa cấp'}</dd></div>
+        <div><dt>Mã rao bán</dt><dd>{listing.listingId ?? 'Chưa cấp'}</dd></div>
       </dl>
 
       <div className="landing-v5-provenance">
