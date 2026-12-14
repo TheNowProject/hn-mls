@@ -67,6 +67,7 @@ export default function PersonalDashboard({
   caseProjections,
   publicListings,
   unreadCount,
+  declarationNotifications = [],
   path = '',
   onNavigate,
   onLogout,
@@ -157,7 +158,7 @@ export default function PersonalDashboard({
     return items.filter((item) => normalizeText(item.text).includes(needle)).slice(0, 8)
   }, [caseProjections, inventory, query, role.id])
 
-  const roleProps = { account, role, store, data, update, go, onNavigate, caseProjections, inventory, reports, segments, params }
+  const roleProps = { account, role, store, data, update, go, onNavigate, caseProjections, inventory, reports, segments, params, declarationNotifications }
   const isArticle = segments[0] === 'huong-dan'
   const article = isArticle
     ? guidesFor(role.id).find(({ id }) => id === segments[1])

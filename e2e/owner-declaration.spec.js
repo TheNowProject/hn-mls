@@ -44,8 +44,13 @@ test('VPCC signal: seller declares a transaction through a broker found on HNRE'
   await expect(page.getByTestId('role-inbox').getByRole('button', { name: /hệ thống 357/ })).toContainText('Đã khai báo')
 })
 
-test('VPĐKĐĐ result: leaving keeps it pending, then the seller declares without a broker', async ({ page }) => {
-  await openSellerNotification(page, 'kết quả sang tên')
+test('VPĐKĐĐ result: opened from the overview, leaving keeps it pending, then the seller declares without a broker', async ({ page }) => {
+  // Both pending invitations wait in “Yêu cầu cần xử lý” until they are declared.
+  await signIn(page, 'seller')
+  const tasks = page.getByTestId('dash-tasks')
+  await expect(tasks.locator('[data-testid^="dash-task-NOTI-"]')).toHaveCount(2)
+  await tasks.getByRole('button', { name: /Khai thông tin giao dịch/ }).click()
+  await expect(page).toHaveURL(/#\/vai-tro\/seller\/khai-bao\/TH-VPDK-HN-0702$/)
   await expect(page.getByTestId('declaration-check')).toContainText('Kết quả sang tên từ VPĐKĐĐ')
 
   await page.getByTestId('nav-notifications').click()
@@ -65,6 +70,10 @@ test('VPĐKĐĐ result: leaving keeps it pending, then the seller declares witho
   await page.getByTestId('declaration-attest').check()
   await page.getByTestId('submit-owner-declaration').click()
   await expect(page.getByTestId('declaration-success')).toBeVisible()
+
+  await page.goto('/#/tong-quan')
+  await expect(page.getByTestId('dash-task-NOTI-TH-VPDK-HN-0702')).toHaveCount(0)
+  await expect(page.getByTestId('dash-task-NOTI-TH-357-HN-0701')).toContainText('Xác nhận và khai giao dịch')
 })
 
 test('seller can reject a signal, and Vận hành resets it to waiting', async ({ page }) => {

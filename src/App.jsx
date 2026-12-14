@@ -646,6 +646,7 @@ export default function App() {
           caseProjections={caseProjections}
           publicListings={publicListings}
           unreadCount={unreadCount}
+          declarationNotifications={accountDeclarationNotifications}
           path={route.path}
           onNavigate={navigate}
           onLogout={logout}

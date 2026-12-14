@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react'
 import { LISTING_PLATFORMS, LISTING_SHARING_GROUPS } from '../../demo/v5Data.js'
 import { guidesFor } from '../../demo/dashboardGuides.js'
+import { DECLARATION_STATUS } from '../../demo/ownerDeclaration.js'
 import {
   CORRECTION_PENDING,
   openWorkItems,
@@ -187,7 +188,7 @@ function ListingRow({ projection, corrections, onNavigate, onSubmitCorrection })
   )
 }
 
-export default function SellerDashboard({ account, store, update, go, onNavigate, caseProjections, inventory, reports, segments, params }) {
+export default function SellerDashboard({ account, store, update, go, onNavigate, caseProjections, inventory, reports, segments, params, declarationNotifications }) {
   const cases = sellerCases(caseProjections)
   const propertyIds = cases.map(({ projection }) => projection.property.id)
   const corrections = store.correctionRequests.filter(({ propertyId }) => propertyIds.includes(propertyId))
@@ -295,6 +296,17 @@ export default function SellerDashboard({ account, store, update, go, onNavigate
 
   const latestReport = allReports[0] ?? null
   const tasks = [
+    // Invitations to declare a transaction that 357/VPCC or VPĐKĐĐ reported; they stay here until submitted.
+    ...declarationNotifications.filter(({ statusLabel }) => statusLabel === DECLARATION_STATUS.pending).map((notification) => ({
+      id: notification.id,
+      title: notification.title,
+      detail: notification.body,
+      record: `Nguồn: ${notification.sourceLabel}`,
+      at: notification.createdAt,
+      cta: notification.actionLabel,
+      tone: 'warning',
+      open: () => onNavigate(`#/vai-tro/seller/khai-bao/${notification.declarationSignalId}`),
+    })),
     ...cases.flatMap(({ projection }) => openWorkItems(projection).map((item) => ({
       id: item.id,
       title: item.title,
