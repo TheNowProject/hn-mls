@@ -35,7 +35,6 @@ async function submitDeclaration(page, { representationRequested = false } = {})
   await page.getByTestId('confirm-listing-sharing').click()
   await switchRole(page, 'agent')
   await page.getByTestId('publish-to-housenow').click()
-  await page.getByTestId('confirm-listing-platforms').click()
   await openDeclaration(page)
   await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({
     name: 'hop-dong-chuyen-nhuong-cong-chung.pdf',

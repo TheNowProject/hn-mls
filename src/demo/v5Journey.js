@@ -536,15 +536,11 @@ function createJourney(fx) {
 
   // The Tin bán's record on one listing platform: its listing code there, a link and the last update.
   function platformListing(platformId, updatedAt) {
-    const platform = LISTING_PLATFORMS.find(({ id }) => id === platformId)
-    const listingCode = platform.codePrefix
-      ? `${platform.codePrefix}${fx.listing.id.replace('PLID-HN-', '')}`
-      : fx.snapshot.externalListingId
+    const listingCode = fx.snapshot.externalListingId
     return {
       platform: platformId,
       listingCode,
-      url: platform.listingUrl ? `${platform.listingUrl}${listingCode.toLowerCase()}`
-        : fx.houseNowOrigin ? `#/housenow/tin/${listingCode}` : `#/tin-ban?q=${fx.listing.id}`,
+      url: fx.houseNowOrigin ? `#/housenow/tin/${listingCode}` : `#/tin-ban?q=${fx.listing.id}`,
       updatedAt,
     }
   }

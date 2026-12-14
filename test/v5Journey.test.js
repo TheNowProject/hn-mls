@@ -154,23 +154,21 @@ test('Agent request and Seller confirmation create the PLID seam before declarat
   assert.equal(Object.isFrozen(published.records.houseNowSnapshot), true)
 })
 
-test('the Môi giới posts to the chosen platforms, always HouseNow, and syncs them until the declaration', () => {
+test('the Môi giới posts every Tin bán to HouseNow only and syncs it until the declaration', () => {
   let state = createV5InitialState()
   state = reduce(state, V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', PRIMARY_REPRESENTATION_REQUEST_PAYLOAD)
   state = reduce(state, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
   state = reduce(state, V5_ACTIONS.CONFIRM_LISTING_SHARING, 'seller', PRIMARY_LISTING_SHARING_PAYLOAD)
   const publish = (platforms) => reduce(state, V5_ACTIONS.PUBLISH_LISTING_TO_HOUSENOW, 'agent', { listingId: PRIMARY_LISTING_ID, platforms })
 
-  // HouseNow is required, and the selection is a set in catalog order.
-  for (const platforms of [[], ['batdongsan'], ['batdongsan', 'housenow'], ['housenow', 'housenow'], ['housenow', 'chotot']]) {
+  // HouseNow is the only platform: other or extra platforms are refused.
+  for (const platforms of [[], ['batdongsan'], ['housenow', 'batdongsan'], ['housenow', 'housenow'], ['housenow', 'nhatot']]) {
     assert.equal(publish(platforms), state, JSON.stringify(platforms))
   }
 
-  const published = publish(['housenow', 'batdongsan', 'alonhadat'])
+  const published = publish(['housenow'])
   assert.deepEqual(published.records.listingDistributions, [
     { platform: 'housenow', listingCode: HOUSE_NOW_SNAPSHOT.externalListingId, url: `#/tin-ban?q=${PRIMARY_LISTING_ID}`, updatedAt: '2026-08-20T08:30:00+07:00' },
-    { platform: 'batdongsan', listingCode: 'BDS-00208', url: 'https://batdongsan.com.vn/tin-dang/bds-00208', updatedAt: '2026-08-20T08:30:00+07:00' },
-    { platform: 'alonhadat', listingCode: 'AND-00208', url: 'https://alonhadat.com.vn/tin-dang/and-00208', updatedAt: '2026-08-20T08:30:00+07:00' },
   ])
   assert.equal(projectV5StateForRole(published, 'buyer').listingDistributions, null)
   assert.deepEqual(projectV5StateForRole(published, 'seller').listingDistributions, published.records.listingDistributions)
@@ -181,8 +179,6 @@ test('the Môi giới posts to the chosen platforms, always HouseNow, and syncs 
   const synced = sync(sync(published))
   assert.deepEqual(synced.records.listingDistributions.map(({ platform, updatedAt }) => [platform, updatedAt]), [
     ['housenow', '2026-08-20T09:00:00+07:00'],
-    ['batdongsan', '2026-08-20T09:00:00+07:00'],
-    ['alonhadat', '2026-08-20T09:00:00+07:00'],
   ])
   assert.equal(synced.auditEvents.at(-1).type, 'listing_synced_to_platforms')
   assert.deepEqual(restoreV5State(serializeV5State(synced)), synced)

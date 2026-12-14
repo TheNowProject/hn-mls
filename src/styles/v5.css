@@ -1957,64 +1957,7 @@ button.v5-property-row:focus-visible {
   padding-right: 3.5rem;
 }
 
-/* Listing platforms: the Môi giới's multi-select and the per-platform result table. */
-.v5-platform-picker {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-  gap: 0.75rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0 1.3rem 1.2rem;
-  border: 0;
-}
-
-.v5-platform-picker legend {
-  margin-bottom: 0.6rem;
-  padding: 0;
-  color: var(--color-ink-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.v5-platform-picker .v5-sharing-group {
-  gap: 0.35rem;
-  cursor: pointer;
-}
-
-.v5-platform-picker small {
-  color: var(--color-ink-muted);
-  font-size: 0.74rem;
-}
-
-.v5-platform-option {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.v5-platform-option input {
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: 0;
-  accent-color: var(--registry-green);
-}
-
-.gov-dialog.v5-declaration-dialog:has(.v5-platform-form) {
-  width: min(100%, 40rem);
-}
-
-.v5-platform-form {
-  margin: 0;
-  border: 0;
-  box-shadow: none;
-}
-
-.v5-platform-form > header {
-  padding-right: 3.5rem;
-}
-
+/* The Tin bán's HouseNow record table. */
 .v5-distribution-table td a {
   color: var(--registry-green);
   font-weight: 650;

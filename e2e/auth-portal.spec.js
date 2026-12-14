@@ -228,7 +228,6 @@ test('Người bán mở việc cần xác nhận từ tổng quan, thấy Tin b
   await signIn(page, 'agent')
   await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-10421')
   await page.getByTestId('publish-to-housenow').click()
-  await page.getByTestId('confirm-listing-platforms').click()
 
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metric-selling')).toContainText('1')
@@ -548,7 +547,6 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await page.getByTestId('property-row-NPID-HN-10501').click()
   await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10501$/)
   await page.getByTestId('publish-to-housenow').click()
-  await page.getByTestId('confirm-listing-platforms').click()
   await page.goto('/#/tin-ban')
   await expect(page.getByTestId('public-listing-PLID-HN-00301')).toContainText('Quảng An')
   await page.goto('/#/vai-tro/agent/cma')
