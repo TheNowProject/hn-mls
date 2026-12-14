@@ -22,6 +22,7 @@ import {
 import { PRIMARY_CASE, V5_CASES } from './demo/v5Cases.js'
 import { V5_ACTIONS, caseForId, journeyForCase } from './demo/v5Journey.js'
 import { clearHouseNowPostings, loadHouseNowPostings } from './demo/houseNowPostings.js'
+import { clearListingMedia } from './components/housenow/houseNowMedia.js'
 import {
   AUTH_SESSION_STORAGE_KEY,
   authenticateDemoAccount,
@@ -515,6 +516,7 @@ export default function App() {
 
   function resetHouseNow() {
     clearHouseNowPostings()
+    clearListingMedia()
     setPlainPostings([])
     const next = freshStates()
     statesRef.current = next

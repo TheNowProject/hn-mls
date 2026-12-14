@@ -16,7 +16,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { HouseNowHeader } from './HouseNowShell.jsx'
-import { rememberedMedia } from './houseNowMedia.js'
+import { useListingMedia } from './houseNowMedia.js'
 import '../../styles/housenow.css'
 
 // HouseNow public listing detail (apartment), cloned from the HouseNow client: gallery, price,
@@ -88,7 +88,7 @@ export default function HouseNowDetail({ listing, onNavigate, onReset }) {
   const [open, setOpen] = useState(false)
   const [photoIndex, setPhotoIndex] = useState(0)
   const { content, broker, verification } = listing
-  const { photos, video } = rememberedMedia(listing.id)
+  const { photos, video } = useListingMedia(listing.id)
   const cover = photos[photoIndex] ?? photos[0]
   const bedrooms = content.bedroomLabel ?? (content.bedrooms ? `${content.bedrooms} PN` : null)
 

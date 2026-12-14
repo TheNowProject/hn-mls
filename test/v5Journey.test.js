@@ -1104,7 +1104,7 @@ test('an owner posting carries their terms; a direct assignment skips the Môi g
   assert.equal(registrable.v5Reducer(registrableState, { type: V5_ACTIONS.POST_LISTING, actor: 'seller', payload: { mode: 'public', ...terms } }), registrableState)
 })
 
-test('a HouseNow posting with an NPID links once; PLID needs the Seller and PTID needs the ready Buyer', () => {
+test('a HouseNow posting with an NPID links once; PLID needs the Seller, who may then edit the posting', () => {
   const linked = journeyForCase('hnre-case-09876')
   const fx = linked.createV5InitialState()
   const act = (state, type, actor, payload = {}) => linked.v5Reducer(state, { type, actor, payload })
@@ -1123,6 +1123,7 @@ test('a HouseNow posting with an NPID links once; PLID needs the Seller and PTID
   state = act(state, V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', request)
   assert.equal(linked.projectHouseNowListing(state).verification, null)
   assert.equal(state.records.listing, null)
+  assert.equal(act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content: { ...content, askingPrice: 1 } }), state)
 
   state = act(state, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
   const verification = linked.projectHouseNowListing(state).verification
@@ -1130,13 +1131,20 @@ test('a HouseNow posting with an NPID links once; PLID needs the Seller and PTID
   assert.equal(verification.propertyId, 'NPID-HN-09876')
   assert.equal(JSON.stringify(linked.projectHouseNowListing(state)).includes('Trần'), false)
 
-  // The signed-contract declaration is refused until the Buyer confirmed readiness for notarisation.
+  // Only the Người bán edits, only after confirming; the edited values replace the Môi giới's on
+  // HouseNow and on the Tin bán, and saving the same content again changes nothing.
+  const edited = { ...content, title: 'Căn hộ S2-12A view hồ Tây', askingPrice: 8_200_000_000, area: 97 }
+  assert.equal(act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'agent', { content: edited }), state)
+  state = act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content: edited })
+  assert.equal(linked.projectHouseNowListing(state).content.title, 'Căn hộ S2-12A view hồ Tây')
+  assert.deepEqual(state.records.listing.askingPrice, { value: 8_200_000_000, currency: 'VND' })
+  assert.equal(linked.projectV5Public(state).listings[0].area.value, 97)
+  assert.equal(act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content: edited }), state)
+
+  // The declaration follows the original flow straight after confirmation; edits stop once it is in.
   const caseFixtures = caseForId('NPID-HN-09876')
-  assert.equal(act(state, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION, 'agent', caseFixtures.declarationPayload), state)
-  state = act(state, V5_ACTIONS.RECORD_BUYER, 'agent', { buyerRef: caseFixtures.declarationPayload.buyerRef, notaryOffice: caseFixtures.declarationPayload.notaryOffice })
-  assert.equal(act(state, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION, 'agent', caseFixtures.declarationPayload), state)
-  state = act(state, V5_ACTIONS.CONFIRM_NOTARY_READINESS, 'buyer', { accepted: true })
   state = act(state, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION, 'agent', caseFixtures.declarationPayload)
   assert.equal(state.records.transaction.id, 'PTID-HN-00117')
-  assert.equal(linked.restoreV5State(linked.serializeV5State(state)).actionLog.length, 6)
+  assert.equal(act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content }), state)
+  assert.equal(linked.restoreV5State(linked.serializeV5State(state)).actionLog.length, 5)
 })

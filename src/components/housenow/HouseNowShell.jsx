@@ -1,5 +1,5 @@
 import { ArrowCounterClockwise, Plus } from '@phosphor-icons/react'
-import { rememberedMedia } from './houseNowMedia.js'
+import { useListingMedia } from './houseNowMedia.js'
 
 function shortPrice(value) {
   return value >= 1e9 ? `${(value / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ` : `${(value / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu`
@@ -10,6 +10,11 @@ function shortPrice(value) {
  * @param {{ listings: { id: string, content: Record<string, any>, propertyId?: string, verified?: boolean, representationStatus?: string }[],
  *   onNavigate: (hash: string) => void, onReset: () => void }} props
  */
+function ListingThumb({ listingId }) {
+  const { photos } = useListingMedia(listingId)
+  return <span className="hn-mine__thumb">{photos[0] ? <img src={photos[0].src} alt="" /> : null}</span>
+}
+
 export function HouseNowMyListings({ listings, onNavigate, onReset }) {
   return (
     <div className="hn-app hn-app--site">
@@ -23,26 +28,23 @@ export function HouseNowMyListings({ listings, onNavigate, onReset }) {
           </div>
         ) : (
           <ul className="hn-mine__list">
-            {listings.map((listing) => {
-              const { photos } = rememberedMedia(listing.id)
-              return (
-                <li key={listing.id}>
-                  <a href={`#/housenow/tin/${listing.id}`} className="hn-mine__card">
-                    <span className="hn-mine__thumb">{photos[0] ? <img src={photos[0].src} alt="" /> : null}</span>
-                    <span className="hn-mine__body">
-                      <strong>{listing.content.title}</strong>
-                      <span className="hn-mine__price">{shortPrice(listing.content.askingPrice)} · {listing.content.area} m²</span>
-                      <span className="hn-mine__meta">{listing.id}{listing.propertyId ? ` · ${listing.propertyId}` : ''}</span>
-                      {listing.propertyId ? (
-                        <span className={`hn-pill ${listing.verified ? 'hn-pill--verified' : 'hn-pill--pending'}`}>
-                          {listing.verified ? 'Đã xác thực quyền đại diện' : 'Chờ xác nhận quyền đại diện'}
-                        </span>
-                      ) : null}
-                    </span>
-                  </a>
-                </li>
-              )
-            })}
+            {listings.map((listing) => (
+              <li key={listing.id}>
+                <a href={`#/housenow/tin/${listing.id}`} className="hn-mine__card">
+                  <ListingThumb listingId={listing.id} />
+                  <span className="hn-mine__body">
+                    <strong>{listing.content.title}</strong>
+                    <span className="hn-mine__price">{shortPrice(listing.content.askingPrice)} · {listing.content.area} m²</span>
+                    <span className="hn-mine__meta">{listing.id}{listing.propertyId ? ` · ${listing.propertyId}` : ''}</span>
+                    {listing.propertyId ? (
+                      <span className={`hn-pill ${listing.verified ? 'hn-pill--verified' : 'hn-pill--pending'}`}>
+                        {listing.verified ? 'Đã xác thực quyền đại diện' : 'Chờ xác nhận quyền đại diện'}
+                      </span>
+                    ) : null}
+                  </span>
+                </a>
+              </li>
+            ))}
           </ul>
         )}
       </main>

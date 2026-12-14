@@ -37,6 +37,8 @@ import {
 import { V5_ACTIONS } from '../demo/v5Journey.js'
 import { HANOI_NOTARY_OFFICES, NOTARY_WARDS } from '../demo/notaryOffices.js'
 import { HANOI_WARDS } from '../demo/hanoiWards.js'
+import { useListingMedia } from './housenow/houseNowMedia.js'
+import { BATHROOM_OPTIONS, BEDROOM_OPTIONS, SHEETS, bedroomFields } from './housenow/houseNowOptions.js'
 import '../styles/governance.css'
 import '../styles/v5.css'
 
@@ -528,15 +530,34 @@ function RepresentationLifecycle({ representation, listing, listingSharing, hous
 
 // The HouseNow posting a Môi giới linked by NPID, as HNRE received it. Sync, representation,
 // publication and transaction each keep their own status.
-function HouseNowIncomingPanel({ incoming, representation, listing, distribution, transaction }) {
+function HouseNowIncomingPanel({ incoming, representation, listing, distribution, transaction, canEdit, onDispatch }) {
   const content = incoming.content
   const verified = representation?.status === 'Đã xác nhận' && distribution?.status === 'Đã phát hành'
+  const { photos } = useListingMedia(incoming.houseNowListingId)
+  const [editing, setEditing] = useState(false)
+  const details = [
+    ['Mã căn', content.unitCode],
+    ['Tầng', content.floor],
+    ['Tòa', content.tower],
+    ['Số toilet', content.bathroomCount],
+    ...Object.entries(SHEETS).map(([key, sheet]) => [sheet.title, content[key]]),
+  ].filter(([, value]) => value)
   return (
     <section className="v5-panel" data-testid="housenow-incoming-panel">
       <header>
-        <div><span className="v5-eyebrow">Tin đăng từ HouseNow</span><h2>{content.title}</h2><p>Nội dung Môi giới đã nhập trên HouseNow, giữ nguyên khi đồng bộ sang HNRE.</p></div>
+        <div>
+          <span className="v5-eyebrow">Tin đăng từ HouseNow</span><h2>{content.title}</h2>
+          <p data-testid="housenow-content-source">{incoming.sellerEditedAt
+            ? `Người bán đã chỉnh sửa lúc ${formatTimestamp(incoming.sellerEditedAt)}; HouseNow và HNRE hiển thị thông tin theo Người bán.`
+            : 'Nội dung Môi giới đã nhập trên HouseNow, giữ nguyên khi đồng bộ sang HNRE.'}</p>
+        </div>
         <StatusBadge>Đã đồng bộ với HNRE</StatusBadge>
       </header>
+      {photos.length ? (
+        <ul className="v5-housenow-photos" aria-label="Ảnh Môi giới tải lên HouseNow" data-testid="housenow-incoming-photos">
+          {photos.map((photo) => <li key={photo.src}><img src={photo.src} alt={photo.name} /></li>)}
+        </ul>
+      ) : null}
       <dl className="v5-facts" data-testid="housenow-incoming-ids">
         <div><dt>Mã tin HouseNow</dt><dd className="v5-mono">{incoming.houseNowListingId}</dd></div>
         <div><dt>NPID (Bất động sản)</dt><dd className="v5-mono">{incoming.propertyId}</dd></div>
@@ -545,6 +566,7 @@ function HouseNowIncomingPanel({ incoming, representation, listing, distribution
         <div><dt>Diện tích</dt><dd>{formatArea(content.area)}</dd></div>
         {content.bedrooms !== undefined ? <div><dt>Phòng ngủ</dt><dd>{content.bedrooms}</dd></div> : null}
         {content.address ? <div><dt>Địa chỉ</dt><dd>{content.address}</dd></div> : null}
+        {details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         <div><dt>Môi giới</dt><dd>{incoming.broker.maskedName}<span className="v5-secondary-identity">{incoming.broker.organization}</span></dd></div>
       </dl>
       {content.description ? <p className="v5-housenow-description">{content.description}</p> : null}
@@ -555,89 +577,14 @@ function HouseNowIncomingPanel({ incoming, representation, listing, distribution
         <div><dt>Giao dịch</dt><dd><StatusBadge>{!transaction || ['Chờ Tin bán', 'Chờ khai báo'].includes(transaction.status) ? 'Chưa bắt đầu' : transaction.status}</StatusBadge></dd></div>
       </dl>
       <div className="v5-form-actions">
+        {canEdit ? <button type="button" className="v5-primary-button" onClick={() => setEditing(true)} data-testid="edit-housenow-listing">Chỉnh sửa tin đăng</button> : null}
         <a className="v5-secondary-button" href={`#/housenow/tin/${incoming.houseNowListingId}`} data-testid="open-housenow-listing">Xem tin trên HouseNow <ArrowRight aria-hidden="true" /></a>
       </div>
-    </section>
-  )
-}
-
-const NOTARY_STAGES = Object.freeze(['Môi giới ghi nhận Người mua', 'Người mua xác nhận sẵn sàng công chứng', 'VPCC xử lý và trả kết quả ký', 'HNRE cấp PTID'])
-
-// Before notarisation (HouseNow-origin case): the Môi giới records the Người mua and the VPCC, the
-// Người mua confirms readiness, and the VPCC's signed contract is recorded through Khai báo giao dịch.
-function NotaryPreparationPanel({ roleId, readiness, transaction, canRecord, canConfirm, defaults, onDispatch }) {
-  const [buyerRef, setBuyerRef] = useState(defaults.buyerRef)
-  const [notaryOffice, setNotaryOffice] = useState(defaults.notaryOffice)
-  const [accepted, setAccepted] = useState(false)
-  const [error, setError] = useState('')
-  if (!readiness && !canRecord) return null
-  const ready = readiness?.status === 'Đã sẵn sàng công chứng'
-  const currentIndex = !readiness ? 0 : !ready ? 1 : !transaction?.id ? 2 : -1
-  const doneCount = transaction?.id ? 4 : ready ? 2 : readiness ? 1 : 0
-
-  function record(event) {
-    event.preventDefault()
-    setError('')
-    if (!/^\d{12}$/.test(buyerRef.trim())) {
-      setError('Mã định danh Người mua gồm 12 chữ số.')
-      return
-    }
-    const ok = onDispatch({ type: V5_ACTIONS.RECORD_BUYER, actor: 'agent', payload: { buyerRef: buyerRef.trim(), notaryOffice } })
-    if (!ok) setError('Không tìm thấy tài khoản Người mua với mã định danh này.')
-  }
-
-  function confirm(event) {
-    event.preventDefault()
-    setError('')
-    if (!accepted) {
-      setError('Cần kiểm tra và xác nhận thông tin trước khi công chứng.')
-      return
-    }
-    onDispatch({ type: V5_ACTIONS.CONFIRM_NOTARY_READINESS, actor: 'buyer', payload: { accepted: true } })
-  }
-
-  return (
-    <section id="notary-preparation" className="v5-representation-form" data-testid="notary-preparation-panel" tabIndex="-1">
-      <header>
-        <div><span className="v5-eyebrow">Trước công chứng</span><h2>Chuẩn bị công chứng</h2></div>
-        <StatusBadge>{transaction?.id ? 'Đã nhận kết quả ký' : readiness?.notaryStatus ?? readiness?.status ?? 'Chưa ghi nhận Người mua'}</StatusBadge>
-      </header>
-      <ol className="v5-notary-stages">
-        {NOTARY_STAGES.map((label, index) => (
-          <li key={label} className={index < doneCount ? 'is-done' : currentIndex === index ? 'is-current' : ''}>
-            <span aria-hidden="true">{index < doneCount ? <Check weight="bold" /> : index + 1}</span>{label}
-          </li>
-        ))}
-      </ol>
-      {readiness ? (
-        <dl className="v5-confirmation-summary">
-          <div><dt>Người mua</dt><dd>{readiness.buyerMasked}{readiness.buyerRef ? <span className="v5-secondary-identity">Mã định danh: <span className="v5-mono">{readiness.buyerRef}</span></span> : null}</dd></div>
-          <div><dt>VPCC</dt><dd>{readiness.notaryOffice}</dd></div>
-          <div><dt>Người mua xác nhận</dt><dd>{readiness.confirmedAt ? formatTimestamp(readiness.confirmedAt) : 'Chưa xác nhận'}</dd></div>
-        </dl>
+      {editing ? (
+        <WorkspaceDialog label="Chỉnh sửa tin đăng" testId="housenow-edit-dialog" onClose={() => setEditing(false)}>
+          <HouseNowListingEditForm content={content} onDispatch={onDispatch} onDone={() => setEditing(false)} />
+        </WorkspaceDialog>
       ) : null}
-      {canRecord ? (
-        <form onSubmit={record} data-testid="record-buyer-form">
-          <p>Ghi nhận Người mua và VPCC; Người mua xác nhận thông tin trước khi hồ sơ được chuyển đến VPCC.</p>
-          <div className="v5-form-grid">
-            <label><span>Mã định danh Người mua (CCCD)</span><input name="buyerRef" inputMode="numeric" value={buyerRef} onChange={(event) => setBuyerRef(event.target.value)} required /></label>
-            <label><span>Văn phòng công chứng</span><select value={notaryOffice} onChange={(event) => setNotaryOffice(event.target.value)}>{HANOI_NOTARY_OFFICES.map(({ name }) => <option key={name}>{name}</option>)}</select></label>
-          </div>
-          {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
-          <button className="v5-primary-button" type="submit" data-testid="record-buyer">Ghi nhận Người mua <ArrowRight weight="bold" aria-hidden="true" /></button>
-        </form>
-      ) : null}
-      {canConfirm ? (
-        <form onSubmit={confirm} data-testid="notary-readiness-form">
-          <label className="v5-review-checkbox">
-            <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
-            <span>Tôi đã kiểm tra Bất động sản, giá trị giao dịch dự kiến và VPCC; tôi sẵn sàng công chứng.</span>
-          </label>
-          {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
-          <button className="v5-primary-button" type="submit" data-testid="confirm-notary-readiness">Xác nhận sẵn sàng công chứng <Check weight="bold" aria-hidden="true" /></button>
-        </form>
-      ) : null}
-      {roleId === 'agent' && ready && !transaction?.id ? <p>VPCC đang xử lý hồ sơ. Khi VPCC trả hợp đồng đã ký, chọn <strong>Khai báo giao dịch</strong> để ghi nhận kết quả ký; HNRE cấp PTID ngay sau đó.</p> : null}
     </section>
   )
 }
@@ -657,6 +604,76 @@ function ListingCreatedPanel({ listing, representation }) {
         <div><dt>Kênh HouseNow</dt><dd><StatusBadge>{isPublished ? 'Đã phát hành' : 'Chưa phát hành'}</StatusBadge></dd></div>
       </dl>
     </section>
+  )
+}
+
+// The Người bán corrects what the Môi giới entered. Saving replaces the posting's content on HNRE
+// and HouseNow; photos stay the ones the Môi giới uploaded.
+function HouseNowListingEditForm({ content, onDispatch, onDone }) {
+  const [form, setForm] = useState(() => ({
+    ...content,
+    bedroomCount: content.bedroomLabel ? content.bedroomLabel.replace(' PN', '') : String(content.bedrooms ?? 'Studio'),
+    askingPrice: String(content.askingPrice),
+    area: String(content.area),
+  }))
+  const [error, setError] = useState('')
+  const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
+
+  function submit(event) {
+    event.preventDefault()
+    setError('')
+    const area = Number(String(form.area).replace(',', '.'))
+    if (!form.title.trim() || !(Number(form.askingPrice) > 0) || !(area > 0)) {
+      setError('Cần nhập tiêu đề, giá bán và diện tích sử dụng hợp lệ.')
+      return
+    }
+    const { bedroomCount, ...rest } = form
+    const next = {
+      ...rest,
+      ...bedroomFields(bedroomCount),
+      title: form.title.trim(),
+      description: form.description.trim(),
+      unitCode: form.unitCode?.trim() || undefined,
+      floor: form.floor?.trim() || undefined,
+      tower: form.tower?.trim() || undefined,
+      mainEntranceDirection: form.mainEntranceDirection || undefined,
+      askingPrice: Number(form.askingPrice),
+      area,
+    }
+    const unchanged = JSON.stringify(JSON.parse(JSON.stringify(next))) === JSON.stringify(content)
+    if (unchanged || onDispatch({ type: V5_ACTIONS.EDIT_HOUSENOW_LISTING, actor: 'seller', payload: { content: JSON.parse(JSON.stringify(next)) } })) {
+      onDone()
+      return
+    }
+    setError('Không lưu được thay đổi. Kiểm tra lại thông tin tin đăng.')
+  }
+
+  return (
+    <form className="v5-declaration-form" onSubmit={submit} data-testid="housenow-edit-form">
+      <header>
+        <div><span className="v5-eyebrow">Tin đăng HouseNow</span><h2>Chỉnh sửa tin đăng</h2></div>
+      </header>
+      <p>Thông tin Người bán lưu sẽ thay thế thông tin Môi giới đã nhập, trên cả HNRE và HouseNow.</p>
+      <div className="v5-form-grid">
+        <label className="v5-form-grid__wide"><span>Tiêu đề</span><input value={form.title} onChange={update('title')} maxLength={256} required /></label>
+        <label className="v5-form-grid__wide"><span>Mô tả</span><textarea value={form.description} onChange={update('description')} rows={5} /></label>
+        <label><span>Giá bán (VND)</span><MoneyInput value={form.askingPrice} onChange={(value) => setForm((current) => ({ ...current, askingPrice: value }))} required /></label>
+        <label><span>Diện tích sử dụng (m²)</span><input inputMode="decimal" value={form.area} onChange={update('area')} required /></label>
+        <label><span>Số phòng ngủ</span><select value={form.bedroomCount} onChange={update('bedroomCount')}>{BEDROOM_OPTIONS.map((option) => <option key={option}>{option}</option>)}</select></label>
+        <label><span>Số toilet</span><select value={form.bathroomCount} onChange={update('bathroomCount')}>{BATHROOM_OPTIONS.map((option) => <option key={option}>{option}</option>)}</select></label>
+        {Object.entries(SHEETS).map(([key, sheet]) => (
+          <label key={key}><span>{sheet.title}</span><select value={form[key] ?? ''} onChange={update(key)} required={sheet.required}>
+            {sheet.required ? null : <option value="">Chưa chọn</option>}
+            {sheet.options.map((option) => <option key={option}>{option}</option>)}
+          </select></label>
+        ))}
+        <label><span>Mã căn</span><input value={form.unitCode ?? ''} onChange={update('unitCode')} /></label>
+        <label><span>Tầng</span><input value={form.floor ?? ''} onChange={update('floor')} /></label>
+        <label><span>Tòa</span><input value={form.tower ?? ''} onChange={update('tower')} /></label>
+      </div>
+      {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
+      <button className="v5-primary-button" type="submit" data-testid="save-housenow-listing">Lưu thay đổi <Check weight="bold" aria-hidden="true" /></button>
+    </form>
   )
 }
 
@@ -1334,7 +1351,6 @@ function dossierStatus(projection, roleId) {
   if (projection.processing?.landRegistry) return readableStatus(projection.processing.landRegistry.status)
   if (projection.processing?.tax) return readableStatus(projection.processing.tax.status)
   if (projection.transaction?.id) return 'Đã tạo giao dịch và chuyển sang Thuế'
-  if (projection.buyerReadiness) return projection.buyerReadiness.notaryStatus ?? projection.buyerReadiness.status
   if (roleId === 'buyer') return 'Chưa có giao dịch được chia sẻ'
   if (projection.incomingListing && projection.listing) return 'Đã xác thực quyền đại diện trên HouseNow'
   if (projection.incomingListing && projection.representation?.status === 'Chưa gửi') return 'Đã đồng bộ với HNRE, chờ gửi yêu cầu'
@@ -1356,12 +1372,6 @@ function roleIntro(roleId, projection) {
     if (roleId === 'agent' && !listingReady && !representationDeclined && !representationPending) {
       return ['Xin quyền đại diện', 'Tin đăng HouseNow đã liên kết với hồ sơ; bổ sung phạm vi và thời hạn rồi gửi yêu cầu đến Người bán.']
     }
-    if (roleId === 'agent' && listingReady) {
-      return ['Chuẩn bị công chứng', 'Ghi nhận Người mua; Người mua xác nhận, VPCC xử lý và trả kết quả ký trước khi HNRE cấp PTID.']
-    }
-  }
-  if (roleId === 'buyer' && projection.buyerReadiness && !projection.transaction?.id) {
-    return ['Hồ sơ của Người mua', 'Kiểm tra thông tin và xác nhận sẵn sàng công chứng.']
   }
   const copy = {
     agent: listingReady
@@ -1752,7 +1762,17 @@ export function V5Workspace({
                 houseNowDistribution={projection.houseNowDistribution}
                 incomingListing={projection.incomingListing}
               /> : null}
-              {projection.incomingListing ? <HouseNowIncomingPanel incoming={projection.incomingListing} representation={projection.representation} listing={projection.listing} distribution={projection.houseNowDistribution} transaction={projection.transaction} /> : null}
+              {projection.incomingListing ? (
+                <HouseNowIncomingPanel
+                  incoming={projection.incomingListing}
+                  representation={projection.representation}
+                  listing={projection.listing}
+                  distribution={projection.houseNowDistribution}
+                  transaction={projection.transaction}
+                  canEdit={role.id === 'seller' && hasAction(projection, V5_ACTIONS.EDIT_HOUSENOW_LISTING)}
+                  onDispatch={onDispatch}
+                />
+              ) : null}
               {canRequestRepresentation && section && projection.incomingListing ? (
                 <RepresentationRequestForm
                   property={projection.property}
@@ -1795,21 +1815,10 @@ export function V5Workspace({
                 </WorkspaceDialog>
               ) : null}
               <HouseNowSnapshotPanel snapshot={projection.houseNowSnapshot} />
-              <NotaryPreparationPanel
-                roleId={role.id}
-                readiness={projection.buyerReadiness}
-                transaction={projection.transaction}
-                canRecord={role.id === 'agent' && hasAction(projection, V5_ACTIONS.RECORD_BUYER)}
-                canConfirm={role.id === 'buyer' && hasAction(projection, V5_ACTIONS.CONFIRM_NOTARY_READINESS)}
-                defaults={declarationDefaults}
-                onDispatch={onDispatch}
-              />
               {canSubmitDeclaration && !section ? <DeclarationForm listing={projection.listing} onDispatch={onDispatch} presentationMode={presentationMode} presentationDocument={presentationDocument} /> : null}
               {canSubmitDeclaration && section && declarationOpen ? (
                 <WorkspaceDialog label="Khai báo giao dịch đã công chứng" testId="declaration-dialog" onClose={() => setDeclarationOpen(false)}>
-                  <DeclarationForm listing={projection.listing} onDispatch={onDispatch} defaults={projection.buyerReadiness?.buyerRef
-                    ? { ...declarationDefaults, buyerRef: projection.buyerReadiness.buyerRef, notaryOffice: projection.buyerReadiness.notaryOffice }
-                    : declarationDefaults} />
+                  <DeclarationForm listing={projection.listing} onDispatch={onDispatch} defaults={declarationDefaults} />
                 </WorkspaceDialog>
               ) : null}
               {role.id === 'vmls' ? <OpsControls projection={projection} nextMilestone={nextMilestone} onDispatch={onDispatch} presentationMode={presentationMode} source357={source357} /> : null}

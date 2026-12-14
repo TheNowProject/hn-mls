@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
-  ArrowCircleRight,
   ArrowCounterClockwise,
   ArrowLeft,
   ArrowsClockwise,
@@ -23,6 +22,7 @@ import {
 import { saveHouseNowPosting } from '../../demo/houseNowPostings.js'
 import { HouseNowHeader } from './HouseNowShell.jsx'
 import { rememberPhotos } from './houseNowMedia.js'
+import { BATHROOM_OPTIONS, BEDROOM_OPTIONS, SHEETS, bedroomFields } from './houseNowOptions.js'
 import '../../styles/housenow.css'
 
 // HouseNow "Thêm bất động sản" (Căn hộ chung cư). Below 1280px it clones the HouseNow agent web-view:
@@ -38,21 +38,12 @@ const STEP_SUBTITLES = {
 }
 const MIN_PHOTOS = 4
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
-const DIRECTIONS = ['Đông', 'Tây', 'Nam', 'Bắc', 'Đông Bắc', 'Đông Nam', 'Tây Bắc', 'Tây Nam']
-const BALCONY_DIRECTIONS = [...DIRECTIONS, 'ĐB-TB', 'ĐB-ĐN', 'ĐN-TN', 'TB-TN', 'TB-ĐN', 'TN-ĐB']
 const PROJECTS = [
   { name: 'Sun Grand City Thụy Khuê', address: '69B Thụy Khuê, Phường Tây Hồ, Hà Nội' },
   { name: 'Starlake Tây Hồ Tây', address: 'Khu đô thị Tây Hồ Tây, Phường Xuân Đỉnh, Hà Nội' },
   { name: 'Vinhomes Metropolis', address: '29 Liễu Giai, Phường Ngọc Hà, Hà Nội' },
   { name: 'Vinhomes Ocean Park', address: 'Xã Gia Lâm, Hà Nội' },
 ]
-const SHEETS = {
-  mainEntranceDirection: { title: 'Hướng cửa chính', options: DIRECTIONS, required: false },
-  balconyDirection: { title: 'Hướng ban công', options: BALCONY_DIRECTIONS, required: true, message: 'Bạn cần nhập hướng ban công' },
-  handoverStatus: { title: 'Tình trạng bất động sản', options: ['Đã bàn giao', 'Chưa bàn giao'], required: true, message: 'Bạn cần nhập tình trạng BĐS' },
-  paperworkStatus: { title: 'Giấy tờ pháp lý', options: ['Văn bản thỏa thuận', 'Hợp đồng mua bán', 'Đã có sổ'], required: true, message: 'Bạn cần nhập giấy tờ pháp lý' },
-  furnishedStatus: { title: 'Nội thất', options: ['Bàn giao thô', 'Cơ bản', 'Đầy đủ'], required: true, message: 'Bạn cần nhập tình trạng nội thất' },
-}
 const EMPTY_FORM = {
   title: '',
   description: '',
@@ -100,10 +91,6 @@ function pricePerArea(form) {
   return price > 0 && area > 0 ? String(Math.round(price / area)) : ''
 }
 
-function formatBedroom(value) {
-  return value === 'Studio' ? 'Studio' : `${value} PN`
-}
-
 function validate(form) {
   const errors = {}
   if (!form.title.trim()) errors.title = 'Bạn cần nhập tiêu đề tin đăng'
@@ -121,7 +108,6 @@ function validate(form) {
 
 /** What HouseNow stores for the tin đăng, and what HNRE receives with an NPID. */
 function postingContent(form) {
-  const bedrooms = form.bedroomCount === 'Studio' ? 0 : Number.parseInt(form.bedroomCount, 10)
   return {
     title: form.title.trim(),
     description: form.description.trim(),
@@ -130,8 +116,7 @@ function postingContent(form) {
     unitCode: form.unitCode.trim() || undefined,
     floor: form.floor.trim() || undefined,
     tower: form.tower.trim() || undefined,
-    bedroomLabel: formatBedroom(form.bedroomCount),
-    bedrooms,
+    ...bedroomFields(form.bedroomCount),
     bathroomCount: form.bathroomCount,
     mainEntranceDirection: form.mainEntranceDirection || undefined,
     balconyDirection: form.balconyDirection,
@@ -244,7 +229,7 @@ function VideoInput({ video, onChange }) {
     <label className="hn-add-tile hn-add-tile--wide">
       <VideoCamera size={24} aria-hidden="true" />
       <span>Thêm video</span>
-      <input type="file" accept="video/*" onChange={(event) => { const [file] = event.target.files; event.target.value = ''; if (file) onChange({ src: URL.createObjectURL(file), name: file.name }) }} data-testid="hn-video-input" />
+      <input type="file" accept="video/*" onChange={(event) => { const [file] = event.target.files; event.target.value = ''; if (file) onChange({ src: URL.createObjectURL(file), name: file.name, file }) }} data-testid="hn-video-input" />
     </label>
   )
 }
@@ -312,11 +297,11 @@ function InfoStep({ form, errors, update, openSheet }) {
       </div>
       <div className="hn-card">
         <span className="hn-field__label">Số phòng ngủ</span>
-        <SegmentedControl id="bedroomCount" label="Số phòng ngủ" options={['Studio', '1', '2', '3', '4', '4+']} value={form.bedroomCount} onChange={(value) => update('bedroomCount', value)} />
+        <SegmentedControl id="bedroomCount" label="Số phòng ngủ" options={BEDROOM_OPTIONS} value={form.bedroomCount} onChange={(value) => update('bedroomCount', value)} />
       </div>
       <div className="hn-card">
         <span className="hn-field__label">Số toilet</span>
-        <SegmentedControl id="bathroomCount" label="Số toilet" className="hn-segmented--short" options={['1', '2', '3', '4+']} value={form.bathroomCount} onChange={(value) => update('bathroomCount', value)} />
+        <SegmentedControl id="bathroomCount" label="Số toilet" className="hn-segmented--short" options={BATHROOM_OPTIONS} value={form.bathroomCount} onChange={(value) => update('bathroomCount', value)} />
       </div>
       {Object.entries(SHEETS).map(([key, sheet]) => (
         <div className="hn-card" key={key}>
@@ -371,7 +356,7 @@ function PreviewRows({ content, npid }) {
   )
 }
 
-function SyncStatus({ sync, npid, onRetry, onEdit, onContinue }) {
+function SyncStatus({ sync, npid, onRetry, onEdit }) {
   if (sync.phase === 'syncing') {
     return (
       <div className="hn-sync hn-sync--active" role="status" data-testid="hn-sync-status">
@@ -422,7 +407,6 @@ function SyncStatus({ sync, npid, onRetry, onEdit, onContinue }) {
           <p className="hn-sync__state" data-testid="hn-representation-state"><span className="hn-pill hn-pill--pending">{sync.representationStatus === 'Đã xác nhận' ? 'Đã xác thực quyền đại diện' : 'Chờ xác nhận quyền đại diện'}</span></p>
           {sync.representationStatus === 'Chờ xác nhận' ? <p>HNRE đã tự động gửi yêu cầu xác nhận quyền đại diện đến Người bán.</p> : null}
           {sync.existing ? <p>NPID này đã được liên kết với tin {sync.listingId}; HNRE không tạo hồ sơ mới.</p> : null}
-          <div className="hn-sync__actions"><button type="button" className="hn-button hn-button--primary" onClick={onContinue} data-testid="hn-continue-hnre">Tiếp tục trên HNRE <ArrowCircleRight size={20} aria-hidden="true" /></button></div>
         </div>
       </div>
     )
@@ -559,7 +543,7 @@ function DesktopMedia({ photos, video, onAddFiles, onRemovePhoto, onMovePhoto, o
           text="Kéo thả video từ thiết bị vào đây hoặc"
           button="Tải video lên"
           accept="video/*"
-          onFiles={(files) => { const [file] = files; if (file) onVideo({ src: URL.createObjectURL(file), name: file.name }) }}
+          onFiles={(files) => { const [file] = files; if (file) onVideo({ src: URL.createObjectURL(file), name: file.name, file }) }}
           testId="hn-video-input"
         />
       )}
@@ -630,10 +614,10 @@ function DesktopDetails({ form, errors, update }) {
           <FieldError>{errors.listPrice ?? errors.usableArea}</FieldError>
         </ItemRow>
         <ItemRow title="Số phòng ngủ">
-          <SegmentedControl id="bedroomCount" label="Số phòng ngủ" options={['Studio', '1', '2', '3', '4', '4+']} value={form.bedroomCount} onChange={(value) => update('bedroomCount', value)} />
+          <SegmentedControl id="bedroomCount" label="Số phòng ngủ" options={BEDROOM_OPTIONS} value={form.bedroomCount} onChange={(value) => update('bedroomCount', value)} />
         </ItemRow>
         <ItemRow title="Số toilet">
-          <SegmentedControl id="bathroomCount" label="Số toilet" className="hn-segmented--toilet" options={['1', '2', '3', '4+']} value={form.bathroomCount} onChange={(value) => update('bathroomCount', value)} />
+          <SegmentedControl id="bathroomCount" label="Số toilet" className="hn-segmented--toilet" options={BATHROOM_OPTIONS} value={form.bathroomCount} onChange={(value) => update('bathroomCount', value)} />
         </ItemRow>
         {['balconyDirection', 'handoverStatus', 'paperworkStatus', 'furnishedStatus', 'mainEntranceDirection'].map(sheetRow)}
         <ItemRow title="Vị trí toà" required={false}>
@@ -741,7 +725,7 @@ export default function HouseNowPosting({ onSync, onPosted, onNavigate, onReset 
     const picked = [...fileList].filter((file) => file.type.startsWith('image/'))
     const files = picked.filter((file) => file.size < MAX_PHOTO_BYTES)
     if (files.length < picked.length) setToast('Kích thước ảnh tải lên cần dưới 10MB')
-    setPhotos((current) => [...current, ...files.map((file, index) => ({ id: `${Date.now()}-${index}`, src: URL.createObjectURL(file), name: file.name }))])
+    setPhotos((current) => [...current, ...files.map((file, index) => ({ id: `${Date.now()}-${index}`, src: URL.createObjectURL(file), name: file.name, file }))])
   }
 
   function movePhoto(from, to) {
@@ -873,7 +857,7 @@ export default function HouseNowPosting({ onSync, onPosted, onNavigate, onReset 
               ? 'Tin đăng sẽ được HouseNow kiểm duyệt trong thời gian sớm nhất trước khi được đăng công khai'
               : 'Bất động sản này sẽ được lưu ở chế độ riêng tư cho tới khi bạn đăng bán trên HouseNow'}</p>
             {result.kind === 'linked' ? (
-              <SyncStatus sync={sync} npid={npid} onRetry={runSync} onEdit={editNpid} onContinue={() => onNavigate(`#/vai-tro/agent/ho-so/${sync.propertyId}`)} />
+              <SyncStatus sync={sync} npid={npid} onRetry={runSync} onEdit={editNpid} />
             ) : null}
             <div className="hn-dsuccess__actions">
               <button type="button" className="hn-button hn-button--secondary" onClick={startOver}>Đăng thêm tin nữa</button>
@@ -939,7 +923,6 @@ export default function HouseNowPosting({ onSync, onPosted, onNavigate, onReset 
                 npid={npid}
                 onRetry={runSync}
                 onEdit={editNpid}
-                onContinue={() => onNavigate(`#/vai-tro/agent/ho-so/${sync.propertyId}`)}
               />
             ) : null}
             <div className="hn-result__actions">

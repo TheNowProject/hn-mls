@@ -27,8 +27,7 @@ export const V5_ACTIONS = Object.freeze({
   MARK_NOTIFICATION_READ: 'MARK_NOTIFICATION_READ',
   POST_LISTING: 'POST_LISTING',
   SYNC_HOUSENOW_POSTING: 'SYNC_HOUSENOW_POSTING',
-  RECORD_BUYER: 'RECORD_BUYER',
-  CONFIRM_NOTARY_READINESS: 'CONFIRM_NOTARY_READINESS',
+  EDIT_HOUSENOW_LISTING: 'EDIT_HOUSENOW_LISTING',
 })
 
 // Builds the journey engine for one case. Every case runs the same rules; only its fixtures differ.
@@ -52,10 +51,8 @@ function createJourney(fx) {
   const HOUSENOW_POSTED_AT = '2026-08-10T09:00:00+07:00'
   const HOUSENOW_SYNCED_AT = '2026-08-10T09:01:00+07:00'
   const HOUSENOW_LINKED_AT = fx.houseNowOrigin ? REPRESENTATION_CONFIRMED_AT : HOUSENOW_PUBLISHED_AT
-  // HouseNow-origin case, before notarisation: the Môi giới records the Người mua, who confirms
-  // readiness; the VPCC then receives the dossier and returns the signed contract.
-  const BUYER_RECORDED_AT = '2026-08-17T09:30:00+07:00'
-  const BUYER_READY_AT = '2026-08-17T15:10:00+07:00'
+  // The Người bán edits the linked posting after confirming; each edit lands one step later.
+  const SELLER_EDIT_STEP_MS = 5 * 60 * 1000
 
   function roleOrganization(roleId) {
     return V5_ROLES.find(({ id }) => id === roleId)?.organization ?? null
@@ -429,7 +426,10 @@ function createJourney(fx) {
   function isHouseNowPostingPayload(payload) {
     if (!hasExactKeys(payload, ['houseNowListingId', 'propertyId', 'content'])) return false
     if (payload.houseNowListingId !== fx.snapshot.externalListingId || payload.propertyId !== fx.property.id) return false
-    const content = payload.content
+    return isHouseNowContent(payload.content)
+  }
+
+  function isHouseNowContent(content) {
     return isPlainObject(content)
       && isNonEmptyString(content.title)
       && Number.isSafeInteger(content.askingPrice) && content.askingPrice > 0
@@ -544,9 +544,8 @@ function createJourney(fx) {
 
   function demoBuyerOwnsTransaction(state) {
     return Boolean(
-      (state.records.declaration?.buyerRef === fx.declarationPayload.buyerRef
-      && state.records.transaction.id)
-      || state.records.buyerReadiness?.buyerRef === fx.declarationPayload.buyerRef,
+      state.records.declaration?.buyerRef === fx.declarationPayload.buyerRef
+      && state.records.transaction.id,
     )
   }
 
@@ -755,8 +754,6 @@ function createJourney(fx) {
       && isPlainObject(records)
       && records.property?.id === fx.property.id
       && (records.sellerPosting === null || (fx.requiresPosting && isPlainObject(records.sellerPosting)))
-      && (records.buyerReadiness === null
-        || (fx.houseNowOrigin && records.listing !== null && isPlainObject(records.buyerReadiness)))
       && (records.incomingListing === null
         ? !fx.houseNowOrigin || representation?.status === 'Chưa gửi'
         : fx.houseNowOrigin && isPlainObject(records.incomingListing))
@@ -881,6 +878,9 @@ function createJourney(fx) {
     if (roleId === 'agent' && state.records.representation.status === 'Đã từ chối') {
       allowed.push(V5_ACTIONS.REQUEST_REPRESENTATION_AGAIN)
     }
+    if (roleId === 'seller' && fx.houseNowOrigin && state.records.listing && !state.records.declaration) {
+      allowed.push(V5_ACTIONS.EDIT_HOUSENOW_LISTING)
+    }
     if (roleId === 'seller'
       && !fx.houseNowOrigin
       && state.records.representation.status === 'Đã xác nhận'
@@ -900,14 +900,7 @@ function createJourney(fx) {
       && nextListingSyncAt(state.records.listingDistributions)) {
       allowed.push(V5_ACTIONS.SYNC_LISTING_TO_PLATFORMS)
     }
-    if (roleId === 'agent' && fx.houseNowOrigin && state.records.listing && !state.records.buyerReadiness) {
-      allowed.push(V5_ACTIONS.RECORD_BUYER)
-    }
-    if (roleId === 'buyer' && state.records.buyerReadiness?.status === 'Chờ Người mua xác nhận') {
-      allowed.push(V5_ACTIONS.CONFIRM_NOTARY_READINESS)
-    }
     if (roleId === 'agent'
-      && (!fx.houseNowOrigin || state.records.buyerReadiness?.status === 'Đã sẵn sàng công chứng')
       && state.records.representation.status === 'Đã xác nhận'
       && state.records.listing
       && state.records.houseNowDistribution?.status === 'Đã phát hành'
@@ -1119,11 +1112,6 @@ function createJourney(fx) {
     if (representation) projection.representation = representation
     if (roleId === 'seller' && state.records.sellerPosting) projection.sellerPosting = clone(state.records.sellerPosting)
     if (roleId !== 'buyer' && state.records.incomingListing) projection.incomingListing = clone(state.records.incomingListing)
-    if (state.records.buyerReadiness && (roleId !== 'buyer' || buyerHasDossier)) {
-      const readiness = clone(state.records.buyerReadiness)
-      if (roleId !== 'agent' && roleId !== 'buyer') delete readiness.buyerRef
-      projection.buyerReadiness = readiness
-    }
 
     if (roleId === 'agent') {
       projection.houseNowSnapshot = clone(state.records.houseNowSnapshot)
@@ -1156,6 +1144,7 @@ function createJourney(fx) {
       broker: { maskedName: incoming.broker.maskedName, organization: incoming.broker.organization },
       postedAt: incoming.postedAt,
       syncedAt: incoming.syncedAt,
+      sellerEditedAt: incoming.sellerEditedAt ?? null,
       representationStatus: representation.status,
       verification: verified ? {
         propertyId: incoming.propertyId,
@@ -1179,7 +1168,6 @@ function createJourney(fx) {
         propertyHistory: clone(fx.history),
         sellerPosting: null,
         incomingListing: null,
-        buyerReadiness: null,
         representation: {
           id: fx.representation.id,
           propertyId: fx.representation.propertyId,
@@ -1650,6 +1638,72 @@ function createJourney(fx) {
     }
   }
 
+  // After confirming, the Người bán may correct what the Môi giới entered. The Người bán's values
+  // replace the posting's content on HNRE and HouseNow, and the Tin bán's price, area and bedrooms.
+  // Edits stop once the transaction is declared.
+  function editHouseNowListing(state, action) {
+    if (action.actor !== 'seller' || !fx.houseNowOrigin
+      || !hasExactKeys(action.payload, ['content']) || !isHouseNowContent(action.payload.content)) return state
+    const incoming = state.records.incomingListing
+    if (!incoming || !state.records.listing || state.records.declaration) return state
+    if (JSON.stringify(incoming.content) === JSON.stringify(action.payload.content)) return state
+
+    const editCount = (incoming.sellerEditCount ?? 0) + 1
+    const editedAt = vietnamTimestamp(Date.parse(REPRESENTATION_CONFIRMED_AT) + editCount * SELLER_EDIT_STEP_MS)
+    const content = clone(action.payload.content)
+    const listing = {
+      ...state.records.listing,
+      askingPrice: { value: content.askingPrice, currency: 'VND' },
+      area: { value: content.area, unit: 'm²' },
+      ...(content.bedrooms === undefined ? {} : { bedrooms: content.bedrooms }),
+    }
+    return {
+      ...state,
+      records: {
+        ...state.records,
+        incomingListing: { ...incoming, content, sellerEditedAt: editedAt, sellerEditCount: editCount },
+        listing,
+        houseNowSnapshot: { ...state.records.houseNowSnapshot, payload: { ...state.records.houseNowSnapshot.payload, askingPrice: listing.askingPrice } },
+      },
+      notifications: [...state.notifications, {
+        id: `NOTIF-AGENT-HOUSENOW-EDITED-${editCount}${fx.idSuffix}`,
+        recipientRole: 'agent',
+        type: 'housenow_listing_edited',
+        title: 'Người bán đã chỉnh sửa tin đăng',
+        message: `Thông tin tin ${incoming.houseNowListingId} trên HouseNow và HNRE đã cập nhật theo Người bán.`,
+        caseId: fx.caseId,
+        createdAt: editedAt,
+        readAt: null,
+        route: `#/vai-tro/agent/ho-so/${fx.property.id}`,
+      }],
+      auditEvents: [...state.auditEvents, {
+        id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
+        type: 'housenow_listing_edited',
+        actorRole: 'seller',
+        actorOrganization: roleOrganization('seller'),
+        actorContext: roleAccountContext('seller'),
+        reason: 'Người bán chỉnh sửa thông tin tin đăng sau khi xác nhận quyền đại diện',
+        targetType: 'Listing',
+        targetId: listing.id,
+        before: { content: incoming.content },
+        after: { content },
+        correlationId: incoming.houseNowListingId,
+        occurredAt: editedAt,
+      }],
+      integrationEvents: [...state.integrationEvents, {
+        id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
+        type: 'housenow_listing_updated',
+        source: 'HNRE',
+        destination: 'HouseNow',
+        sourceKey: incoming.houseNowListingId,
+        listingId: listing.id,
+        correlationId: incoming.houseNowListingId,
+        occurredAt: editedAt,
+      }],
+      actionLog: [...state.actionLog, clone(action)],
+    }
+  }
+
   // HouseNow-origin case: the Người bán's confirmation issues the PLID and links the Tin bán to the
   // HouseNow posting it came from, which then shows the verified-representation badge. The posting
   // is already public, so there is no separate sharing confirmation or publication step.
@@ -1753,121 +1807,6 @@ function createJourney(fx) {
           occurredAt: REPRESENTATION_CONFIRMED_AT,
         }),
       ],
-      actionLog: [...state.actionLog, clone(action)],
-    }
-  }
-
-  // Môi giới records the Người mua and the VPCC chosen for notarisation; the Người mua confirms next.
-  function recordBuyer(state, action) {
-    if (action.actor !== 'agent' || !fx.houseNowOrigin || !hasExactKeys(action.payload, ['buyerRef', 'notaryOffice'])) return state
-    if (!state.records.listing || state.records.buyerReadiness) return state
-    const { buyerRef, notaryOffice } = action.payload
-    if (!/^\d{12}$/.test(String(buyerRef)) || !isNonEmptyString(notaryOffice)) return state
-    // Only the Người mua account of this demo can confirm; another CCCD would stall the case.
-    if (buyerRef !== fx.declarationPayload.buyerRef) return state
-
-    const buyerReadiness = {
-      buyerRef,
-      buyerMasked: maskBuyer(buyerRef),
-      notaryOffice,
-      status: 'Chờ Người mua xác nhận',
-      recordedAt: BUYER_RECORDED_AT,
-      confirmedAt: null,
-      notaryStatus: null,
-    }
-    return {
-      ...state,
-      records: {
-        ...state.records,
-        buyerReadiness,
-        transaction: { ...state.records.transaction, status: 'Chờ Người mua xác nhận' },
-      },
-      notifications: [...state.notifications, {
-        id: `NOTIF-BUYER-NOTARY-READINESS${fx.idSuffix}`,
-        recipientRole: 'buyer',
-        type: 'notary_readiness_requested',
-        title: 'Xác nhận thông tin và sẵn sàng công chứng',
-        message: `Môi giới đã ghi nhận bạn là Người mua của Bất động sản ${fx.shortName}. Kiểm tra thông tin và xác nhận sẵn sàng công chứng.`,
-        caseId: fx.caseId,
-        createdAt: BUYER_RECORDED_AT,
-        readAt: null,
-        route: `#/vai-tro/buyer/ho-so/${fx.property.id}`,
-      }],
-      auditEvents: [...state.auditEvents, {
-        id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
-        type: 'buyer_recorded',
-        actorRole: 'agent',
-        actorOrganization: roleOrganization('agent'),
-        reason: 'Môi giới ghi nhận Người mua và VPCC dự kiến công chứng',
-        targetType: 'Listing',
-        targetId: state.records.listing.id,
-        before: { buyer: null },
-        after: { buyerMasked: buyerReadiness.buyerMasked, notaryOffice },
-        correlationId: state.records.listing.id,
-        occurredAt: BUYER_RECORDED_AT,
-      }],
-      actionLog: [...state.actionLog, clone(action)],
-    }
-  }
-
-  // The Người mua confirms the information and readiness; HNRE hands the dossier to the VPCC.
-  function confirmNotaryReadiness(state, action) {
-    if (action.actor !== 'buyer' || !isRepresentationConfirmationPayload(action.payload)) return state
-    if (state.records.buyerReadiness?.status !== 'Chờ Người mua xác nhận') return state
-    const buyerReadiness = {
-      ...state.records.buyerReadiness,
-      status: 'Đã sẵn sàng công chứng',
-      confirmedAt: BUYER_READY_AT,
-      notaryStatus: 'VPCC đã tiếp nhận, đang xử lý hồ sơ',
-    }
-    return {
-      ...state,
-      records: {
-        ...state.records,
-        buyerReadiness,
-        transaction: { ...state.records.transaction, status: 'VPCC đang xử lý' },
-      },
-      notifications: [
-        ...state.notifications.map((notification) => (
-          notification.id === `NOTIF-BUYER-NOTARY-READINESS${fx.idSuffix}` && !notification.readAt
-            ? { ...notification, readAt: BUYER_READY_AT }
-            : notification
-        )),
-        {
-          id: `NOTIF-AGENT-NOTARY-READY${fx.idSuffix}`,
-          recipientRole: 'agent',
-          type: 'notary_readiness_confirmed',
-          title: 'Người mua đã sẵn sàng công chứng',
-          message: `Hồ sơ đã chuyển đến ${buyerReadiness.notaryOffice}. Ghi nhận kết quả ký khi VPCC trả hợp đồng đã công chứng.`,
-          caseId: fx.caseId,
-          createdAt: BUYER_READY_AT,
-          readAt: null,
-          route: `#/vai-tro/agent/ho-so/${fx.property.id}`,
-        },
-      ],
-      auditEvents: [...state.auditEvents, {
-        id: `AUDIT-V5-${String(state.auditEvents.length + 1).padStart(3, '0')}`,
-        type: 'notary_readiness_confirmed',
-        actorRole: 'buyer',
-        actorOrganization: null,
-        actorContext: roleAccountContext('buyer'),
-        reason: 'Người mua xác nhận thông tin và sẵn sàng công chứng',
-        targetType: 'Listing',
-        targetId: state.records.listing.id,
-        before: { status: 'Chờ Người mua xác nhận' },
-        after: { status: 'Đã sẵn sàng công chứng' },
-        correlationId: state.records.listing.id,
-        occurredAt: BUYER_READY_AT,
-      }],
-      integrationEvents: [...state.integrationEvents, {
-        id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
-        type: 'notary_dossier_handed_off',
-        source: 'HNRE',
-        destination: 'VPCC',
-        listingId: state.records.listing.id,
-        correlationId: state.records.listing.id,
-        occurredAt: BUYER_READY_AT,
-      }],
       actionLog: [...state.actionLog, clone(action)],
     }
   }
@@ -2169,10 +2108,6 @@ function createJourney(fx) {
 
     const payload = clone(action.payload)
     if (!representationSupportsDeclaration(state.records.representation, payload)) return state
-    // HouseNow-origin case: the VPCC returns the signed contract only for the ready Người mua's dossier.
-    if (fx.houseNowOrigin && (state.records.buyerReadiness?.status !== 'Đã sẵn sàng công chứng'
-      || state.records.buyerReadiness.buyerRef !== payload.buyerRef
-      || state.records.buyerReadiness.notaryOffice !== payload.notaryOffice)) return state
     const listing = state.records.listing
     if (
       listing.id !== payload.listingId
@@ -2630,10 +2565,8 @@ function createJourney(fx) {
         return postListing(state, action)
       case V5_ACTIONS.SYNC_HOUSENOW_POSTING:
         return syncHouseNowPosting(state, action)
-      case V5_ACTIONS.RECORD_BUYER:
-        return recordBuyer(state, action)
-      case V5_ACTIONS.CONFIRM_NOTARY_READINESS:
-        return confirmNotaryReadiness(state, action)
+      case V5_ACTIONS.EDIT_HOUSENOW_LISTING:
+        return editHouseNowListing(state, action)
       default:
         return state
     }

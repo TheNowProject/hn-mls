@@ -1,8 +1,11 @@
 import { listingPhoto } from '../demo/v5Data.js'
+import { useListingMedia } from './housenow/houseNowMedia.js'
 import { Buildings, Database, House, MapPin, ShieldCheck, Sparkle } from '@phosphor-icons/react'
 
 export function PublicListingCard({ listing }) {
   const TypeIcon = listing.propertyType === 'Căn hộ chung cư' ? Buildings : House
+  // A Tin bán linked from HouseNow shows the photos the Môi giới uploaded there.
+  const { photos } = useListingMedia(listing.source?.recordId)
   const features = [
     listing.areaLabel ? `Diện tích ${listing.areaLabel} (nguồn chưa ghi loại diện tích)` : null,
     Number.isFinite(listing.bedrooms) ? `${listing.bedrooms} phòng ngủ` : null,
@@ -18,7 +21,7 @@ export function PublicListingCard({ listing }) {
       </header>
 
       {listing.propertyId
-        ? <img className="landing-v5-listing-photo" src={listingPhoto(listing.propertyId)} alt={listing.title} loading="lazy" />
+        ? <img className="landing-v5-listing-photo" src={photos[0]?.src ?? listingPhoto(listing.propertyId)} alt={listing.title} loading="lazy" />
         : <div className="landing-v5-listing-media" aria-hidden="true"><TypeIcon weight="duotone" /></div>}
 
       <div className="landing-v5-listing-content">

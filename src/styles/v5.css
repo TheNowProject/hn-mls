@@ -2060,58 +2060,39 @@ button.v5-property-row:focus-visible {
   }
 }
 
-/* Chuẩn bị công chứng: four pre-notarisation steps (HouseNow-origin dossiers). */
-.v5-notary-stages {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 1rem 1.3rem 0;
-  list-style: none;
-}
-
-.v5-notary-stages li {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: 8px;
-  background: #f4f5f2;
-  color: var(--color-ink-muted);
-  font-size: 0.86rem;
-}
-
-.v5-notary-stages li > span {
-  display: grid;
-  flex: 0 0 1.6rem;
-  height: 1.6rem;
-  place-items: center;
-  border: 1px solid #bdc8c1;
-  border-radius: 999px;
-  background: #fff;
-  font-size: 0.75rem;
-  font-weight: 800;
-}
-
-.v5-notary-stages li.is-current {
-  background: #fff2d8;
-  color: #68430a;
-}
-
-.v5-notary-stages li.is-current > span {
-  border-color: #e0b35c;
-}
-
-.v5-notary-stages li.is-done {
-  background: #eaf4ef;
-  color: #0b5944;
-}
-
-.v5-notary-stages li.is-done > span {
-  border-color: #8bc9b7;
-  background: #d9efe6;
-}
-
 .v5-housenow-description {
   padding: 0 1.25rem 1rem;
   white-space: pre-line;
+}
+
+.v5-housenow-photos {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0 1.25rem 1rem;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.v5-housenow-photos img {
+  display: block;
+  width: 160px;
+  height: 108px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.v5-form-grid .v5-form-grid__wide {
+  grid-column: 1 / -1;
+}
+
+.v5-form-grid textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--ledger-ink);
+  font: inherit;
+  resize: vertical;
 }
