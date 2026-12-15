@@ -5,8 +5,8 @@ import { V5_ACTIONS } from '../demo/v5Journey.js'
 import { HANOI_WARDS } from '../demo/hanoiWards.js'
 import '../styles/listing-posting.css'
 
-// The term must cover the HouseNow publication (20/08/2026) and declaration (21/08/2026) dates.
-const TERM = Object.freeze({ earliestStart: '2026-08-11', latestStart: '2026-08-20', earliestExpiry: '2026-08-21' })
+// The term must cover the HouseNow publication (12/11/2026) and declaration (13/11/2026) dates.
+const TERM = Object.freeze({ earliestStart: '2026-11-03', latestStart: '2026-11-12', earliestExpiry: '2026-11-13' })
 const DEFAULT_GROUPS = ['identity', 'property', 'price', 'content', 'brokerage']
 // Sharing groups whose value is the posted term rather than a separate entry.
 const TERM_DETAILS = { desiredPrice: 'askingPrice', landArea: 'landArea', builtArea: 'builtArea' }
@@ -138,8 +138,8 @@ export function PostListingForm({ roleId, lookupNpid, onDispatch, onDone }) {
   const [broker, setBroker] = useState(null)
   const [brokerError, setBrokerError] = useState('')
   const [scope, setScope] = useState('Độc quyền')
-  const [startsOn, setStartsOn] = useState('2026-08-11')
-  const [expiresOn, setExpiresOn] = useState('2026-09-10')
+  const [startsOn, setStartsOn] = useState('2026-11-03')
+  const [expiresOn, setExpiresOn] = useState('2026-12-03')
   const [groups, setGroups] = useState(() => new Set(DEFAULT_GROUPS))
   const [addressWard, setAddressWard] = useState('')
   const [addressStreet, setAddressStreet] = useState('')
@@ -178,7 +178,7 @@ export function PostListingForm({ roleId, lookupNpid, onDispatch, onDone }) {
         return
       }
       if (expiresOn <= startsOn || startsOn < TERM.earliestStart || startsOn > TERM.latestStart || expiresOn < TERM.earliestExpiry) {
-        setError('Thời hạn đại diện phải bắt đầu từ 11/08/2026 đến 20/08/2026 và kết thúc từ 21/08/2026, sau ngày hiệu lực.')
+        setError('Thời hạn đại diện phải bắt đầu từ 03/11/2026 đến 12/11/2026 và kết thúc từ 13/11/2026, sau ngày hiệu lực.')
         return
       }
       const visibleGroups = LISTING_SHARING_GROUPS.filter(({ id }) => groups.has(id)).map(({ id }) => id)

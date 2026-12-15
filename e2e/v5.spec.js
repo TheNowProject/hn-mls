@@ -111,7 +111,7 @@ test('landing công khai chỉ hiện Listing đã tồn tại và đăng nhập
   for (const restrictedValue of [
     'PTID-HN-00062',
     '001189005180',
-    'HDCN-2026-0819-PT',
+    'HDCN-2026-1111-PT',
     '357-GD-2026-000812',
   ]) {
     await expect(page.getByText(restrictedValue, { exact: true })).toHaveCount(0)
@@ -213,7 +213,7 @@ test('Người bán xác nhận quyền và dữ liệu chia sẻ trước khi M
   await page.reload()
   await expect(page.getByTestId('listing-distribution-housenow')).toContainText('08:45')
   await expect(page.getByTestId('house-now-snapshot')).toContainText('HN-LST-78421')
-  await expect(page.getByTestId('house-now-snapshot')).toContainText('2026.08.19-03')
+  await expect(page.getByTestId('house-now-snapshot')).toContainText('2026.11.11-03')
   await expect(page.getByTestId('transaction-declaration-form')).toHaveCount(0)
   await openDeclaration(page)
   await expect(page.getByTestId('declaration-dialog').getByTestId('transaction-declaration-form')).toBeVisible()
@@ -234,7 +234,7 @@ test('Người bán xác nhận quyền và dữ liệu chia sẻ trước khi M
 test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời PTID cùng Tax handoff', async ({ page }) => {
   await completeRepresentation(page)
   await expect(page.getByTestId('house-now-snapshot')).toContainText('HN-LST-78421')
-  await expect(page.getByTestId('house-now-snapshot')).toContainText('2026.08.19-03')
+  await expect(page.getByTestId('house-now-snapshot')).toContainText('2026.11.11-03')
   await openDeclaration(page)
   await expect(page.getByLabel('Mã định danh Người mua')).toHaveValue('001189005180')
   await expect(page.getByLabel('Thời điểm công chứng')).toHaveCount(0)
@@ -264,7 +264,7 @@ test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời
   await page.getByTestId('submit-transaction-declaration').click()
 
   await expect(page.getByTestId('object-ptid')).toContainText('PTID-HN-00062')
-  await expect(page.getByTestId('declaration-summary')).toContainText('HDCN-2026-0819-PT')
+  await expect(page.getByTestId('declaration-summary')).toContainText('HDCN-2026-1111-PT')
   await expect(page.getByTestId('declaration-summary')).toContainText('Văn phòng công chứng Hà Thành')
   await expect(page.getByTestId('open-declaration')).toBeDisabled()
   await expect(page.getByTestId('processing-panel')).toContainText('Đã chuyển hồ sơ')
@@ -337,7 +337,7 @@ test('sáu lần đồng bộ tạo đúng Seller notification, hai dòng đã �
   await openNotifications(page)
   await expect(page.getByTestId('role-inbox')).toContainText('Có thông báo nghĩa vụ tài chính')
   await expect(page.getByTestId('role-inbox')).toContainText('Cần thực hiện ngoài HNRE')
-  await expect(page.getByText('HDCN-2026-0819-PT', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('HDCN-2026-1111-PT', { exact: true })).toHaveCount(0)
   await expect(page.getByText('18.400.000.000', { exact: true })).toHaveCount(0)
 
   await page.getByTestId('role-inbox').getByRole('button', { name: /Có thông báo nghĩa vụ tài chính/ }).click()
@@ -581,8 +581,8 @@ test('thời hạn đại diện ngoài kịch bản demo bị chặn ngay khi g
   await page.goto('/#/tin-ban')
   await page.getByTestId('register-property-NPID-HN-10503').click()
   const form = page.getByTestId('representation-request-form')
-  await form.locator('input[name="startsOn"]').fill('2026-12-08')
-  await form.locator('input[name="expiresOn"]').fill('2027-03-08')
+  await form.locator('input[name="startsOn"]').fill('2027-03-01')
+  await form.locator('input[name="expiresOn"]').fill('2027-05-30')
   await page.getByTestId('request-seller-confirmation').click()
   await expect(form.getByRole('alert')).toContainText('bao gồm ngày đăng Tin bán và ngày khai báo giao dịch')
   await expect(page).toHaveURL(/#\/vai-tro\/agent\/dang-ky\/NPID-HN-10503$/)

@@ -76,8 +76,8 @@ export const PUBLIC_LISTINGS = deepFreeze([
     provenance: {
       source: 'HouseNow',
       sourceKey: 'HN-LST-78421',
-      sourceVersion: '2026.08.19-03',
-      retrievedAt: '2026-08-20T08:30:00+07:00',
+      sourceVersion: '2026.11.11-03',
+      retrievedAt: '2026-11-12T08:30:00+07:00',
     },
   },
   {
@@ -93,8 +93,8 @@ export const PUBLIC_LISTINGS = deepFreeze([
     provenance: {
       source: 'HouseNow',
       sourceKey: 'HN-LST-78435',
-      sourceVersion: '2026.08.18-01',
-      retrievedAt: '2026-08-20T08:30:00+07:00',
+      sourceVersion: '2026.11.10-01',
+      retrievedAt: '2026-11-12T08:30:00+07:00',
     },
   },
   {
@@ -110,8 +110,8 @@ export const PUBLIC_LISTINGS = deepFreeze([
     provenance: {
       source: 'HouseNow',
       sourceKey: 'HN-LST-78394',
-      sourceVersion: '2026.08.17-02',
-      retrievedAt: '2026-08-20T08:30:00+07:00',
+      sourceVersion: '2026.11.09-02',
+      retrievedAt: '2026-11-12T08:30:00+07:00',
     },
   },
   {
@@ -127,8 +127,8 @@ export const PUBLIC_LISTINGS = deepFreeze([
     provenance: {
       source: 'HouseNow',
       sourceKey: 'HN-LST-78288',
-      sourceVersion: '2026.08.16-04',
-      retrievedAt: '2026-08-20T08:30:00+07:00',
+      sourceVersion: '2026.11.08-04',
+      retrievedAt: '2026-11-12T08:30:00+07:00',
     },
   },
   {
@@ -144,8 +144,8 @@ export const PUBLIC_LISTINGS = deepFreeze([
     provenance: {
       source: 'HouseNow',
       sourceKey: 'HN-LST-78176',
-      sourceVersion: '2026.08.15-01',
-      retrievedAt: '2026-08-20T08:30:00+07:00',
+      sourceVersion: '2026.11.07-01',
+      retrievedAt: '2026-11-12T08:30:00+07:00',
     },
   },
 ])
@@ -313,8 +313,8 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
       notaryOffice: 'Văn phòng công chứng Hồ Tây',
       source: sampleSource(
         'HN-TRANSFER-2014-0918',
-        '2026-08-18T09:10:00+07:00',
-        '2026-08-18T09:12:00+07:00',
+        '2026-11-10T09:10:00+07:00',
+        '2026-11-10T09:12:00+07:00',
       ),
     },
     {
@@ -330,8 +330,8 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
       notaryOffice: 'Văn phòng công chứng Tây Hồ',
       source: sampleSource(
         'HN-TRANSFER-2020-0625',
-        '2026-08-18T09:14:00+07:00',
-        '2026-08-18T09:16:00+07:00',
+        '2026-11-10T09:14:00+07:00',
+        '2026-11-10T09:16:00+07:00',
       ),
     },
   ],
@@ -349,8 +349,8 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
       loanId: 'LOAN-HISTORY-PT-2024-002',
       source: sampleSource(
         'HN-SECURITY-2024-002',
-        '2026-08-18T09:24:00+07:00',
-        '2026-08-18T09:26:00+07:00',
+        '2026-11-10T09:24:00+07:00',
+        '2026-11-10T09:26:00+07:00',
       ),
     },
   ],
@@ -362,7 +362,7 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
       originalPrincipal: vnd(5_100_000_000),
       outstandingBalance: {
         ...vnd(4_760_000_000),
-        asOf: '2026-08-20',
+        asOf: '2026-11-12',
       },
       interestRate: {
         annualPercent: 8.4,
@@ -382,15 +382,15 @@ export const PRIMARY_PROPERTY_HISTORY = deepFreeze({
         },
         {
           type: 'PRINCIPAL_PAYMENT',
-          occurredOn: '2026-08-20',
+          occurredOn: '2026-11-12',
           label: 'Gốc đã thanh toán lũy kế',
           amount: vnd(340_000_000),
         },
       ],
       source: sampleSource(
         'HN-LOAN-2024-002',
-        '2026-08-20T08:00:00+07:00',
-        '2026-08-20T08:02:00+07:00',
+        '2026-11-12T08:00:00+07:00',
+        '2026-11-12T08:02:00+07:00',
       ),
     },
   ],
@@ -418,8 +418,8 @@ export const PRIMARY_REPRESENTATION = deepFreeze({
 export const PRIMARY_REPRESENTATION_REQUEST_PAYLOAD = deepFreeze({
   propertyId: PRIMARY_PROPERTY_ID,
   scope: 'Độc quyền',
-  startsOn: '2026-08-11',
-  expiresOn: '2026-09-10',
+  startsOn: '2026-11-03',
+  expiresOn: '2026-12-03',
 })
 
 // `detail` names the value the Seller enters when sharing that group (see the sharing payload).
@@ -458,14 +458,14 @@ export const PRIMARY_LISTING = deepFreeze({
 })
 
 export const HOUSE_NOW_SNAPSHOT = deepFreeze({
-  id: 'HNSNAP-PLID-HN-00208-20260820',
+  id: 'HNSNAP-PLID-HN-00208-20261112',
   listingId: PRIMARY_LISTING_ID,
   propertyId: PRIMARY_PROPERTY_ID,
   externalListingId: 'HN-LST-78421',
   source: 'HouseNow',
-  sourceVersion: '2026.08.19-03',
-  sourceUpdatedAt: '2026-08-19T17:45:00+07:00',
-  retrievedAt: '2026-08-20T08:30:00+07:00',
+  sourceVersion: '2026.11.11-03',
+  sourceUpdatedAt: '2026-11-11T17:45:00+07:00',
+  retrievedAt: '2026-11-12T08:30:00+07:00',
   payload: {
     title: 'Nhà phố Phú Thượng · Tây Hồ',
     askingPrice: { value: 18_600_000_000, currency: 'VND' },
@@ -478,8 +478,8 @@ export const PRIMARY_DECLARATION_PAYLOAD = deepFreeze({
   // Người mua's CCCD number: province 001 (Hà Nội), 1 = female born 1900s, year 89, serial.
   buyerRef: '001189005180',
   transactionValue: 18_400_000_000,
-  contractNumber: 'HDCN-2026-0819-PT',
-  contractDate: '2026-08-19',
+  contractNumber: 'HDCN-2026-1111-PT',
+  contractDate: '2026-11-11',
   notaryOffice: 'Văn phòng công chứng Thủ Đô',
   documents: {
     transferContract: {
@@ -493,12 +493,12 @@ export const PRIMARY_DECLARATION_PAYLOAD = deepFreeze({
 export const TRANSACTION_357_FIXTURE = deepFreeze({
   transactionCode: '357-GD-2026-000812',
   npid: PRIMARY_PROPERTY_ID,
-  contractNumber: 'HDCN-2026-0819-PT',
+  contractNumber: 'HDCN-2026-1111-PT',
   transactionValue: 18_400_000_000,
   buyerMasked: 'Nguyễn H••• M•••',
   sellerMasked: 'Trần V••• A•••',
   notaryOffice: 'Văn phòng công chứng Thủ Đô',
-  sourceUpdatedAt: '2026-08-21T09:05:00+07:00',
+  sourceUpdatedAt: '2026-11-13T09:05:00+07:00',
 })
 
 export const V5_EXTERNAL_MILESTONES = deepFreeze([
@@ -509,8 +509,8 @@ export const V5_EXTERNAL_MILESTONES = deepFreeze([
     label: 'Thuế đã tiếp nhận hồ sơ',
     rawStatus: 'Đã tiếp nhận hồ sơ xác định nghĩa vụ tài chính',
     normalizedStatus: 'Chờ thông báo nghĩa vụ tài chính',
-    sourceUpdatedAt: '2026-08-21T10:15:00+07:00',
-    receivedAt: '2026-08-21T10:16:00+07:00',
+    sourceUpdatedAt: '2026-11-13T10:15:00+07:00',
+    receivedAt: '2026-11-13T10:16:00+07:00',
   },
   {
     sequence: 2,
@@ -519,8 +519,8 @@ export const V5_EXTERNAL_MILESTONES = deepFreeze([
     label: 'Cần thực hiện nghĩa vụ tài chính',
     rawStatus: 'Đã phát hành thông báo nghĩa vụ tài chính',
     normalizedStatus: 'Cần thực hiện nghĩa vụ tài chính',
-    sourceUpdatedAt: '2026-08-22T09:10:00+07:00',
-    receivedAt: '2026-08-22T09:12:00+07:00',
+    sourceUpdatedAt: '2026-11-14T09:10:00+07:00',
+    receivedAt: '2026-11-14T09:12:00+07:00',
   },
   {
     sequence: 3,
@@ -529,8 +529,8 @@ export const V5_EXTERNAL_MILESTONES = deepFreeze([
     label: 'Đã hoàn thành nghĩa vụ tài chính',
     rawStatus: 'Đã hoàn thành các nghĩa vụ tài chính',
     normalizedStatus: 'Đã hoàn thành nghĩa vụ tài chính',
-    sourceUpdatedAt: '2026-08-25T14:20:00+07:00',
-    receivedAt: '2026-08-25T14:22:00+07:00',
+    sourceUpdatedAt: '2026-11-17T14:20:00+07:00',
+    receivedAt: '2026-11-17T14:22:00+07:00',
   },
   {
     sequence: 4,
@@ -539,8 +539,8 @@ export const V5_EXTERNAL_MILESTONES = deepFreeze([
     label: 'VPĐKĐĐ đã tiếp nhận hồ sơ',
     rawStatus: 'Đã tiếp nhận hồ sơ TTHC đăng ký sang tên',
     normalizedStatus: 'Đã tiếp nhận',
-    sourceUpdatedAt: '2026-08-26T08:45:00+07:00',
-    receivedAt: '2026-08-26T08:47:00+07:00',
+    sourceUpdatedAt: '2026-11-18T08:45:00+07:00',
+    receivedAt: '2026-11-18T08:47:00+07:00',
   },
   {
     sequence: 5,
@@ -549,8 +549,8 @@ export const V5_EXTERNAL_MILESTONES = deepFreeze([
     label: 'VPĐKĐĐ đang xử lý TTHC',
     rawStatus: 'Đang xử lý TTHC đăng ký biến động',
     normalizedStatus: 'Đang xử lý TTHC',
-    sourceUpdatedAt: '2026-08-28T11:30:00+07:00',
-    receivedAt: '2026-08-28T11:32:00+07:00',
+    sourceUpdatedAt: '2026-11-20T11:30:00+07:00',
+    receivedAt: '2026-11-20T11:32:00+07:00',
   },
   {
     sequence: 6,
@@ -559,7 +559,7 @@ export const V5_EXTERNAL_MILESTONES = deepFreeze([
     label: 'Đã hoàn thành sang tên',
     rawStatus: 'Đã hoàn thành xử lý và có kết quả trả',
     normalizedStatus: 'Đã hoàn thành',
-    sourceUpdatedAt: '2026-09-04T15:00:00+07:00',
-    receivedAt: '2026-09-04T15:02:00+07:00',
+    sourceUpdatedAt: '2026-11-27T15:00:00+07:00',
+    receivedAt: '2026-11-27T15:02:00+07:00',
   },
 ])

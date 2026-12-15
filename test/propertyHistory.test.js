@@ -107,7 +107,7 @@ test('Property History fixture shows one sale, one transfer and one linked mortg
   const serializedHistory = JSON.stringify(history)
   for (const forbidden of [
     'PTID-HN-00062',
-    'HDCN-2026-0819-PT',
+    'HDCN-2026-1111-PT',
     'Closing Record',
     'ClosingRecord',
     '357-GD-2026-000812',
@@ -228,13 +228,13 @@ test('malformed Property History links, chronology and provenance fail closed be
     })(),
     (() => {
       const state = createV5InitialState()
-      state.records.propertyHistory.loans[0].milestones[1].occurredOn = '2026-08-21'
+      state.records.propertyHistory.loans[0].milestones[1].occurredOn = '2026-11-13'
       return state
     })(),
     (() => {
       const state = createV5InitialState()
-      state.records.propertyHistory.loans[0].source.sourceUpdatedAt = '2026-08-19T08:00:00+07:00'
-      state.records.propertyHistory.loans[0].source.receivedAt = '2026-08-19T08:02:00+07:00'
+      state.records.propertyHistory.loans[0].source.sourceUpdatedAt = '2026-11-11T08:00:00+07:00'
+      state.records.propertyHistory.loans[0].source.receivedAt = '2026-11-11T08:02:00+07:00'
       return state
     })(),
   ]

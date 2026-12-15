@@ -85,7 +85,7 @@ test('Agent request and Seller confirmation create the PLID seam before declarat
   assert.equal(requested.records.representation.status, 'Chờ xác nhận')
   assert.deepEqual(requested.records.representation.request, {
     ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
-    requestedAt: '2026-08-11T08:38:00+07:00',
+    requestedAt: '2026-11-03T08:38:00+07:00',
   })
   assert.equal(requested.records.listing, null)
   assert.equal(requested.records.houseNowSnapshot, null)
@@ -111,7 +111,7 @@ test('Agent request and Seller confirmation create the PLID seam before declarat
   )
   assert.notStrictEqual(confirmed, requested)
   assert.equal(confirmed.records.representation.status, 'Đã xác nhận')
-  assert.equal(confirmed.records.representation.confirmedAt, '2026-08-12T10:10:00+07:00')
+  assert.equal(confirmed.records.representation.confirmedAt, '2026-11-04T10:10:00+07:00')
   assert.equal(confirmed.records.listing.id, PRIMARY_LISTING_ID)
   assert.equal(confirmed.records.listing.status, 'Đã khởi tạo')
   assert.equal(confirmed.records.listing.propertyId, initial.records.property.id)
@@ -124,7 +124,7 @@ test('Agent request and Seller confirmation create the PLID seam before declarat
   assert.equal(confirmed.records.declaration, null)
   assert.equal(confirmed.records.taxCase, null)
   assert.equal(confirmed.workItems[0].status, 'resolved')
-  assert.equal(confirmed.notifications[0].readAt, '2026-08-12T10:10:00+07:00')
+  assert.equal(confirmed.notifications[0].readAt, '2026-11-04T10:10:00+07:00')
   assert.equal(getUnreadNotificationCount(confirmed, 'seller'), 1)
   assert.deepEqual(confirmed.integrationEvents.map(({ type }) => type), [
     'representation_request_sent',
@@ -168,7 +168,7 @@ test('the Môi giới posts every Tin bán to HouseNow only and syncs it until t
 
   const published = publish(['housenow'])
   assert.deepEqual(published.records.listingDistributions, [
-    { platform: 'housenow', listingCode: HOUSE_NOW_SNAPSHOT.externalListingId, url: `#/tin-ban?q=${PRIMARY_LISTING_ID}`, updatedAt: '2026-08-20T08:30:00+07:00' },
+    { platform: 'housenow', listingCode: HOUSE_NOW_SNAPSHOT.externalListingId, url: `#/tin-ban?q=${PRIMARY_LISTING_ID}`, updatedAt: '2026-11-12T08:30:00+07:00' },
   ])
   assert.equal(projectV5StateForRole(published, 'buyer').listingDistributions, null)
   assert.deepEqual(projectV5StateForRole(published, 'seller').listingDistributions, published.records.listingDistributions)
@@ -178,7 +178,7 @@ test('the Môi giới posts every Tin bán to HouseNow only and syncs it until t
   assert.equal(sync(published, 'seller'), published)
   const synced = sync(sync(published))
   assert.deepEqual(synced.records.listingDistributions.map(({ platform, updatedAt }) => [platform, updatedAt]), [
-    ['housenow', '2026-08-20T09:00:00+07:00'],
+    ['housenow', '2026-11-12T09:00:00+07:00'],
   ])
   assert.equal(synced.auditEvents.at(-1).type, 'listing_synced_to_platforms')
   assert.deepEqual(restoreV5State(serializeV5State(synced)), synced)
@@ -202,12 +202,12 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, propertyId: 'NPID-HN-99999' },
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, scope: 'Toàn quyền vĩnh viễn' },
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, startsOn: '2026-02-31' },
-    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2026-08-11' },
-    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2027-09-11' },
-    // Terms that miss the demo's publication (20/08) or declaration (21/08) date would stall the case.
-    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2026-08-20' },
-    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, startsOn: '2026-08-21' },
-    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, startsOn: '2026-12-08', expiresOn: '2027-03-08' },
+    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2026-11-03' },
+    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2027-12-03' },
+    // Terms that miss the demo's publication (12/11) or declaration (13/11) date would stall the case.
+    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2026-11-12' },
+    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, startsOn: '2026-11-13' },
+    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, startsOn: '2027-03-01', expiresOn: '2027-05-30' },
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, extra: true },
   ]
 
@@ -244,7 +244,7 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
 
   const laterRequest = reduce(initial, request, 'agent', {
     ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD,
-    startsOn: '2026-08-20',
+    startsOn: '2026-11-12',
   })
   const laterRepresentation = reduce(laterRequest, confirm, 'seller', { accepted: true })
   const laterSharing = reduce(
@@ -274,7 +274,7 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
     'agent',
     {
       ...PRIMARY_DECLARATION_PAYLOAD,
-      contractDate: '2026-08-20',
+      contractDate: '2026-11-12',
     },
   )
   assert.notStrictEqual(laterDeclaration, laterPublished)
@@ -308,12 +308,12 @@ test('the Agent declaration atomically creates PTID, audit and the Tax handoff',
   }), initial)
   assert.strictEqual(reduce(initial, submit, 'agent', {
     ...PRIMARY_DECLARATION_PAYLOAD,
-    notarizedAt: '2026-08-19T15:30:00+07:00',
+    notarizedAt: '2026-11-11T15:30:00+07:00',
   }), initial)
   // Signed (and notarised) after the declaration is submitted.
   assert.strictEqual(reduce(initial, submit, 'agent', {
     ...PRIMARY_DECLARATION_PAYLOAD,
-    contractDate: '2026-08-22',
+    contractDate: '2026-11-14',
   }), initial)
   assert.strictEqual(reduce(initial, submit, 'agent', {
     ...PRIMARY_DECLARATION_PAYLOAD,
@@ -363,8 +363,8 @@ test('the Agent declaration atomically creates PTID, audit and the Tax handoff',
     source: 'tax',
     sourceCaseId: null,
     status: 'Đã chuyển hồ sơ',
-    handedOffAt: '2026-08-21T08:45:00+07:00',
-    updatedAt: '2026-08-21T08:45:00+07:00',
+    handedOffAt: '2026-11-13T08:45:00+07:00',
+    updatedAt: '2026-11-13T08:45:00+07:00',
   })
   assert.equal(submitted.records.landRegistryCase, null)
   assert.deepEqual(submitted.financialObligations.map(({ label, status }) => ({ label, status })), [
@@ -468,7 +468,7 @@ test('HNRE syncs the 357 source once and preserves field-level reconciliation', 
 test('357 reconciliation distinguishes conflicts and both kinds of missing value', () => {
   const declaration = {
     propertyId: 'NPID-HN-10421',
-    contractNumber: 'HDCN-2026-0819-PT',
+    contractNumber: 'HDCN-2026-1111-PT',
     transactionValue: 18_400_000_000,
     buyerMasked: 'Nguyễn H••• M•••',
     sellerMasked: 'Trần V••• A•••',
@@ -522,8 +522,8 @@ test('HNRE advances exactly one of the six external milestones per command', () 
     'Cần thực hiện',
   ])
   assert.deepEqual(state.notifications.map(({ recipientRole, readAt }) => ({ recipientRole, readAt })), [
-    { recipientRole: 'seller', readAt: '2026-08-12T10:10:00+07:00' },
-    { recipientRole: 'seller', readAt: '2026-08-12T10:20:00+07:00' },
+    { recipientRole: 'seller', readAt: '2026-11-04T10:10:00+07:00' },
+    { recipientRole: 'seller', readAt: '2026-11-04T10:20:00+07:00' },
     { recipientRole: 'seller', readAt: null },
   ])
   assert.deepEqual(state.workItems.map(({ ownerRole, status }) => ({ ownerRole, status })), [
@@ -621,7 +621,7 @@ test('duplicate, skipped or stale event history makes external advancement an at
   const invalidHistories = [
     [accepted, accepted],
     [{ ...accepted, id: 'TAX-EVT-PT-002', sequence: 2 }],
-    [{ ...accepted, sourceUpdatedAt: '2026-08-20T10:15:00+07:00' }],
+    [{ ...accepted, sourceUpdatedAt: '2026-11-12T10:15:00+07:00' }],
   ]
 
   for (const externalEvents of invalidHistories) {
@@ -671,7 +671,7 @@ test('only the recipient account can mark its notification as read', () => {
   assert.notStrictEqual(read, state)
   assert.equal(
     read.notifications.find(({ id }) => id === notificationId).readAt,
-    '2026-08-22T09:14:00+07:00',
+    '2026-11-14T09:14:00+07:00',
   )
   assert.equal(getUnreadNotificationCount(read, 'seller'), 0)
   assert.equal(read.auditEvents.at(-1).actorOrganization, null)
@@ -1073,14 +1073,14 @@ test('an owner posting carries their terms; a direct assignment skips the Môi g
   let state = post(fresh, { mode: 'public', ...terms })
   assert.equal(state.records.representation.status, 'Chưa gửi')
   assert.deepEqual(unposted.allowedV5ActionsFor(state, 'agent'), [V5_ACTIONS.REQUEST_SELLER_CONFIRMATION])
-  state = unposted.v5Reducer(state, { type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, actor: 'agent', payload: { propertyId: 'NPID-HN-10602', scope: 'Độc quyền', startsOn: '2026-08-11', expiresOn: '2026-09-10' } })
+  state = unposted.v5Reducer(state, { type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, actor: 'agent', payload: { propertyId: 'NPID-HN-10602', scope: 'Độc quyền', startsOn: '2026-11-03', expiresOn: '2026-12-03' } })
   state = unposted.v5Reducer(state, { type: V5_ACTIONS.CONFIRM_REPRESENTATION, actor: 'seller', payload: { accepted: true } })
   assert.deepEqual(state.records.listing.askingPrice, { value: 7_900_000_000, currency: 'VND' })
   assert.deepEqual(state.records.listing.area, { value: 92.5, unit: 'm²' })
   assert.deepEqual(unposted.allowedV5ActionsFor(state, 'seller'), [V5_ACTIONS.CONFIRM_LISTING_SHARING, V5_ACTIONS.MARK_NOTIFICATION_READ])
 
   // Assign: found by certificate code; selling rights and sharing are confirmed in one step.
-  const assignment = { mode: 'assign', ...terms, brokerCode: 'cchn-mg-hn-0208', scope: 'Không độc quyền', startsOn: '2026-08-12', expiresOn: '2026-10-12', visibleGroups: ['identity', 'property', 'price', 'brokerage'], details: { desiredPrice: 7_900_000_000 } }
+  const assignment = { mode: 'assign', ...terms, brokerCode: 'cchn-mg-hn-0208', scope: 'Không độc quyền', startsOn: '2026-11-04', expiresOn: '2027-01-04', visibleGroups: ['identity', 'property', 'price', 'brokerage'], details: { desiredPrice: 7_900_000_000 } }
   const assigned = post(fresh, assignment)
   assert.equal(assigned.records.representation.status, 'Đã xác nhận')
   assert.equal(assigned.records.listingSharing.status, 'Đã xác nhận')
@@ -1105,7 +1105,7 @@ test('a HouseNow posting with an NPID links once; PLID needs the Seller, who may
   const fx = linked.createV5InitialState()
   const act = (state, type, actor, payload = {}) => linked.v5Reducer(state, { type, actor, payload })
   const content = { title: 'Căn hộ S2-12A 3 PN, 96 m²', askingPrice: 8_450_000_000, area: 96, bedrooms: 3 }
-  const request = { propertyId: 'NPID-HN-09876', scope: 'Độc quyền', startsOn: '2026-08-11', expiresOn: '2026-09-10' }
+  const request = { propertyId: 'NPID-HN-09876', scope: 'Độc quyền', startsOn: '2026-11-03', expiresOn: '2026-12-03' }
 
   // The Môi giới cannot ask for representation until the HouseNow posting has synced.
   assert.equal(act(fx, V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', request), fx)

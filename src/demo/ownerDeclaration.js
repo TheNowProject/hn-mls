@@ -32,9 +32,9 @@ export const TRANSACTION_SIGNALS = Object.freeze([
     sourceLabel: 'Đồng bộ từ Hệ thống thông tin về Nhà ở và Thị trường BĐS',
     scenario: 'Tình huống A',
     scenarioTitle: 'VPCC đã khai báo giao dịch',
-    sourceRecordId: 'GD-HN-2026-120801',
+    sourceRecordId: 'GD-HN-2026-111701',
     sourceOrganization: 'Văn phòng công chứng Hoàng Mai',
-    sourceDate: '2026-12-08',
+    sourceDate: '2026-11-17',
     sourceDateLabel: 'Ngày công chứng',
     sellerUsername: SELLER_USERNAME,
     property: {
@@ -45,7 +45,7 @@ export const TRANSACTION_SIGNALS = Object.freeze([
       area: '42 m²',
     },
     prefill: {
-      transactionDate: '2026-12-08',
+      transactionDate: '2026-11-17',
       transactionValue: 6_850_000_000,
       buyerName: 'Lê Minh Khôi',
     },
@@ -60,9 +60,9 @@ export const TRANSACTION_SIGNALS = Object.freeze([
     sourceLabel: 'Kết quả sang tên từ VPĐKĐĐ',
     scenario: 'Tình huống B',
     scenarioTitle: 'Có kết quả sang tên từ VPĐKĐĐ',
-    sourceRecordId: 'VPDK-HN-2026-121004',
+    sourceRecordId: 'VPDK-HN-2026-112404',
     sourceOrganization: 'Văn phòng đăng ký đất đai Hà Nội – Chi nhánh Cầu Giấy',
-    sourceDate: '2026-12-10',
+    sourceDate: '2026-11-24',
     sourceDateLabel: 'Ngày trả kết quả sang tên',
     sellerUsername: SELLER_USERNAME,
     property: {
@@ -97,8 +97,8 @@ export function signalById(id) {
 
 // When each preloaded signal reached HNRE: the morning after its source record.
 const PRELOADED_AT = Object.freeze({
-  'TH-357-HN-0701': '2026-12-09T02:15:00.000Z',
-  'TH-VPDK-HN-0702': '2026-12-11T03:40:00.000Z',
+  'TH-357-HN-0701': '2026-11-18T02:15:00.000Z',
+  'TH-VPDK-HN-0702': '2026-11-25T03:40:00.000Z',
 })
 
 /** The starting state, and the state a reset returns to: both invitations waiting, unread. */

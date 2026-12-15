@@ -55,24 +55,24 @@ const AGENT_MEMBER_ID = 'HV-MG-0208'
 
 // Builds the journey engine for one case. Every case runs the same rules; only its fixtures differ.
 function createJourney(fx) {
-  const LISTING_POSTED_AT = '2026-08-10T09:00:00+07:00'
+  const LISTING_POSTED_AT = '2026-11-02T09:00:00+07:00'
   // A HouseNow-origin request is sent automatically the moment the posting syncs to HNRE.
-  const REPRESENTATION_REQUESTED_AT = fx.houseNowOrigin ? '2026-08-10T09:01:00+07:00' : '2026-08-11T08:38:00+07:00'
-  const REPRESENTATION_DECLINED_AT = '2026-08-11T15:20:00+07:00'
-  const REPRESENTATION_DECLINE_READ_AT = '2026-08-11T15:25:00+07:00'
-  const REPRESENTATION_REREQUESTED_AT = '2026-08-11T16:00:00+07:00'
-  const REPRESENTATION_CONFIRMED_AT = '2026-08-12T10:10:00+07:00'
-  const LISTING_SHARING_CONFIRMED_AT = '2026-08-12T10:20:00+07:00'
-  const HOUSENOW_PUBLISHED_AT = '2026-08-20T08:30:00+07:00'
+  const REPRESENTATION_REQUESTED_AT = fx.houseNowOrigin ? '2026-11-02T09:01:00+07:00' : '2026-11-03T08:38:00+07:00'
+  const REPRESENTATION_DECLINED_AT = '2026-11-03T15:20:00+07:00'
+  const REPRESENTATION_DECLINE_READ_AT = '2026-11-03T15:25:00+07:00'
+  const REPRESENTATION_REREQUESTED_AT = '2026-11-03T16:00:00+07:00'
+  const REPRESENTATION_CONFIRMED_AT = '2026-11-04T10:10:00+07:00'
+  const LISTING_SHARING_CONFIRMED_AT = '2026-11-04T10:20:00+07:00'
+  const HOUSENOW_PUBLISHED_AT = '2026-11-12T08:30:00+07:00'
   // Each sync to the listing platforms lands one step after the previous update, so the journey's
   // fixed clock stays ordered; syncs stop before the transaction declaration.
   const LISTING_SYNC_STEP_MS = 15 * 60 * 1000
-  const SUBMITTED_AT = '2026-08-21T08:45:00+07:00'
-  const SOURCE_357_RECEIVED_AT = '2026-08-21T09:06:00+07:00'
+  const SUBMITTED_AT = '2026-11-13T08:45:00+07:00'
+  const SOURCE_357_RECEIVED_AT = '2026-11-13T09:06:00+07:00'
   const TRANSACTION_ID = fx.transactionId
   // A HouseNow-origin Tin bán is already live on HouseNow; HNRE links it once the Người bán confirms.
-  const HOUSENOW_POSTED_AT = '2026-08-10T09:00:00+07:00'
-  const HOUSENOW_SYNCED_AT = '2026-08-10T09:01:00+07:00'
+  const HOUSENOW_POSTED_AT = '2026-11-02T09:00:00+07:00'
+  const HOUSENOW_SYNCED_AT = '2026-11-02T09:01:00+07:00'
   const HOUSENOW_LINKED_AT = fx.houseNowOrigin ? REPRESENTATION_CONFIRMED_AT : HOUSENOW_PUBLISHED_AT
   // The Người bán edits the linked posting after confirming; each edit lands one step later.
   const SELLER_EDIT_STEP_MS = 5 * 60 * 1000
@@ -2806,12 +2806,12 @@ function createJourney(fx) {
     if (!notification || notification.recipientRole !== action.actor || notification.readAt) return state
     if (action.actor === 'buyer' && !demoBuyerOwnsTransaction(state)) return state
     const readAt = {
-      [`NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}`]: '2026-08-11T08:42:00+07:00',
+      [`NOTIF-SELLER-REPRESENTATION-REQUEST${fx.idSuffix}`]: '2026-11-03T08:42:00+07:00',
       [`NOTIF-AGENT-REPRESENTATION-DECLINED${fx.idSuffix}`]: REPRESENTATION_DECLINE_READ_AT,
-      [`NOTIF-AGENT-DIRECT-ASSIGNMENT${fx.idSuffix}`]: '2026-08-12T10:30:00+07:00',
-      [`NOTIF-SELLER-TAX-DUE${fx.idSuffix}`]: '2026-08-22T09:14:00+07:00',
-      [`NOTIF-SELLER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
-      [`NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`]: '2026-09-04T15:03:00+07:00',
+      [`NOTIF-AGENT-DIRECT-ASSIGNMENT${fx.idSuffix}`]: '2026-11-04T10:30:00+07:00',
+      [`NOTIF-SELLER-TAX-DUE${fx.idSuffix}`]: '2026-11-14T09:14:00+07:00',
+      [`NOTIF-SELLER-LAND-COMPLETE${fx.idSuffix}`]: '2026-11-27T15:03:00+07:00',
+      [`NOTIF-BUYER-LAND-COMPLETE${fx.idSuffix}`]: '2026-11-27T15:03:00+07:00',
     }[notification.id]
       ?? (fx.ownerDeclared ? vietnamTimestamp(Date.parse(notification.createdAt) + 60 * 1000) : null)
     if (!readAt) return state

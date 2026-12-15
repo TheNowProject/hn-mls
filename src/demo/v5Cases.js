@@ -3,7 +3,7 @@
 // Fixtures for every case the journey engine runs: the primary Phú Thượng case and one case per
 // registrable registry property. Each case carries its own identifiers, history, listing,
 // HouseNow snapshot, declaration, source-357 record and Thuế/VPĐKĐĐ milestones; all cases share
-// the same Người bán, Môi giới, Người mua accounts and the same August 2026 timeline.
+// the same Người bán, Môi giới, Người mua accounts and the same November 2026 timeline.
 
 import {
   HOUSE_NOW_SNAPSHOT,
@@ -140,7 +140,7 @@ function buildCase(property, index) {
   const listingId = `PLID-HN-003${sequence}`
   const externalListingId = `HN-LST-79${String(index + 501).padStart(3, '0')}`
   const transactionValue = price - 200_000_000
-  const contractNumber = `HDCN-2026-0819-${code}`
+  const contractNumber = `HDCN-2026-1111-${code}`
   // A real office in the property's former district (every registrable district has one).
   const notaryOffice = HANOI_NOTARY_OFFICES.find(({ formerDistrict }) => formerDistrict === property.location.district).name
   const representation = {
@@ -162,8 +162,8 @@ function buildCase(property, index) {
     provenance: {
       source: 'HouseNow',
       sourceKey: externalListingId,
-      sourceVersion: '2026.08.19-03',
-      retrievedAt: '2026-08-20T08:30:00+07:00',
+      sourceVersion: '2026.11.11-03',
+      retrievedAt: '2026-11-12T08:30:00+07:00',
     },
   }
   return {
@@ -186,7 +186,7 @@ function buildCase(property, index) {
     publicationPayload: { listingId, platforms: ['housenow'] },
     snapshot: {
       ...HOUSE_NOW_SNAPSHOT,
-      id: `HNSNAP-${listingId}-20260820`,
+      id: `HNSNAP-${listingId}-20261112`,
       listingId,
       propertyId: property.id,
       externalListingId,

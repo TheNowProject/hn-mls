@@ -555,7 +555,7 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await expect(page.getByTestId('cma-pick-NPID-HN-10501')).toBeVisible()
   await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-10501')
   await openDeclaration(page)
-  await expect(page.getByLabel('Số hợp đồng')).toHaveValue('HDCN-2026-0819-10501')
+  await expect(page.getByLabel('Số hợp đồng')).toHaveValue('HDCN-2026-1111-10501')
   await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({
     name: 'hop-dong-10501.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4'),
   })

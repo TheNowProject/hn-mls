@@ -123,7 +123,7 @@ test('the Public projection withholds the unborn primary PLID and pending Repres
     'PTID-HN-00062',
     '001189005180',
     'PARTY-SELLER-HN-0312',
-    'HDCN-2026-0819-PT',
+    'HDCN-2026-1111-PT',
     'transactionSource357',
     'Thuế TNCN',
     'Lệ phí trước bạ',

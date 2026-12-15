@@ -586,7 +586,7 @@ export default function App() {
     dispatchAction({
       type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION,
       actor: 'agent',
-      payload: { propertyId: fixtures.property.id, scope: 'Độc quyền', startsOn: '2026-08-11', expiresOn: '2026-09-10' },
+      payload: { propertyId: fixtures.property.id, scope: 'Độc quyền', startsOn: '2026-11-03', expiresOn: '2026-12-03' },
     }, fixtures.caseId)
     return outcome(false)
   }

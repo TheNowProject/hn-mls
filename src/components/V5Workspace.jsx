@@ -257,13 +257,13 @@ function NotificationCenter({ notifications, unreadCount, onOpen, onOpenScreen =
   )
 }
 
-const REPRESENTATION_TERM = Object.freeze({ earliestStart: '2026-08-11', latestStart: '2026-08-20', earliestExpiry: '2026-08-21' })
+const REPRESENTATION_TERM = Object.freeze({ earliestStart: '2026-11-03', latestStart: '2026-11-12', earliestExpiry: '2026-11-13' })
 
 function RepresentationRequestForm({ property, representation, parties, onDispatch, presentationMode = false, lockedPropertyId = false, submitLabel = 'Gửi thông tin đến Người bán', intro = 'Môi giới khai báo phạm vi và thời hạn để Người bán kiểm tra trước khi HNRE khởi tạo Tin bán.' }) {
   const [propertyId, setPropertyId] = useState(property?.id ?? '')
   const [scope, setScope] = useState('Độc quyền')
-  const [startsOn, setStartsOn] = useState(representation?.defaults?.startsOn ?? '2026-08-11')
-  const [expiresOn, setExpiresOn] = useState(representation?.defaults?.expiresOn ?? '2026-09-10')
+  const [startsOn, setStartsOn] = useState(representation?.defaults?.startsOn ?? '2026-11-03')
+  const [expiresOn, setExpiresOn] = useState(representation?.defaults?.expiresOn ?? '2026-12-03')
   const [error, setError] = useState('')
   const visibleParties = representationParties(parties)
 
@@ -274,10 +274,10 @@ function RepresentationRequestForm({ property, representation, parties, onDispat
       setError('Ngày hết hạn phải sau ngày hiệu lực.')
       return
     }
-    // The demo timeline publishes on 20/08/2026 and declares on 21/08/2026; a term outside it would
+    // The demo timeline publishes on 12/11/2026 and declares on 13/11/2026; a term outside it would
     // leave `Tạo tin đăng` and `Khai báo giao dịch` locked forever.
     if (startsOn < REPRESENTATION_TERM.earliestStart || startsOn > REPRESENTATION_TERM.latestStart || expiresOn < REPRESENTATION_TERM.earliestExpiry) {
-      setError('Thời hạn đại diện phải bắt đầu từ 11/08/2026 đến 20/08/2026 và kết thúc từ 21/08/2026 để bao gồm ngày đăng Tin bán và ngày khai báo giao dịch.')
+      setError('Thời hạn đại diện phải bắt đầu từ 03/11/2026 đến 12/11/2026 và kết thúc từ 13/11/2026 để bao gồm ngày đăng Tin bán và ngày khai báo giao dịch.')
       return
     }
     const accepted = onDispatch({

@@ -23,7 +23,7 @@ function run(...actions) {
 
 const declaration = {
   sellerConfirmed: true,
-  transactionDate: '2026-12-08',
+  transactionDate: '2026-11-17',
   transactionValue: 6_850_000_000,
   buyerName: 'Lê Minh Khôi',
   attested: true,
@@ -106,7 +106,7 @@ function declareCase(caseId, signalId, broker) {
   const state = journey.v5Reducer(journey.createV5InitialState(), {
     type: V5_ACTIONS.RECORD_OWNER_DECLARATION,
     actor: 'seller',
-    payload: { signalId, declaredAt: '2026-12-14T03:00:00Z', transactionDate: '2026-12-08', transactionValue: 6_850_000_000, buyerName: 'Lê Minh Khôi', broker },
+    payload: { signalId, declaredAt: '2026-12-14T03:00:00Z', transactionDate: '2026-11-17', transactionValue: 6_850_000_000, buyerName: 'Lê Minh Khôi', broker },
   })
   return { journey, state }
 }
