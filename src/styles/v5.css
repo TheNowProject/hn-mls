@@ -314,6 +314,11 @@
   padding: clamp(1.25rem, 3vw, 2.5rem);
 }
 
+/* Focus moves here on navigation so screen readers start at the content; it is not a control. */
+.v5-main:focus {
+  outline: none;
+}
+
 .v5-workspace-heading {
   display: flex;
   align-items: flex-start;
