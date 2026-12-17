@@ -51,7 +51,7 @@ function VerificationSheet({ verification, broker, onClose }) {
           <li><StarFour size={20} weight="fill" aria-hidden="true" /><p><span>Người bán</span> đã xác nhận Môi giới {broker.maskedName} được đại diện cho tin đăng này.</p></li>
         </ul>
         <dl className="hn-verify-sheet__facts">
-          <div><dt>Mã định danh BĐS</dt><dd>{verification.propertyId}</dd></div>
+          <div><dt>Mã rao bán</dt><dd>{verification.listingId}</dd></div>
           <div><dt>Hệ thống ghi nhận</dt><dd>{verification.recordedBy}</dd></div>
           <div><dt>Thời gian xác nhận</dt><dd>{VN_DATETIME.format(new Date(verification.confirmedAt))}</dd></div>
           <div><dt>Thời hạn hiệu lực</dt><dd>{onlyDate(verification.startsOn)} – {onlyDate(verification.expiresOn)}</dd></div>
