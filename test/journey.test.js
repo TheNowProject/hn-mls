@@ -172,7 +172,7 @@ test('a v4 dossier starts from the canonical 357 NPID with separate lifecycle re
     'transfer',
     'externalProcessing',
   ])
-  assert.equal(state.records.property.id, 'NPID-HN-09876')
+  assert.equal(state.records.property.id, 'CH2629696626')
   assert.equal(state.records.property.sourceRecord357.npid, state.records.property.id)
   assert.equal(state.records.property.status, 'Đã định danh')
   assert.equal(state.records.listing, null)
@@ -226,20 +226,20 @@ test('the Agent requests representation using only the existing NPID', () => {
 
   assert.strictEqual(act(initial, ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', {
     ...correct,
-    propertyId: 'NPID-HN-09341',
+    propertyId: 'CH2629634801',
   }), initial)
   assert.strictEqual(act(initial, ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', {
     ...correct,
-    candidateId: 'NPID-HN-09876',
+    candidateId: 'CH2629696626',
   }), initial)
   assert.strictEqual(act(initial, ACTIONS.REQUEST_SELLER_CONFIRMATION, 'brokerage', correct), initial)
 
   const requested = accepted(initial, ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', {
     ...correct,
-    propertyId: '  npid-hn-09876  ',
+    propertyId: '  CH2629696626  ',
   })
   assert.equal(requested.records.representation.status, 'Chờ xác nhận')
-  assert.equal(requested.records.representation.request.propertyId, 'NPID-HN-09876')
+  assert.equal(requested.records.representation.request.propertyId, 'CH2629696626')
   assert.equal(requested.records.listing, null)
   assert.equal(requested.integrationEvents[0].type, 'representation_request_sent')
 })
@@ -248,7 +248,7 @@ test('Seller confirmation creates a distinct PLID without activating the Listing
   const listed = advanceToListing(DEVELOPER_CASE_ID)
   assert.deepEqual(
     [listed.records.property.id, listed.records.listing.id, listed.records.transaction],
-    ['NPID-HN-09876', 'PLID-HN-00125', null],
+    ['CH2629696626', 'PLID-HN-00125', null],
   )
   assert.equal(listed.records.representation.status, 'Đã xác nhận')
   assert.equal(listed.records.listing.status, 'Đã khởi tạo')
@@ -273,7 +273,7 @@ test('only the Brokerage declares the Buyer and the Buyer confirms readiness', (
   assert.equal(state.records.readiness.buyer.reference, 'NM-HN-0031')
   assert.equal(state.records.readiness.buyer.displayName, 'N••• V••• A•')
   assert.deepEqual(state.records.readiness.contractConfirmation.property, {
-    id: 'NPID-HN-09876',
+    id: 'CH2629696626',
     name: 'Căn hộ S2-12A',
     location: 'Thụy Khuê, Tây Hồ, Hà Nội',
   })
@@ -358,11 +358,11 @@ test('the final notary event atomically creates PTID, route and outbound source 
 
   assert.deepEqual(
     [developer.records.property.id, developer.records.listing.id, developer.records.transaction.id],
-    ['NPID-HN-09876', 'PLID-HN-00125', 'PTID-HN-00031'],
+    ['CH2629696626', 'PLID-HN-00125', 'PTID-HN-00031'],
   )
   assert.deepEqual(
     [land.records.property.id, land.records.listing.id, land.records.transaction.id],
-    ['NPID-HN-10421', 'PLID-HN-00208', 'PTID-HN-00044'],
+    ['CH2629522893', 'PLID-HN-00208', 'PTID-HN-00044'],
   )
   assert.equal(developer.records.transfer.route, 'developer')
   assert.equal(land.records.transfer.route, 'landRegistry')
@@ -514,7 +514,7 @@ test('Buyer projection includes safe 357 provenance without other party identiti
   state.records.property.sourceRecord357.claims[0].internalNote = 'PRIVATE-NOTE'
   const buyer = projectStateForRole(state, 'buyer')
   const source = buyer.records.property.sourceRecord357
-  assert.equal(source.npid, 'NPID-HN-09876')
+  assert.equal(source.npid, 'CH2629696626')
   assert.equal(source.sourceRecordId, '357-HN-09876')
   assert.equal(source.version, '2026-08-10.1')
   assert.ok(source.claims.some(({ field }) => field === 'area'))
@@ -550,7 +550,7 @@ test('Bank projection remains consent-scoped and omits source and dossier detail
   assert.deepEqual(Object.keys(bank.records.property), ['type'])
   assert.equal(bank.records.readiness.financeSharing.status, 'Đã đồng ý')
   const exposed = JSON.stringify(bank)
-  for (const forbidden of ['NPID-HN-09876', 'PLID-HN-00125', '357-HN-09876', 'CCCD', 'VPCC']) {
+  for (const forbidden of ['CH2629696626', 'PLID-HN-00125', '357-HN-09876', 'CCCD', 'VPCC']) {
     assert.doesNotMatch(exposed, new RegExp(forbidden, 'u'))
   }
 })
@@ -602,7 +602,7 @@ test('work queues expose progress and retain operational filters', () => {
   const row = deriveWorkItems(processing, 'brokerage')[0]
   assert.equal(row.processing, 'Công chứng · Chờ tiếp nhận')
   assert.equal(row.processingOrganization, 'Văn phòng công chứng Minh Tâm')
-  assert.equal(filterWorkItems(agentQueue, { query: 'NPID-HN-10421' }).length, 1)
+  assert.equal(filterWorkItems(agentQueue, { query: 'CH2629522893' }).length, 1)
   assert.equal(filterWorkItems(agentQueue, { priority: 'Cao' }).length, 1)
   assert.equal(filterWorkItems(agentQueue, { actionable: false }).length, 0)
 })
@@ -677,7 +677,7 @@ test('v4 persistence replays deterministic external events and fails closed', ()
   )
 
   const injected = structuredClone(stored)
-  injected.actions[0].payload.candidateId = 'NPID-HN-10421'
+  injected.actions[0].payload.candidateId = 'CH2629522893'
   assert.deepEqual(
     restoreDemoState(JSON.stringify(injected), LAND_CASE_ID),
     createInitialState(LAND_CASE_ID),

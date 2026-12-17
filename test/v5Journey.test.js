@@ -55,7 +55,7 @@ test('the V5 fixture starts before representation with unborn PLID and PTID', ()
   ])
   assert.equal(PUBLIC_LISTINGS.length, 5)
   assert.equal(PUBLIC_LISTINGS[0].id, PRIMARY_LISTING_ID)
-  assert.equal(state.records.property.id, 'NPID-HN-10421')
+  assert.equal(state.records.property.id, 'CH2629522893')
   assert.equal(state.records.representation.id, 'REP-HN-00044')
   assert.equal(state.records.representation.status, 'Chưa gửi')
   assert.equal(state.records.listing, null)
@@ -199,7 +199,7 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
   const initial = createV5InitialState()
   const invalidRequests = [
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, propertyId: null },
-    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, propertyId: 'NPID-HN-99999' },
+    { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, propertyId: 'CH2629898995' },
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, scope: 'Toàn quyền vĩnh viễn' },
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, startsOn: '2026-02-31' },
     { ...PRIMARY_REPRESENTATION_REQUEST_PAYLOAD, expiresOn: '2026-11-03' },
@@ -352,7 +352,7 @@ test('the Agent declaration atomically creates PTID, audit and the Tax handoff',
   const submitted = reduce(initial, submit, 'agent', PRIMARY_DECLARATION_PAYLOAD)
   assert.notStrictEqual(submitted, initial)
   assert.equal(submitted.records.declaration.listingId, 'PLID-HN-00208')
-  assert.equal(submitted.records.declaration.propertyId, 'NPID-HN-10421')
+  assert.equal(submitted.records.declaration.propertyId, 'CH2629522893')
   assert.equal(submitted.records.declaration.sellerRef, 'PARTY-SELLER-HN-0312')
   assert.equal(submitted.records.declaration.buyerMasked, 'Nguyễn H••• M•••')
   assert.equal(submitted.records.transaction.id, 'PTID-HN-00062')
@@ -467,7 +467,7 @@ test('HNRE syncs the 357 source once and preserves field-level reconciliation', 
 
 test('357 reconciliation distinguishes conflicts and both kinds of missing value', () => {
   const declaration = {
-    propertyId: 'NPID-HN-10421',
+    propertyId: 'CH2629522893',
     contractNumber: 'HDCN-2026-1111-PT',
     transactionValue: 18_400_000_000,
     buyerMasked: 'Nguyễn H••• M•••',
@@ -1064,7 +1064,7 @@ test('shared price, areas and address must match the groups the Seller switched 
 })
 
 test('an owner posting carries their terms; a direct assignment skips the Môi giới request and sharing step', () => {
-  const unposted = journeyForCase('hnre-case-10602')
+  const unposted = journeyForCase('hnre-case-131637')
   const fresh = unposted.createV5InitialState()
   const terms = { askingPrice: 7_900_000_000, landArea: 92.5, builtArea: 88, bedrooms: 3 }
   const post = (state, payload, actor = 'seller') => unposted.v5Reducer(state, { type: V5_ACTIONS.POST_LISTING, actor, payload })
@@ -1073,14 +1073,14 @@ test('an owner posting carries their terms; a direct assignment skips the Môi g
   let state = post(fresh, { mode: 'public', ...terms })
   assert.equal(state.records.representation.status, 'Chưa gửi')
   assert.deepEqual(unposted.allowedV5ActionsFor(state, 'agent'), [V5_ACTIONS.REQUEST_SELLER_CONFIRMATION])
-  state = unposted.v5Reducer(state, { type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, actor: 'agent', payload: { propertyId: 'NPID-HN-10602', scope: 'Độc quyền', startsOn: '2026-11-03', expiresOn: '2026-12-03' } })
+  state = unposted.v5Reducer(state, { type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, actor: 'agent', payload: { propertyId: 'CH2629131637', scope: 'Độc quyền', startsOn: '2026-11-03', expiresOn: '2026-12-03' } })
   state = unposted.v5Reducer(state, { type: V5_ACTIONS.CONFIRM_REPRESENTATION, actor: 'seller', payload: { accepted: true } })
   assert.deepEqual(state.records.listing.askingPrice, { value: 7_900_000_000, currency: 'VND' })
   assert.deepEqual(state.records.listing.area, { value: 92.5, unit: 'm²' })
   assert.deepEqual(unposted.allowedV5ActionsFor(state, 'seller'), [V5_ACTIONS.CONFIRM_LISTING_SHARING, V5_ACTIONS.MARK_NOTIFICATION_READ])
 
   // Assign: found by certificate code; selling rights and sharing are confirmed in one step.
-  const assignment = { mode: 'assign', ...terms, brokerCode: 'cchn-mg-hn-0208', scope: 'Không độc quyền', startsOn: '2026-11-04', expiresOn: '2027-01-04', visibleGroups: ['identity', 'property', 'price', 'brokerage'], details: { desiredPrice: 7_900_000_000 } }
+  const assignment = { mode: 'assign', ...terms, brokerCode: '29001090012345320', scope: 'Không độc quyền', startsOn: '2026-11-04', expiresOn: '2027-01-04', visibleGroups: ['identity', 'property', 'price', 'brokerage'], details: { desiredPrice: 7_900_000_000 } }
   const assigned = post(fresh, assignment)
   assert.equal(assigned.records.representation.status, 'Đã xác nhận')
   assert.equal(assigned.records.listingSharing.status, 'Đã xác nhận')
@@ -1095,25 +1095,25 @@ test('an owner posting carries their terms; a direct assignment skips the Môi g
   assert.equal(post(fresh, { ...assignment, details: { desiredPrice: 1_000_000_000 } }), fresh)
   const posted = post(fresh, { mode: 'public', ...terms })
   assert.equal(post(posted, { mode: 'public', ...terms }), posted)
-  const registrable = journeyForCase('hnre-case-10501')
+  const registrable = journeyForCase('hnre-case-609855')
   const registrableState = registrable.createV5InitialState()
   assert.equal(registrable.v5Reducer(registrableState, { type: V5_ACTIONS.POST_LISTING, actor: 'seller', payload: { mode: 'public', ...terms } }), registrableState)
 })
 
 test('a HouseNow posting with an NPID links once; PLID needs the Seller, who may then edit the posting', () => {
-  const linked = journeyForCase('hnre-case-09876')
+  const linked = journeyForCase('hnre-case-696626')
   const fx = linked.createV5InitialState()
   const act = (state, type, actor, payload = {}) => linked.v5Reducer(state, { type, actor, payload })
   const content = { title: 'Căn hộ S2-12A 3 PN, 96 m²', askingPrice: 8_450_000_000, area: 96, bedrooms: 3 }
-  const request = { propertyId: 'NPID-HN-09876', scope: 'Độc quyền', startsOn: '2026-11-03', expiresOn: '2026-12-03' }
+  const request = { propertyId: 'CH2629696626', scope: 'Độc quyền', startsOn: '2026-11-03', expiresOn: '2026-12-03' }
 
   // The Môi giới cannot ask for representation until the HouseNow posting has synced.
   assert.equal(act(fx, V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', request), fx)
   // Only the fixture's own HouseNow listing code links; a second sync is a no-op, not a new dossier.
-  assert.equal(act(fx, V5_ACTIONS.SYNC_HOUSENOW_POSTING, 'agent', { houseNowListingId: 'HN-LST-00001', propertyId: 'NPID-HN-09876', content }), fx)
-  let state = act(fx, V5_ACTIONS.SYNC_HOUSENOW_POSTING, 'agent', { houseNowListingId: 'HN-LST-79517', propertyId: 'NPID-HN-09876', content })
+  assert.equal(act(fx, V5_ACTIONS.SYNC_HOUSENOW_POSTING, 'agent', { houseNowListingId: 'HN-LST-00001', propertyId: 'CH2629696626', content }), fx)
+  let state = act(fx, V5_ACTIONS.SYNC_HOUSENOW_POSTING, 'agent', { houseNowListingId: 'HN-LST-79517', propertyId: 'CH2629696626', content })
   assert.equal(state.records.incomingListing.content.title, content.title)
-  assert.equal(act(state, V5_ACTIONS.SYNC_HOUSENOW_POSTING, 'agent', { houseNowListingId: 'HN-LST-79517', propertyId: 'NPID-HN-09876', content }), state)
+  assert.equal(act(state, V5_ACTIONS.SYNC_HOUSENOW_POSTING, 'agent', { houseNowListingId: 'HN-LST-79517', propertyId: 'CH2629696626', content }), state)
   assert.equal(state.records.listing, null)
 
   state = act(state, V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, 'agent', request)
@@ -1124,7 +1124,7 @@ test('a HouseNow posting with an NPID links once; PLID needs the Seller, who may
   state = act(state, V5_ACTIONS.CONFIRM_REPRESENTATION, 'seller', { accepted: true })
   const verification = linked.projectHouseNowListing(state).verification
   assert.equal(verification.listingId, 'PLID-HN-00317')
-  assert.equal(verification.propertyId, 'NPID-HN-09876')
+  assert.equal(verification.propertyId, 'CH2629696626')
   assert.equal(JSON.stringify(linked.projectHouseNowListing(state)).includes('Trần'), false)
 
   // Only the Người bán edits, only after confirming; the edited values replace the Môi giới's on
@@ -1152,7 +1152,7 @@ test('a HouseNow posting with an NPID links once; PLID needs the Seller, who may
   assert.equal(linked.projectHouseNowListing(state).content.askingPrice, 8_200_000_000)
 
   // The declaration follows the original flow straight after confirmation; edits stop once it is in.
-  const caseFixtures = caseForId('NPID-HN-09876')
+  const caseFixtures = caseForId('CH2629696626')
   state = act(state, V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION, 'agent', caseFixtures.declarationPayload)
   assert.equal(state.records.transaction.id, 'PTID-HN-00117')
   assert.equal(act(state, V5_ACTIONS.EDIT_HOUSENOW_LISTING, 'seller', { content }), state)

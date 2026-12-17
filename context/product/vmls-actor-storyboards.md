@@ -6,7 +6,7 @@
 
 ## Shared demo identity
 
-- Property: `NPID-HN-09876`
+- Property: `CH2629696626`
 - Listing: `PLID-HN-00125`
 - Deal: `DEAL-HN-00048`
 - Official transaction reference: `PTID-HN-00031`

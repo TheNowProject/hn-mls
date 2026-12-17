@@ -82,7 +82,7 @@ Guide không làm tối workspace. Mỗi màn có nhiều vùng giải thích m�
 
 | Object | Fixture V5 | Trạng thái đầu |
 |---|---|---|
-| Bất động sản | Nhà ở · Phú Thượng, `NPID-HN-10421` | Có sẵn |
+| Bất động sản | Nhà ở · Phú Thượng, `CH2629522893` | Có sẵn |
 | Quyền đại diện | `REP-HN-00044` | `Chưa gửi`; chưa có request/confirmation |
 | Tin bán | `PLID-HN-00208` | Chưa tồn tại; Seller confirmation mới tạo với `Đã khởi tạo` |
 | HouseNow source | external Listing ID + version + source/VMLS timestamps đã cấu hình | Chỉ xuất hiện sau Seller sharing confirmation và Agent publication |
@@ -107,7 +107,7 @@ Tất cả identity, organization, document, timestamp, source record, obligatio
 
 ### B — Yêu cầu và xác nhận quyền đại diện
 
-5. Trong tài khoản Môi giới, mở Property Phú Thượng. Xác nhận có `NPID-HN-10421`, Representation `Chưa gửi`, chưa có PLID và chưa chiếu snapshot HouseNow đã khớp.
+5. Trong tài khoản Môi giới, mở Property Phú Thượng. Xác nhận có `CH2629522893`, Representation `Chưa gửi`, chưa có PLID và chưa chiếu snapshot HouseNow đã khớp.
 6. Gửi `REQUEST_SELLER_CONFIRMATION` với NPID, phạm vi và thời hạn đã cấu hình. Kiểm tra Representation thành `Chờ xác nhận` nhưng PLID vẫn chưa tồn tại.
 7. Chuyển sang Người bán. Mở đúng pending request và chọn `CONFIRM_REPRESENTATION`; không dùng VNeID hoặc một agency workspace giả.
 8. Kiểm tra confirmation tạo `PLID-HN-00208` với trạng thái `Đã khởi tạo`, nhưng chưa có snapshot/Listing công khai. Người bán xác nhận các nhóm thông tin được chia sẻ.

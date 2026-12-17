@@ -119,7 +119,7 @@ test('URL workspace bị chặn khi chưa đăng nhập hoặc khác vai trò', 
     '/#/vai-tro/agent/bat-dong-san',
     '/#/vai-tro/vmls/thong-bao',
     '/#/vai-tro/buyer/ho-so/PTID-HN-00062',
-    '/#/vai-tro/agent/dang-ky/NPID-HN-10421',
+    '/#/vai-tro/agent/dang-ky/CH2629522893',
   ]) {
     await page.goto(target)
     await expect(page).toHaveURL(/#\/vai-tro\/seller\/bat-dong-san$/)
@@ -170,7 +170,7 @@ test('Ứng dụng của tôi (Người mua/Người bán): chặn vai trò khá
   await expect(page.getByTestId('dash-needs')).toContainText('Long Biên, Hà Đông')
   await expect(page.getByTestId('dash-listing-count')).toContainText('2 Tin bán · Phù hợp nhu cầu')
   // Registrable properties without PLID or asking price are never buyer listings.
-  await expect(page.locator('.dash-view')).not.toContainText('NPID-HN-10511')
+  await expect(page.locator('.dash-view')).not.toContainText('CH2629924883')
   await expect(page.locator('[data-testid^="dash-listing-PLID"]')).toHaveCount(2)
   await page.getByTestId('dash-save-PLID-HN-00210').click()
   await page.getByTestId('dash-compare-PLID-HN-00210').click()
@@ -214,11 +214,11 @@ test('Người bán mở việc cần xác nhận từ tổng quan, thấy Tin b
   // The task opens the dossier; nothing is confirmed from the dashboard itself.
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metric-pending')).toContainText('1')
-  await expect(page.getByTestId('dash-broker-NPID-HN-10421')).toHaveText('Phạm Q••• M•••')
-  await expect(page.getByTestId('dash-listing-card-NPID-HN-10421')).toHaveClass(/is-updated/)
-  await expect(page.getByTestId('dash-listing-update-NPID-HN-10421')).toContainText('Có yêu cầu xác nhận quyền đại diện')
+  await expect(page.getByTestId('dash-broker-CH2629522893')).toHaveText('Phạm Q••• M•••')
+  await expect(page.getByTestId('dash-listing-card-CH2629522893')).toHaveClass(/is-updated/)
+  await expect(page.getByTestId('dash-listing-update-CH2629522893')).toContainText('Có yêu cầu xác nhận quyền đại diện')
   await page.getByTestId('dash-tasks').getByRole('button', { name: /Xem và xác nhận/ }).click()
-  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/NPID-HN-10421$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/CH2629522893$/)
   await expect(page.getByTestId('confirm-representation')).toBeVisible()
   await page.getByRole('checkbox', { name: /Tôi đã kiểm tra Bất động sản, người đại diện/ }).check()
   await page.getByTestId('confirm-representation').click()
@@ -226,13 +226,13 @@ test('Người bán mở việc cần xác nhận từ tổng quan, thấy Tin b
   await page.getByTestId('confirm-listing-sharing').click()
 
   await signIn(page, 'agent')
-  await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-10421')
+  await page.goto('/#/vai-tro/agent/ho-so/CH2629522893')
   await page.getByTestId('publish-to-housenow').click()
 
   await signIn(page, 'seller')
   await expect(page.getByTestId('dash-metric-selling')).toContainText('1')
   await expect(page.getByTestId('dash-metric-pending')).toContainText('0')
-  await expect(page.getByTestId('dash-plid-NPID-HN-10421')).toHaveText('PLID-HN-00208')
+  await expect(page.getByTestId('dash-plid-CH2629522893')).toHaveText('PLID-HN-00208')
 
   // A correction request stays pending at the Sàn; the source asking price does not change.
   await page.goto('/#/tong-quan/tin-ban-cua-toi')
@@ -241,11 +241,11 @@ test('Người bán mở việc cần xác nhận từ tổng quan, thấy Tin b
   await page.getByTestId('dash-correction-reason').fill('Điều chỉnh theo thỏa thuận mới')
   await page.getByTestId('dash-correction-submit').click()
   await expect(page.getByTestId('dash-corrections-PLID-HN-00208')).toContainText('Chờ Sàn xử lý')
-  await expect(page.getByTestId('dash-my-listing-NPID-HN-10421')).toContainText('18.600.000.000')
+  await expect(page.getByTestId('dash-my-listing-CH2629522893')).toContainText('18.600.000.000')
   await expect(page.getByTestId('dash-request-correction-PLID-HN-00208')).toHaveCount(0)
 
   await page.goto('/#/tong-quan')
-  await expect(page.getByTestId('dash-listing-card-NPID-HN-10421')).toHaveClass(/is-updated/)
+  await expect(page.getByTestId('dash-listing-card-CH2629522893')).toHaveClass(/is-updated/)
 
   await signIn(page, 'buyer')
   await page.goto('/#/tin-ban')
@@ -261,59 +261,59 @@ test('Môi giới tìm Bất động sản trong Tin bán rồi mới thiết l�
   await expect(page).toHaveURL(/#\/tin-ban$/)
 
   await page.getByTestId('landing-search').fill('Phú Thượng')
-  await expect(page.getByTestId('registrable-NPID-HN-10421')).toBeVisible()
+  await expect(page.getByTestId('registrable-CH2629522893')).toBeVisible()
   await page.getByTestId('landing-search').fill('Long Biên')
-  await expect(page.getByTestId('registrable-NPID-HN-10421')).toHaveCount(0)
+  await expect(page.getByTestId('registrable-CH2629522893')).toHaveCount(0)
   await page.getByTestId('landing-search').fill('')
 
   // Status and Phường/Xã filters narrow the same grid; registrable cards differ only by colour.
   await page.getByTestId('listing-status-registrable').click()
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(0)
-  await expect(page.locator('[data-testid^="registrable-NPID-"]')).toHaveCount(14)
+  await expect(page.locator('[data-testid^="registrable-CH2629"]')).toHaveCount(14)
   await page.getByTestId('listing-ward').selectOption('Phú Thượng')
-  await expect(page.locator('[data-testid^="registrable-NPID-"]')).toHaveCount(2)
+  await expect(page.locator('[data-testid^="registrable-CH2629"]')).toHaveCount(2)
   await page.getByTestId('listing-status-all').click()
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(0)
   await page.getByTestId('listing-ward').selectOption('Việt Hưng')
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(1)
-  await expect(page.locator('[data-testid^="registrable-NPID-"]')).toHaveCount(1)
+  await expect(page.locator('[data-testid^="registrable-CH2629"]')).toHaveCount(1)
   const [registrableBox, listingBox] = await Promise.all([
-    page.getByTestId('registrable-NPID-HN-10510').boundingBox(),
+    page.getByTestId('registrable-CH2629299578').boundingBox(),
     page.getByTestId('public-listing-PLID-HN-00210').boundingBox(),
   ])
   expect(registrableBox.width).toBeCloseTo(listingBox.width, 0)
   expect(registrableBox.height).toBeCloseTo(listingBox.height, 0)
   // Every registrable card opens the registration form; the request then appears in Danh sách BĐS.
-  await page.getByTestId('register-property-NPID-HN-10510').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/dang-ky\/NPID-HN-10510$/)
-  await expect(page.locator('input[name="propertyId"]')).toHaveValue('NPID-HN-10510')
+  await page.getByTestId('register-property-CH2629299578').click()
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/dang-ky\/CH2629299578$/)
+  await expect(page.locator('input[name="propertyId"]')).toHaveValue('CH2629299578')
   await page.getByTestId('request-seller-confirmation').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10510$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/CH2629299578$/)
   await page.getByTestId('nav-property-list').click()
-  await expect(page.getByTestId('property-row-NPID-HN-10510')).toContainText('Chờ Người bán xác nhận')
+  await expect(page.getByTestId('property-row-CH2629299578')).toContainText('Chờ Người bán xác nhận')
   await page.reload()
-  await expect(page.getByTestId('property-row-NPID-HN-10510')).toBeVisible()
+  await expect(page.getByTestId('property-row-CH2629299578')).toBeVisible()
   await page.goto('/#/tin-ban')
-  await expect(page.getByTestId('registrable-NPID-HN-10510')).toHaveCount(0)
-  await page.goto('/#/vai-tro/agent/dang-ky/NPID-HN-10510')
+  await expect(page.getByTestId('registrable-CH2629299578')).toHaveCount(0)
+  await page.goto('/#/vai-tro/agent/dang-ky/CH2629299578')
   await expect(page.getByTestId('register-unavailable')).toBeVisible()
   await page.goto('/#/tin-ban')
   await openRepresentationRegistration(page)
-  await expect(page.getByLabel('Mã định danh BĐS')).toHaveValue('NPID-HN-10421')
+  await expect(page.getByLabel('Mã định danh BĐS')).toHaveValue('CH2629522893')
   await page.getByTestId('request-seller-confirmation').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10421$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/CH2629522893$/)
   await expect(page.getByTestId('representation-lifecycle')).toContainText('Chờ xác nhận')
 
   await page.getByTestId('nav-property-list').click()
-  await expect(page.getByTestId('property-row-NPID-HN-10421')).toContainText('NPID-HN-10421')
+  await expect(page.getByTestId('property-row-CH2629522893')).toContainText('CH2629522893')
   await page.goto('/#/tin-ban')
-  await expect(page.getByTestId('registrable-NPID-HN-10421')).toHaveCount(0)
-  await expect(page.locator('[data-testid^="registrable-NPID-"]')).toHaveCount(12)
-  await page.goto('/#/vai-tro/agent/dang-ky/NPID-HN-10421')
+  await expect(page.getByTestId('registrable-CH2629522893')).toHaveCount(0)
+  await expect(page.locator('[data-testid^="registrable-CH2629"]')).toHaveCount(12)
+  await page.goto('/#/vai-tro/agent/dang-ky/CH2629522893')
   await expect(page.getByTestId('register-unavailable')).toBeVisible()
-  await page.goto('/#/vai-tro/agent/dang-ky/NPID-HN-KHONG-CO')
+  await page.goto('/#/vai-tro/agent/dang-ky/CH2629000000')
   await expect(page).toHaveURL(/#\/vai-tro\/agent\/bat-dong-san$/)
-  await expect(page.getByTestId('property-row-NPID-HN-10421')).toBeVisible()
+  await expect(page.getByTestId('property-row-CH2629522893')).toBeVisible()
 })
 
 test('đăng xuất rồi đăng nhập vai trò khác tiếp tục cùng hành trình nghiệp vụ', async ({ page }) => {
@@ -395,7 +395,7 @@ test('cổng ứng dụng tìm kiếm, lọc nhóm, xem thêm và yêu cầu đ�
   await expect(page).toHaveURL(/#\/tong-quan$/)
   await page.getByTestId('dash-metric-properties').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/bat-dong-san$/)
-  await expect(page.getByTestId('property-row-NPID-HN-10421')).toHaveCount(0)
+  await expect(page.getByTestId('property-row-CH2629522893')).toHaveCount(0)
   await expect(page.getByTestId('property-list')).toContainText('Chưa có Bất động sản nào')
 })
 
@@ -426,7 +426,7 @@ test('landing công khai: số liệu HouseNow lọc theo khu vực và loại h
   await expect(page.getByTestId('listing-url-filters')).toContainText('Giá chào: 7–10 tỷ')
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(1)
   await expect(page.getByTestId('public-listing-PLID-HN-00209')).toBeVisible()
-  await expect(page.locator('[data-testid^="registrable-NPID-"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid^="registrable-CH2629"]')).toHaveCount(0)
   await page.getByTestId('remove-filter-gia').click()
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(2)
 
@@ -435,7 +435,7 @@ test('landing công khai: số liệu HouseNow lọc theo khu vực và loại h
   await page.getByTestId('service-sales-right').click()
   await expect(page).toHaveURL(/#\/tin-ban\?trang-thai=co-the-dang-ky$/)
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(0)
-  await expect(page.locator('[data-testid^="registrable-NPID-"]').first()).toBeVisible()
+  await expect(page.locator('[data-testid^="registrable-CH2629"]').first()).toBeVisible()
 
   // A gated service sends the visitor to sign in and then opens that service for their role.
   await page.goto('/')
@@ -512,9 +512,9 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await expect(page.getByTestId('cma-subject-empty')).toContainText('Chưa có Tin bán nào được cấp quyền bán')
 
   await page.goto('/#/tin-ban')
-  await page.getByTestId('register-property-NPID-HN-10501').click()
+  await page.getByTestId('register-property-CH2629609855').click()
   await page.getByTestId('request-seller-confirmation').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10501$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/CH2629609855$/)
   await expect(page.getByTestId('representation-lifecycle')).toContainText('Chờ xác nhận')
   // A request the Người bán has not confirmed yet is not a report subject.
   await page.goto('/#/vai-tro/agent/cma')
@@ -527,9 +527,9 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await signIn(page, 'seller')
   await page.goto('/#/vai-tro/seller/thong-bao')
   await page.getByTestId('role-inbox').getByRole('button', { name: /Quảng An/ }).click()
-  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/NPID-HN-10501$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/CH2629609855$/)
   await expect(page.locator('#dossier')).toContainText('Nhà phố Quảng An · Tây Hồ')
-  await expect(page.getByTestId('representation-confirmation-panel')).toContainText('XND-HN-10501')
+  await expect(page.getByTestId('representation-confirmation-panel')).toContainText('XND-HN-609855')
   await page.getByRole('checkbox', { name: /Tôi đã kiểm tra Bất động sản, người đại diện/ }).check()
   await page.getByTestId('confirm-representation').click()
   await page.getByRole('checkbox', { name: /Tôi đã kiểm tra và xác nhận các thông tin được chia sẻ/ }).check()
@@ -537,25 +537,25 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await page.reload()
   await expect(page.locator('#dossier')).toContainText('PLID-HN-00301')
   await page.getByTestId('nav-property-list').click()
-  await expect(page.getByTestId('property-row-NPID-HN-10421')).toHaveCount(0)
-  await expect(page.getByTestId('property-row-NPID-HN-10501')).toContainText('PLID-HN-00301')
+  await expect(page.getByTestId('property-row-CH2629522893')).toHaveCount(0)
+  await expect(page.getByTestId('property-row-CH2629609855')).toContainText('PLID-HN-00301')
 
   // Môi giới: publish, find it on Tin bán, declare the notarized transaction.
   await signIn(page, 'agent')
   await page.goto('/#/vai-tro/agent/bat-dong-san')
-  await expect(page.getByTestId('property-row-NPID-HN-10421')).toHaveCount(0)
-  await page.getByTestId('property-row-NPID-HN-10501').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10501$/)
+  await expect(page.getByTestId('property-row-CH2629522893')).toHaveCount(0)
+  await page.getByTestId('property-row-CH2629609855').click()
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/CH2629609855$/)
   await page.getByTestId('publish-to-housenow').click()
   await page.goto('/#/tin-ban')
   await expect(page.getByTestId('public-listing-PLID-HN-00301')).toContainText('Quảng An')
   await page.goto('/#/vai-tro/agent/cma')
   await page.getByRole('button', { name: /Tạo báo cáo mới/ }).first().click()
   await expect(page.locator('[data-testid^="cma-pick-"]')).toHaveCount(1)
-  await expect(page.getByTestId('cma-pick-NPID-HN-10501')).toBeVisible()
-  await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-10501')
+  await expect(page.getByTestId('cma-pick-CH2629609855')).toBeVisible()
+  await page.goto('/#/vai-tro/agent/ho-so/CH2629609855')
   await openDeclaration(page)
-  await expect(page.getByLabel('Số hợp đồng')).toHaveValue('HDCN-2026-1111-10501')
+  await expect(page.getByLabel('Số hợp đồng')).toHaveValue('HDCN-2026-1111-609855')
   await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({
     name: 'hop-dong-10501.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4'),
   })
@@ -565,7 +565,7 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   // Vận hành: source sync and all six Thuế/VPĐKĐĐ milestones complete the transfer.
   await signIn(page, 'vmls')
   await page.goto('/#/vai-tro/vmls/bat-dong-san')
-  await page.getByTestId('property-row-NPID-HN-10501').click()
+  await page.getByTestId('property-row-CH2629609855').click()
   await expect(page).toHaveURL(/#\/vai-tro\/vmls\/ho-so\/PTID-HN-00101$/)
   await page.getByTestId('sync-357').click()
   await expect(page.getByTestId('sync-357')).toBeDisabled()
@@ -575,8 +575,8 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   // The primary journey is untouched by the other property's progress.
   // Vận hành sees Phú Thượng only once a broker requests its selling rights, and it never got here.
   await page.getByTestId('nav-property-list').click()
-  await expect(page.getByTestId('property-row-NPID-HN-10501')).toBeVisible()
-  await expect(page.getByTestId('property-row-NPID-HN-10421')).toHaveCount(0)
+  await expect(page.getByTestId('property-row-CH2629609855')).toBeVisible()
+  await expect(page.getByTestId('property-row-CH2629522893')).toHaveCount(0)
 
   // Both parties are told the transfer is complete, and the notice opens this property's dossier.
   await signIn(page, 'seller')
@@ -588,7 +588,7 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await page.goto('/#/vai-tro/buyer/thong-bao')
   await expect(page.getByTestId('role-inbox')).toContainText('Hồ sơ sang tên đã hoàn thành')
   await page.goto('/#/vai-tro/buyer/bat-dong-san')
-  await expect(page.getByTestId('property-row-NPID-HN-10501')).toContainText('Đã hoàn thành sang tên')
+  await expect(page.getByTestId('property-row-CH2629609855')).toContainText('Đã hoàn thành sang tên')
   await expect(page.locator('[data-testid^="property-row-"]')).toHaveCount(1)
 })
 
@@ -596,20 +596,20 @@ test('Người bán đăng Tin bán bằng NPID: công khai cho Môi giới đă
   await signIn(page, 'seller')
   // Unposted NPIDs stay off Tin bán until the owner posts them.
   await page.goto('/#/tin-ban?trang-thai=co-the-dang-ky')
-  await expect(page.getByTestId('registrable-NPID-HN-10501')).toBeVisible()
-  await expect(page.getByTestId('registrable-NPID-HN-10601')).toHaveCount(0)
+  await expect(page.getByTestId('registrable-CH2629609855')).toBeVisible()
+  await expect(page.getByTestId('registrable-CH2629475522')).toHaveCount(0)
 
   await page.goto('/#/tong-quan')
   await page.getByTestId('dash-post-listing').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/dang-tin$/)
-  for (const [npid, message] of [['NPID-HN-10999', 'Mã định danh BĐS không tồn tại.'], ['NPID-HN-10424', 'Bất động sản này đã được đăng ký bán, không thể tạo.']]) {
+  for (const [npid, message] of [['CH2629974059', 'Mã định danh BĐS không tồn tại.'], ['CH2629491583', 'Bất động sản này đã được đăng ký bán, không thể tạo.']]) {
     await page.getByTestId('npid-input').fill(npid)
     await page.getByTestId('npid-lookup-submit').click()
     await expect(page.getByTestId('npid-error')).toHaveText(message)
   }
 
   // Public posting: the property appears on Tin bán with the poster's price, for any Môi giới to register.
-  await page.getByTestId('npid-input').fill('npid-hn-10601')
+  await page.getByTestId('npid-input').fill('CH2629475522')
   await page.getByTestId('npid-lookup-submit').click()
   await expect(page.getByTestId('registry-facts')).toContainText('DE 418392')
   await page.getByTestId('post-price').fill('15800000000')
@@ -619,17 +619,17 @@ test('Người bán đăng Tin bán bằng NPID: công khai cho Môi giới đă
   // The property's photo is the cover; the seller can add more.
   const photos = page.getByTestId('post-photos').locator('img')
   await expect(photos).toHaveCount(1)
-  await expect(photos.first()).toHaveAttribute('src', /NPID-HN-10601\.webp$/)
-  await page.getByTestId('post-photo-input').setInputFiles('public/assets/listings/NPID-HN-10602.webp')
+  await expect(photos.first()).toHaveAttribute('src', /CH2629475522\.webp$/)
+  await page.getByTestId('post-photo-input').setInputFiles('public/assets/listings/CH2629131637.webp')
   await expect(photos).toHaveCount(2)
   await page.getByTestId('post-listing-submit').click()
   await expect(page.getByTestId('post-listing-done')).toContainText('Đã đăng Tin bán công khai')
   await page.goto('/#/tin-ban?trang-thai=co-the-dang-ky')
-  await expect(page.getByTestId('registrable-NPID-HN-10601')).toContainText('15.800.000.000')
+  await expect(page.getByTestId('registrable-CH2629475522')).toContainText('15.800.000.000')
 
   // Direct assignment: the Môi giới is found by certificate code and can publish straight away.
   await page.goto('/#/vai-tro/seller/dang-tin')
-  await page.getByTestId('npid-input').fill('NPID-HN-10602')
+  await page.getByTestId('npid-input').fill('CH2629131637')
   await page.getByTestId('npid-lookup-submit').click()
   await page.getByTestId('post-price').fill('7900000000')
   await page.getByTestId('post-bedrooms').fill('3')
@@ -639,27 +639,27 @@ test('Người bán đăng Tin bán bằng NPID: công khai cho Môi giới đă
   await page.getByTestId('broker-code').fill('000000000000')
   await page.getByTestId('broker-lookup').click()
   await expect(page.getByTestId('broker-error')).toHaveText('Mã Môi giới không tồn tại.')
-  await page.getByTestId('broker-code').fill('CCHN-MG-HN-0208')
+  await page.getByTestId('broker-code').fill('29001090012345320')
   await page.getByTestId('broker-lookup').click()
   await expect(page.getByTestId('broker-found')).toContainText('Phạm Quang Minh')
   await page.getByTestId('post-listing-submit').click()
   await expect(page.getByTestId('post-listing-done')).toContainText('Đã giao quyền bán cho Môi giới')
 
   await signIn(page, 'agent')
-  await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-10602')
+  await page.goto('/#/vai-tro/agent/ho-so/CH2629131637')
   await expect(page.getByRole('button', { name: 'Tạo tin đăng' })).toBeEnabled()
 
   // A Môi giới registers an unposted property by NPID; posted ones are refused.
   await page.goto('/#/vai-tro/agent/bat-dong-san')
   await page.getByTestId('property-list-register-npid').click()
-  await page.getByTestId('npid-input').fill('NPID-HN-10601')
+  await page.getByTestId('npid-input').fill('CH2629475522')
   await page.getByTestId('npid-lookup-submit').click()
   await expect(page.getByTestId('npid-error')).toHaveText('Bất động sản này đã được đăng ký bán, không thể tạo.')
-  await page.getByTestId('npid-input').fill('NPID-HN-10603')
+  await page.getByTestId('npid-input').fill('CH2629262917')
   await page.getByTestId('npid-lookup-submit').click()
   await page.getByTestId('npid-continue').click()
   await page.getByTestId('request-seller-confirmation').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10603$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/CH2629262917$/)
 })
 
 test('Người mua cũng có nút Đăng Tin bán và thấy Tin bán của mình đang bán', async ({ page }) => {

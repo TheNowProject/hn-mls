@@ -147,7 +147,7 @@
 
 - Project: Sun Grand City Thụy Khuê Residence
 - Unit: S2-12A
-- Property ID: `NPID-HN-09876`
+- Property ID: `CH2629696626`
 - Listing ID: `PLID-HN-00125`
 - Transaction ID: `PTID-HN-00031`
 - Closing Record: `CR-HN-00019`

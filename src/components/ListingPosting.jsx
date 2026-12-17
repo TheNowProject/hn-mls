@@ -95,7 +95,7 @@ function NpidLookup({ lookupNpid, onFound, disabled = false }) {
     <form className="lp-lookup" onSubmit={submit} data-testid="npid-lookup">
       <label>
         <span>Mã định danh BĐS</span>
-        <input value={npid} onChange={(event) => setNpid(event.target.value)} placeholder="VD: NPID-HN-10601" autoComplete="off" required disabled={disabled} data-testid="npid-input" />
+        <input value={npid} onChange={(event) => setNpid(event.target.value)} placeholder="VD: CH2629475522" autoComplete="off" required disabled={disabled} data-testid="npid-input" />
       </label>
       <button type="submit" className="v5-secondary-button" disabled={disabled} data-testid="npid-lookup-submit"><MagnifyingGlass weight="bold" aria-hidden="true" /> Tra cứu</button>
       <ErrorText testId="npid-error">{error}</ErrorText>

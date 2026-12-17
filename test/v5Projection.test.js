@@ -116,7 +116,7 @@ test('the Public projection withholds the unborn primary PLID and pending Repres
     'provenance',
   ])
   assert.equal(projected.listings[0].id, 'PLID-HN-00208')
-  assert.equal(projected.listings[0].propertyId, 'NPID-HN-10421')
+  assert.equal(projected.listings[0].propertyId, 'CH2629522893')
 
   const exposed = JSON.stringify(projected)
   for (const restricted of [
@@ -145,12 +145,12 @@ test('Buyer sees no Phú Thượng dossier before a declaration assigns the acco
   assert.equal(listedBuyer.transaction, null)
 
   const exposed = JSON.stringify(listedBuyer)
-  assert.equal(exposed.includes('NPID-HN-10421'), false)
+  assert.equal(exposed.includes('CH2629522893'), false)
   assert.equal(exposed.includes('PLID-HN-00208'), false)
   assert.equal(exposed.includes('Phú Thượng'), false)
 
   const assignedBuyer = projectV5StateForRole(submit(), 'buyer')
-  assert.equal(assignedBuyer.property.id, 'NPID-HN-10421')
+  assert.equal(assignedBuyer.property.id, 'CH2629522893')
   assert.equal(assignedBuyer.listing.id, 'PLID-HN-00208')
   assert.equal(assignedBuyer.transaction.id, 'PTID-HN-00062')
 

@@ -17,7 +17,7 @@ test('VPCC signal: the declared transaction reaches the named broker, who confir
   const check = page.getByTestId('declaration-check')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Xác nhận và khai thông tin giao dịch')
   await expect(check).toContainText('Đồng bộ từ Hệ thống thông tin về Nhà ở và Thị trường BĐS')
-  await expect(check).toContainText('NPID-HN-10701')
+  await expect(check).toContainText('CH2629710382')
   await expect(page.getByTestId('confirm-seller')).toHaveText('Tôi là chủ của BĐS trong giao dịch này')
   await page.getByTestId('confirm-seller').click()
 
@@ -47,7 +47,7 @@ test('VPCC signal: the declared transaction reaches the named broker, who confir
 
   // The seller now has an ordinary transaction dossier.
   await page.getByTestId('nav-property-list').click()
-  await page.getByTestId('property-row-NPID-HN-10701').click()
+  await page.getByTestId('property-row-CH2629710382').click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/PTID-HN-00701$/)
   await expect(page.getByTestId('object-plid')).toContainText('PLID-HN-00701')
   await expect(page.getByTestId('owner-declaration-panel')).toContainText('Chờ Môi giới xác nhận')
@@ -59,7 +59,7 @@ test('VPCC signal: the declared transaction reaches the named broker, who confir
   await page.goto('/#/vai-tro/agent/thong-bao')
   await page.getByTestId('role-inbox').getByRole('button', { name: /Xác nhận tham gia giao dịch/ }).first().click()
   await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/PTID-HN-00701$/)
-  await expect(page.getByTestId('object-npid')).toContainText('NPID-HN-10701')
+  await expect(page.getByTestId('object-npid')).toContainText('CH2629710382')
   await expect(page.getByTestId('object-ptid')).toContainText('PTID-HN-00701')
   await page.getByTestId('confirm-broker-participation').click()
   await expect(page.getByTestId('owner-declaration-panel')).toContainText('Môi giới đã xác nhận')

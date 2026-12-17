@@ -13,7 +13,7 @@ VMLS standardizes the language used to describe durable real-estate identities, 
 
 > **PROPOSAL:** These Vietnamese labels and configured identifiers are scoped to the static VMLS V5 demo. They preserve object and source boundaries; they do not establish official identifiers, legal records, production lifecycles, integration contracts, or final Vietnamese domain translations. Repository evidence labels remain in maintained documentation and review artifacts, not in the product interface.
 
-**Interface labels (resolved):** the UI names the identifiers, never the acronyms: NPID → "Mã định danh BĐS", PLID → "Mã rao bán", PTID → "Mã định danh giao dịch". Identifier values (for example `NPID-HN-10421`) keep their prefixes, and code and documentation keep the acronyms.
+**Interface labels (resolved):** the UI names the identifiers, never the acronyms: NPID → "Mã định danh BĐS", PLID → "Mã rao bán", PTID → "Mã định danh giao dịch". Mã định danh BĐS values follow `CH2629` + six digits (for example `CH2629522893`); PLID and PTID values keep their prefixes, and code and documentation keep the acronyms.
 
 **Bất động sản / NPID**:
 The workspace label and configured reference for the durable Property. It persists independently from every Tin bán, source snapshot, declaration, and Giao dịch. V5 does not claim that HouseNow or 357 officially issues this identifier.

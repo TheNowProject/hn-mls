@@ -100,7 +100,7 @@ function normalizeIdentifier(value) {
 const MARKET_FIXTURES = Object.freeze([
   {
     property: {
-      id: 'NPID-HN-21001',
+      id: 'CH2629695250',
       type: 'Căn hộ chung cư',
       unitLabel: 'A2-1208',
       location: {
@@ -123,7 +123,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     listing: {
       id: 'PLID-HN-31001',
-      propertyId: 'NPID-HN-21001',
+      propertyId: 'CH2629695250',
       representationId: 'REP-HN-41001',
       status: 'Đang hiệu lực',
       industryVisibility: 'Được phép tra cứu',
@@ -136,7 +136,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     representation: {
       id: 'REP-HN-41001',
-      propertyId: 'NPID-HN-21001',
+      propertyId: 'CH2629695250',
       listingId: 'PLID-HN-31001',
       sellerPartyReference: 'PARTY-SELLER-HN-71001',
       evidenceReferences: ['EVIDENCE-REP-HN-81001'],
@@ -161,7 +161,7 @@ const MARKET_FIXTURES = Object.freeze([
   },
   {
     property: {
-      id: 'NPID-HN-21002',
+      id: 'CH2629655385',
       type: 'Căn hộ chung cư',
       unitLabel: 'B1-1805',
       location: {
@@ -184,7 +184,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     listing: {
       id: 'PLID-HN-31002',
-      propertyId: 'NPID-HN-21002',
+      propertyId: 'CH2629655385',
       representationId: 'REP-HN-41002',
       status: 'Đang hiệu lực',
       industryVisibility: 'Được phép tra cứu',
@@ -197,7 +197,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     representation: {
       id: 'REP-HN-41002',
-      propertyId: 'NPID-HN-21002',
+      propertyId: 'CH2629655385',
       listingId: 'PLID-HN-31002',
       sellerPartyReference: 'PARTY-SELLER-HN-71002',
       evidenceReferences: ['EVIDENCE-REP-HN-81002'],
@@ -222,7 +222,7 @@ const MARKET_FIXTURES = Object.freeze([
   },
   {
     property: {
-      id: 'NPID-HN-21003',
+      id: 'CH2629109254',
       type: 'Căn hộ chung cư',
       unitLabel: 'C3-0912',
       location: {
@@ -245,7 +245,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     listing: {
       id: 'PLID-HN-31003',
-      propertyId: 'NPID-HN-21003',
+      propertyId: 'CH2629109254',
       representationId: 'REP-HN-41003',
       status: 'Đang hiệu lực',
       industryVisibility: 'Được phép tra cứu',
@@ -258,7 +258,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     representation: {
       id: 'REP-HN-41003',
-      propertyId: 'NPID-HN-21003',
+      propertyId: 'CH2629109254',
       listingId: 'PLID-HN-31003',
       sellerPartyReference: 'PARTY-SELLER-HN-71003',
       evidenceReferences: ['EVIDENCE-REP-HN-81003'],
@@ -283,7 +283,7 @@ const MARKET_FIXTURES = Object.freeze([
   },
   {
     property: {
-      id: 'NPID-HN-21004',
+      id: 'CH2629573523',
       type: 'Căn hộ chung cư',
       unitLabel: 'D2-1510',
       location: {
@@ -306,7 +306,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     listing: {
       id: 'PLID-HN-31004',
-      propertyId: 'NPID-HN-21004',
+      propertyId: 'CH2629573523',
       representationId: 'REP-HN-41004',
       status: 'Đang hiệu lực',
       industryVisibility: 'Được phép tra cứu',
@@ -319,7 +319,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     representation: {
       id: 'REP-HN-41004',
-      propertyId: 'NPID-HN-21004',
+      propertyId: 'CH2629573523',
       listingId: 'PLID-HN-31004',
       sellerPartyReference: 'PARTY-SELLER-HN-71004',
       evidenceReferences: ['EVIDENCE-REP-HN-81004'],
@@ -344,7 +344,7 @@ const MARKET_FIXTURES = Object.freeze([
   },
   {
     property: {
-      id: 'NPID-HN-21005',
+      id: 'CH2629721418',
       type: 'Căn hộ chung cư',
       unitLabel: 'E1-2206',
       location: {
@@ -367,7 +367,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     listing: {
       id: 'PLID-HN-31005',
-      propertyId: 'NPID-HN-21005',
+      propertyId: 'CH2629721418',
       representationId: 'REP-HN-41005',
       status: 'Đang hiệu lực',
       industryVisibility: 'Được phép tra cứu',
@@ -380,7 +380,7 @@ const MARKET_FIXTURES = Object.freeze([
     },
     representation: {
       id: 'REP-HN-41005',
-      propertyId: 'NPID-HN-21005',
+      propertyId: 'CH2629721418',
       listingId: 'PLID-HN-31005',
       sellerPartyReference: 'PARTY-SELLER-HN-71005',
       evidenceReferences: ['EVIDENCE-REP-HN-81005'],

@@ -79,14 +79,14 @@ for (const layout of ['desktop', 'mobile']) {
 
   test(`NPID sai được sửa mà không mất nội dung, đồng bộ lại không tạo hồ sơ trùng (${layout})`, async ({ page }) => {
     if (layout === 'mobile') await page.setViewportSize(MOBILE)
-    await fillPosting(page, 'NPID-HN-00000')
+    await fillPosting(page, 'CH2629502241')
     await page.getByTestId('hn-next').click()
     await expect(page.getByTestId('hn-sync-status')).toContainText('Đang đồng bộ')
     await expect(page.getByTestId('hn-sync-status')).toContainText('Không tìm thấy Mã định danh BĐS')
     await page.getByTestId('hn-edit-npid').click()
     await expect(page.getByLabel('Tiêu đề tin đăng')).toHaveValue(TITLE)
     await expect(page.getByLabel('Giá bán')).toHaveValue('8.450.000.000')
-    await page.getByLabel('Mã định danh BĐS').fill('npid-hn-09876')
+    await page.getByLabel('Mã định danh BĐS').fill('CH2629696626')
     await page.getByTestId('hn-next').click()
     await page.getByTestId('hn-next').click()
     await expect(page.getByTestId('hn-sync-status')).toContainText('Đã đồng bộ với HNRE')
@@ -94,17 +94,17 @@ for (const layout of ['desktop', 'mobile']) {
     await expect(page.getByTestId('hn-representation-state')).toHaveText('Chờ xác nhận quyền đại diện')
 
     // Posting the same NPID again links to the existing dossier instead of creating a second one.
-    await fillPosting(page, 'NPID-HN-09876')
+    await fillPosting(page, 'CH2629696626')
     await page.getByTestId('hn-next').click()
     await expect(page.getByTestId('hn-sync-status')).toContainText('HNRE không tạo hồ sơ mới')
     const stored = await page.evaluate(() => JSON.parse(window.localStorage.getItem('hnre:property-cases:2026-12:v1') ?? '{}'))
-    expect(Object.keys(stored)).toEqual(['hnre-case-09876'])
+    expect(Object.keys(stored)).toEqual(['hnre-case-696626'])
   })
 }
 
 test('Môi giới đăng HouseNow có NPID → Người bán xác nhận và sửa tin → badge xác thực → khai báo giao dịch có PTID', async ({ page }) => {
-  await fillPosting(page, 'NPID-HN-09876')
-  await expect(page.getByTestId('hn-preview-rows')).toContainText('NPID-HN-09876')
+  await fillPosting(page, 'CH2629696626')
+  await expect(page.getByTestId('hn-preview-rows')).toContainText('CH2629696626')
   await page.getByTestId('hn-next').click()
   await expect(page.getByTestId('hn-sync-status')).toContainText('Đã đồng bộ với HNRE')
   await expect(page.getByTestId('hn-sync-status')).toContainText('HNRE đã tự động gửi yêu cầu xác nhận quyền đại diện đến Người bán.')
@@ -115,7 +115,7 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận và s�
   // The Môi giới's photos stay with the listing after reloads and sign-ins, on HouseNow and HNRE.
   await page.goto('/')
   await signIn(page, 'agent')
-  await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-09876')
+  await page.goto('/#/vai-tro/agent/ho-so/CH2629696626')
   const incoming = page.getByTestId('housenow-incoming-panel')
   await expect(incoming).toContainText(TITLE)
   await expect(page.getByTestId('housenow-incoming-photos').locator('img')).toHaveCount(4)
@@ -135,9 +135,9 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận và s�
   await page.goto('/')
   await signIn(page, 'seller')
   await page.goto('/#/vai-tro/seller/cong-viec')
-  await expect(page.getByRole('main')).toContainText('NPID-HN-09876')
+  await expect(page.getByRole('main')).toContainText('CH2629696626')
   await expect(page.getByRole('main')).toContainText('Chờ Người bán xác nhận')
-  await page.goto('/#/vai-tro/seller/ho-so/NPID-HN-09876')
+  await page.goto('/#/vai-tro/seller/ho-so/CH2629696626')
   await expect(page.getByTestId('housenow-incoming-panel')).toContainText(TITLE)
   await page.getByRole('checkbox', { name: /Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn/ }).check()
   await page.getByTestId('confirm-representation').click()
@@ -169,7 +169,7 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận và s�
   const drawer = page.getByTestId('hn-verification-drawer')
   await expect(drawer).toContainText('Thông tin xác thực')
   await expect(drawer).toContainText('Mã rao bánPLID-HN-00317')
-  await expect(drawer).not.toContainText('NPID-HN-09876')
+  await expect(drawer).not.toContainText('CH2629696626')
   await expect(drawer).toContainText('HNRE')
   await expect(drawer).not.toContainText('Trần Văn An')
   await drawer.getByRole('button', { name: 'Đã hiểu!' }).click()
@@ -178,7 +178,7 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận và s�
   // Transaction: the original declaration, Khai báo giao dịch opens its popup.
   await page.goto('/')
   await signIn(page, 'agent')
-  await page.goto('/#/vai-tro/agent/ho-so/NPID-HN-09876')
+  await page.goto('/#/vai-tro/agent/ho-so/CH2629696626')
   await expect(page.getByText('Chuẩn bị công chứng')).toHaveCount(0)
   await openDeclaration(page)
   await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({ name: 'hop-dong.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 fixture') })
@@ -187,7 +187,7 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận và s�
 })
 
 test('Đặt lại từ đầu xóa tin đăng HouseNow và hồ sơ đã liên kết', async ({ page }) => {
-  await fillPosting(page, 'NPID-HN-09876')
+  await fillPosting(page, 'CH2629696626')
   await page.getByTestId('hn-next').click()
   await expect(page.getByTestId('hn-sync-status')).toContainText('Đã đồng bộ với HNRE')
   await page.getByTestId('hn-reset').click()

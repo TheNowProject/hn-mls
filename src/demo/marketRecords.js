@@ -62,7 +62,7 @@ const transactionResult = (id, value, contractDate, recordedOn) => ({
 export const ILLUSTRATIVE_MARKET_RECORDS = deepFreeze([
   {
     id: 'PLID-HN-00196',
-    propertyId: 'NPID-HN-10453',
+    propertyId: 'CH2629558113',
     title: 'Nhà phố Xuân La · Tây Hồ',
     propertyType: 'Nhà ở riêng lẻ',
     location: { ward: 'Xuân La', district: 'Tây Hồ', city: 'Hà Nội' },
@@ -77,7 +77,7 @@ export const ILLUSTRATIVE_MARKET_RECORDS = deepFreeze([
   },
   {
     id: 'PLID-HN-00191',
-    propertyId: 'NPID-HN-10454',
+    propertyId: 'CH2629470452',
     title: 'Nhà phố ngõ Nhật Chiêu · Tây Hồ',
     propertyType: 'Nhà ở riêng lẻ',
     location: { ward: 'Nhật Tân', district: 'Tây Hồ', city: 'Hà Nội' },
@@ -92,7 +92,7 @@ export const ILLUSTRATIVE_MARKET_RECORDS = deepFreeze([
   },
   {
     id: 'PLID-HN-00182',
-    propertyId: 'NPID-HN-10451',
+    propertyId: 'CH2629428911',
     title: 'Nhà phố Phú Gia · Phú Thượng',
     propertyType: 'Nhà ở riêng lẻ',
     location: { ward: 'Phú Thượng', district: 'Tây Hồ', city: 'Hà Nội' },
@@ -107,7 +107,7 @@ export const ILLUSTRATIVE_MARKET_RECORDS = deepFreeze([
   },
   {
     id: 'PLID-HN-00178',
-    propertyId: 'NPID-HN-10452',
+    propertyId: 'CH2629178319',
     title: 'Nhà phố ngõ Quảng Bá · Tây Hồ',
     propertyType: 'Nhà ở riêng lẻ',
     location: { ward: 'Quảng An', district: 'Tây Hồ', city: 'Hà Nội' },
@@ -122,7 +122,7 @@ export const ILLUSTRATIVE_MARKET_RECORDS = deepFreeze([
   },
   {
     id: 'PLID-HN-00169',
-    propertyId: 'NPID-HN-10455',
+    propertyId: 'CH2629684603',
     title: 'Nhà phố Thụy Khuê · Tây Hồ',
     propertyType: 'Nhà ở riêng lẻ',
     location: { ward: 'Thụy Khuê', district: 'Tây Hồ', city: 'Hà Nội' },
@@ -137,7 +137,7 @@ export const ILLUSTRATIVE_MARKET_RECORDS = deepFreeze([
   },
   {
     id: 'PLID-HN-00184',
-    propertyId: 'NPID-HN-10456',
+    propertyId: 'CH2629281132',
     title: 'Nhà phố Xuân Đỉnh · Bắc Từ Liêm',
     propertyType: 'Nhà ở riêng lẻ',
     location: { ward: 'Xuân Đỉnh', district: 'Bắc Từ Liêm', city: 'Hà Nội' },
@@ -152,7 +152,7 @@ export const ILLUSTRATIVE_MARKET_RECORDS = deepFreeze([
   },
   {
     id: 'PLID-HN-00151',
-    propertyId: 'NPID-HN-10457',
+    propertyId: 'CH2629834078',
     title: 'Nhà phố Tứ Liên · Tây Hồ',
     propertyType: 'Nhà ở riêng lẻ',
     location: { ward: 'Tứ Liên', district: 'Tây Hồ', city: 'Hà Nội' },
@@ -167,7 +167,7 @@ export const ILLUSTRATIVE_MARKET_RECORDS = deepFreeze([
   },
   {
     id: 'PLID-HN-00188',
-    propertyId: 'NPID-HN-10458',
+    propertyId: 'CH2629726199',
     title: 'Căn hộ phố Lê Đức Thọ · Nam Từ Liêm',
     propertyType: 'Căn hộ chung cư',
     location: { ward: 'Mỹ Đình 2', district: 'Nam Từ Liêm', city: 'Hà Nội' },

@@ -133,8 +133,8 @@ test('Seller saves a draft before applying a structurally filtered Public projec
   assert.deepEqual(savedDetail.publicationProfile.draft.visibleGroups, VISIBLE_WITHOUT_DETAIL_OR_IMAGES)
   assert.deepEqual(getPublicListing(saved, LISTING_ID), before)
 
-  const industryBefore = getRepresentedListings(initial, { npid: 'NPID-HN-21001' })[0]
-  const industryAfterSave = getRepresentedListings(saved, { npid: 'NPID-HN-21001' })[0]
+  const industryBefore = getRepresentedListings(initial, { npid: 'CH2629695250' })[0]
+  const industryAfterSave = getRepresentedListings(saved, { npid: 'CH2629695250' })[0]
   assert.deepEqual(industryAfterSave, industryBefore)
 
   const applyAction = {
@@ -153,7 +153,7 @@ test('Seller saves a draft before applying a structurally filtered Public projec
   assert.equal(Object.hasOwn(publicListing, 'detailedLocation'), false)
   assert.equal(Object.hasOwn(publicListing, 'mediaCount'), false)
   assert.doesNotMatch(JSON.stringify(publicListing), /Phú Thượng|14/u)
-  assert.deepEqual(getRepresentedListings(applied, { npid: 'NPID-HN-21001' })[0], industryBefore)
+  assert.deepEqual(getRepresentedListings(applied, { npid: 'CH2629695250' })[0], industryBefore)
   assert.strictEqual(marketplaceReducer(applied, applyAction), applied)
 })
 
@@ -407,7 +407,7 @@ test('Public and Industry projections never expose seller, buyer, correction or 
   state.sellerCorrectionRequests.push({ reason: 'Yêu cầu nội bộ' })
 
   const publicListing = getPublicListing(state, LISTING_ID)
-  const industryListing = getRepresentedListings(state, { npid: 'NPID-HN-21001' })[0]
+  const industryListing = getRepresentedListings(state, { npid: 'CH2629695250' })[0]
   for (const projection of [publicListing, industryListing]) {
     const serialized = JSON.stringify(projection)
     assert.doesNotMatch(

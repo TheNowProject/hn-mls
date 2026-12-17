@@ -20,7 +20,7 @@ const NOW = '2026-12-08T09:00:00.000Z'
 const [primaryListing, apartment, longBien] = PUBLIC_LISTINGS
 
 test('buyer inventory keeps only offered Tin bán with a PLID and an asking price', () => {
-  const unlisted = { id: null, propertyId: 'NPID-HN-10501', status: 'Đang bán', askingPrice: { value: 1, currency: 'VND' } }
+  const unlisted = { id: null, propertyId: 'CH2629609855', status: 'Đang bán', askingPrice: { value: 1, currency: 'VND' } }
   const unpriced = { ...longBien, id: 'PLID-HN-09999', askingPrice: null }
   const ended = { ...longBien, id: 'PLID-HN-09998', status: 'Ngừng bán' }
   assert.deepEqual(buyerInventory([longBien, unlisted, unpriced, ended]).map(({ id }) => id), [longBien.id])
@@ -66,7 +66,7 @@ test('seller scope matches Danh sách BĐS: only properties an Agent has request
   const primary = journeyForCase(V5_CASES[0].caseId)
   const requested = primary.v5Reducer(primary.createV5InitialState(), { type: V5_ACTIONS.REQUEST_SELLER_CONFIRMATION, actor: 'agent', payload: PRIMARY_REPRESENTATION_REQUEST_PAYLOAD })
   const projections = [{ ...initial[0], projection: project(requested, V5_CASES[0].caseId) }, ...initial.slice(1)]
-  assert.deepEqual(sellerCases(projections).map(({ projection }) => projection.property.id), ['NPID-HN-10421'])
+  assert.deepEqual(sellerCases(projections).map(({ projection }) => projection.property.id), ['CH2629522893'])
 })
 
 test('a malformed store is reported instead of silently replaced', () => {

@@ -256,7 +256,7 @@ export function RepresentedInventory({
                 'npid',
                 event.target.value,
               )}
-              placeholder="NPID-HN-…"
+              placeholder="CH2629…"
               autoComplete="off"
             />
           </label>

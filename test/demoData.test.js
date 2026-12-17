@@ -50,7 +50,7 @@ test('the two dossiers keep NPID, PLID and PTID as independent identities', () =
   ])
 
   for (const dossier of demoCases) {
-    assert.match(dossier.property.id, /^NPID-/)
+    assert.match(dossier.property.id, /^CH2629\d{6}$/)
     assert.match(dossier.listing.id, /^PLID-/)
     assert.match(dossier.transaction.id, /^PTID-/)
     assert.equal(new Set([
@@ -241,7 +241,7 @@ test('each external workspace has five synthetic read-only monitoring rows', () 
     assert.equal(rows.length, 5)
     assert.equal(new Set(rows.map(({ sourceCaseId }) => sourceCaseId)).size, 5)
     assert.ok(rows.every((row) => row.source === source))
-    assert.ok(rows.every((row) => row.propertyId.startsWith('NPID-')))
+    assert.ok(rows.every((row) => row.propertyId.startsWith('CH2629')))
     assert.ok(rows.every((row) => [
       'Chờ tiếp nhận',
       'Đang xử lý',

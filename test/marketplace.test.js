@@ -57,7 +57,7 @@ test('market state starts with five separate synthetic represented Listings', ()
     properties: state.properties.map(({ id }) => id),
     listings: state.listings.map(({ id }) => id),
   })
-  assert.doesNotMatch(allIdentifiers, /NPID-HN-09876|NPID-HN-10421/u)
+  assert.doesNotMatch(allIdentifiers, /CH2629696626|CH2629522893/u)
   assert.ok(state.listings.every((listing) => listing.id !== listing.propertyId))
   assert.ok(state.listings.every((listing) => listing.id !== listing.representationId))
 })
@@ -69,7 +69,7 @@ test('Industry projections use an explicit allowlist and fail closed for Restric
   state.representations[0].sellerName = 'Chủ sở hữu thử nghiệm'
   state.representations[0].ownerEmail = 'owner@example.test'
 
-  const [projected] = getRepresentedListings(state, { npid: 'NPID-HN-21001' })
+  const [projected] = getRepresentedListings(state, { npid: 'CH2629695250' })
   assert.deepEqual(Object.keys(projected), [
     'listingId',
     'property',
@@ -117,7 +117,7 @@ test('Industry projections use an explicit allowlist and fail closed for Restric
 test('represented inventory filters NPID, area, developer and project with AND semantics', () => {
   const state = createMarketState()
 
-  assert.equal(getRepresentedListings(state, { npid: '  npid-hn-21003 ' }).length, 1)
+  assert.equal(getRepresentedListings(state, { npid: '  CH2629109254 ' }).length, 1)
   assert.equal(getRepresentedListings(state, { area: 'tây hồ' }).length, 2)
   assert.equal(getRepresentedListings(state, { developer: 'phát triển thăng long' }).length, 1)
   assert.equal(getRepresentedListings(state, { project: 'Mỹ Đình' }).length, 1)
@@ -283,7 +283,7 @@ test('listing detail separates current-agent participation from aggregate activi
 
   state = register(state)
   state = distribute(state)
-  const detail = getListingDetail(state, 'NPID-HN-21001')
+  const detail = getListingDetail(state, 'CH2629695250')
   assert.equal(detail.listingId, FIRST_LISTING_ID)
   assert.equal(detail.collaboration.ownRegistration.status, 'Đã đăng ký hợp tác')
   assert.equal(detail.collaboration.ownRegistration.expiresOn, '2026-11-05')

@@ -65,7 +65,7 @@ export async function openDeclaration(page) {
 /** Agent flow: find the property in the listings search and open its selling-rights registration. */
 export async function openRepresentationRegistration(page) {
   await page.goto('/#/tin-ban')
-  await page.getByTestId('register-property-NPID-HN-10421').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/dang-ky\/NPID-HN-10421$/)
+  await page.getByTestId('register-property-CH2629522893').click()
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/dang-ky\/CH2629522893$/)
   await expect(page.getByTestId('representation-request-form')).toBeVisible()
 }

@@ -19,7 +19,7 @@ async function requestRepresentation(page) {
   await signIn(page, 'agent')
   await openRepresentationRegistration(page)
   await page.getByTestId('request-seller-confirmation').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10421$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/CH2629522893$/)
 }
 
 async function submitDeclaration(page, { representationRequested = false } = {}) {
@@ -107,7 +107,7 @@ test('workspace dùng fixture gọn cho một mua bán, một chuyển nhượng
 
   const panel = page.getByTestId('property-history-panel')
   await expectHistory(page)
-  await expect(panel.getByText('NPID-HN-10421', { exact: true })).toBeVisible()
+  await expect(panel.getByText('CH2629522893', { exact: true })).toBeVisible()
   await expect(page.getByTestId('property-history-transfers')).toContainText('2 bản ghi')
   await expect(page.getByTestId('property-history-transfers')).toContainText('HĐMB-HN-2014-0918')
   await expect(page.getByTestId('property-history-transfers')).toContainText('HĐCN-HN-2020-0625')
@@ -151,8 +151,8 @@ test('menu workspace mở các màn Danh sách BĐS, Thông báo và Hồ sơ ri
   await expect(page).toHaveURL(/#\/vai-tro\/agent\/bat-dong-san$/)
   await expect(page.getByTestId('property-history-panel')).toHaveCount(0)
   await expect(page.getByTestId('nav-dossier')).toHaveCount(0)
-  await page.getByTestId('property-row-NPID-HN-10421').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10421$/)
+  await page.getByTestId('property-row-CH2629522893').click()
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/CH2629522893$/)
   await expect(page.getByTestId('nav-property-list')).toHaveAttribute('aria-current', 'page')
   await expectOverview(page)
 
@@ -161,7 +161,7 @@ test('menu workspace mở các màn Danh sách BĐS, Thông báo và Hồ sơ ri
   await expect(page).toHaveURL(/#\/vai-tro\/agent\/thong-bao$/)
   await expect(page.getByTestId('role-inbox')).toBeVisible()
   await page.getByTestId('nav-property-list').click()
-  await page.getByTestId('property-row-NPID-HN-10421').click()
+  await page.getByTestId('property-row-CH2629522893').click()
   await expectOverview(page)
 })
 

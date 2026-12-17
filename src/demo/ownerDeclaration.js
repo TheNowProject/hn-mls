@@ -38,7 +38,7 @@ export const TRANSACTION_SIGNALS = Object.freeze([
     sourceDateLabel: 'Ngày công chứng',
     sellerUsername: SELLER_USERNAME,
     property: {
-      id: 'NPID-HN-10701',
+      id: 'CH2629710382',
       label: 'Nhà riêng 4 tầng ngõ 105 Tân Mai',
       type: 'Nhà riêng',
       address: 'Số 18 ngõ 105 Tân Mai, phường Tương Mai, Hà Nội',
@@ -66,7 +66,7 @@ export const TRANSACTION_SIGNALS = Object.freeze([
     sourceDateLabel: 'Ngày trả kết quả sang tên',
     sellerUsername: SELLER_USERNAME,
     property: {
-      id: 'NPID-HN-10702',
+      id: 'CH2629829717',
       label: 'Căn hộ 12A08 tòa N02 Dịch Vọng',
       type: 'Căn hộ chung cư',
       address: 'Căn 12A08 tòa N02, phố Trần Quý Kiên, phường Cầu Giấy, Hà Nội',

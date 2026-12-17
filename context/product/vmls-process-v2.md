@@ -166,8 +166,8 @@ Môi giới, Sàn, Người bán, and Người mua queues/details show the curre
 
 | Record | NPID | PLID after confirmation | PTID after final VPCC event | Route |
 |---|---|---|---|---|
-| Căn hộ S2-12A · Thụy Khuê | `NPID-HN-09876` | `PLID-HN-00125` | `PTID-HN-00031` | Chủ đầu tư / HĐMB |
-| Nhà ở · Phú Thượng | `NPID-HN-10421` | `PLID-HN-00208` | `PTID-HN-00044` | VPĐKĐĐ |
+| Căn hộ S2-12A · Thụy Khuê | `CH2629696626` | `PLID-HN-00125` | `PTID-HN-00031` | Chủ đầu tư / HĐMB |
+| Nhà ở · Phú Thượng | `CH2629522893` | `PLID-HN-00208` | `PTID-HN-00044` | VPĐKĐĐ |
 
 All identities and processing organizations are synthetic or masked. For S2-12A, `69,2 m² thông thủy` and `82,3 m² tim tường` remain two sourced concepts.
 

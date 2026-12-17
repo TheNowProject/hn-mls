@@ -7,7 +7,7 @@ export const V5_STORAGE_KEY = 'vmls:phu-thuong:2026-08:v8'
 export const EXTRA_REGISTRATIONS_STORAGE_KEY = 'hnre:extra-registrations:2026-12:v1'
 export const EXTRA_CASES_STORAGE_KEY = 'hnre:property-cases:2026-12:v1'
 export const V5_PRIMARY_CASE_ID = 'phu-thuong-title-transfer'
-export const PRIMARY_PROPERTY_ID = 'NPID-HN-10421'
+export const PRIMARY_PROPERTY_ID = 'CH2629522893'
 export const PRIMARY_LISTING_ID = 'PLID-HN-00208'
 export const HOUSING_MARKET_INFORMATION_SYSTEM_NAME = 'Hệ thống thông tin về nhà ở và thị trường bất động sản'
 
@@ -82,7 +82,7 @@ export const PUBLIC_LISTINGS = deepFreeze([
   },
   {
     id: 'PLID-HN-00209',
-    propertyId: 'NPID-HN-10422',
+    propertyId: 'CH2629102458',
     title: 'Căn hộ Ngoại Giao Đoàn · Bắc Từ Liêm',
     propertyType: 'Căn hộ chung cư',
     location: { ward: 'Xuân Tảo', district: 'Bắc Từ Liêm', city: 'Hà Nội' },
@@ -99,7 +99,7 @@ export const PUBLIC_LISTINGS = deepFreeze([
   },
   {
     id: 'PLID-HN-00210',
-    propertyId: 'NPID-HN-10423',
+    propertyId: 'CH2629350961',
     title: 'Nhà phố Việt Hưng · Long Biên',
     propertyType: 'Nhà ở riêng lẻ',
     location: { ward: 'Việt Hưng', district: 'Long Biên', city: 'Hà Nội' },
@@ -116,7 +116,7 @@ export const PUBLIC_LISTINGS = deepFreeze([
   },
   {
     id: 'PLID-HN-00211',
-    propertyId: 'NPID-HN-10424',
+    propertyId: 'CH2629491583',
     title: 'Căn hộ Mỹ Đình · Nam Từ Liêm',
     propertyType: 'Căn hộ chung cư',
     location: { ward: 'Mỹ Đình 1', district: 'Nam Từ Liêm', city: 'Hà Nội' },
@@ -133,7 +133,7 @@ export const PUBLIC_LISTINGS = deepFreeze([
   },
   {
     id: 'PLID-HN-00212',
-    propertyId: 'NPID-HN-10425',
+    propertyId: 'CH2629574730',
     title: 'Nhà phố Văn Quán · Hà Đông',
     propertyType: 'Nhà ở riêng lẻ',
     location: { ward: 'Văn Quán', district: 'Hà Đông', city: 'Hà Nội' },
@@ -159,19 +159,19 @@ export function listingPhoto(propertyId) {
 // `Đăng ký quyền bán`. An Agent can request selling rights for each; only the primary
 // Phú Thượng property continues past the request into the full journey.
 export const REGISTRABLE_PROPERTIES = deepFreeze([
-  ['NPID-HN-10501', 'Nhà phố Quảng An · Tây Hồ', 'Nhà ở riêng lẻ', 'Quảng An', 'Tây Hồ', 65],
-  ['NPID-HN-10502', 'Căn hộ Xuân La · Tây Hồ', 'Căn hộ chung cư', 'Xuân La', 'Tây Hồ', 88],
-  ['NPID-HN-10503', 'Nhà phố Nhật Tân · Tây Hồ', 'Nhà ở riêng lẻ', 'Nhật Tân', 'Tây Hồ', 54],
-  ['NPID-HN-10504', 'Căn hộ Dịch Vọng · Cầu Giấy', 'Căn hộ chung cư', 'Dịch Vọng', 'Cầu Giấy', 102],
-  ['NPID-HN-10505', 'Nhà phố Nghĩa Đô · Cầu Giấy', 'Nhà ở riêng lẻ', 'Nghĩa Đô', 'Cầu Giấy', 47],
-  ['NPID-HN-10506', 'Căn hộ Trung Hòa · Cầu Giấy', 'Căn hộ chung cư', 'Trung Hòa', 'Cầu Giấy', 76],
-  ['NPID-HN-10507', 'Nhà phố Kim Mã · Ba Đình', 'Nhà ở riêng lẻ', 'Kim Mã', 'Ba Đình', 41],
-  ['NPID-HN-10508', 'Căn hộ Mỹ Đình 2 · Nam Từ Liêm', 'Căn hộ chung cư', 'Mỹ Đình 2', 'Nam Từ Liêm', 92],
-  ['NPID-HN-10509', 'Nhà vườn Phú Thượng · Tây Hồ', 'Nhà ở riêng lẻ', 'Phú Thượng', 'Tây Hồ', 60],
-  ['NPID-HN-10510', 'Căn hộ Việt Hưng · Long Biên', 'Căn hộ chung cư', 'Việt Hưng', 'Long Biên', 71],
-  ['NPID-HN-10511', 'Nhà phố Bồ Đề · Long Biên', 'Nhà ở riêng lẻ', 'Bồ Đề', 'Long Biên', 58],
-  ['NPID-HN-10512', 'Căn hộ Văn Quán · Hà Đông', 'Căn hộ chung cư', 'Văn Quán', 'Hà Đông', 84],
-  ['NPID-HN-10513', 'Nhà phố Mộ Lao · Hà Đông', 'Nhà ở riêng lẻ', 'Mộ Lao', 'Hà Đông', 63],
+  ['CH2629609855', 'Nhà phố Quảng An · Tây Hồ', 'Nhà ở riêng lẻ', 'Quảng An', 'Tây Hồ', 65],
+  ['CH2629669388', 'Căn hộ Xuân La · Tây Hồ', 'Căn hộ chung cư', 'Xuân La', 'Tây Hồ', 88],
+  ['CH2629789172', 'Nhà phố Nhật Tân · Tây Hồ', 'Nhà ở riêng lẻ', 'Nhật Tân', 'Tây Hồ', 54],
+  ['CH2629258000', 'Căn hộ Dịch Vọng · Cầu Giấy', 'Căn hộ chung cư', 'Dịch Vọng', 'Cầu Giấy', 102],
+  ['CH2629500147', 'Nhà phố Nghĩa Đô · Cầu Giấy', 'Nhà ở riêng lẻ', 'Nghĩa Đô', 'Cầu Giấy', 47],
+  ['CH2629160305', 'Căn hộ Trung Hòa · Cầu Giấy', 'Căn hộ chung cư', 'Trung Hòa', 'Cầu Giấy', 76],
+  ['CH2629598653', 'Nhà phố Kim Mã · Ba Đình', 'Nhà ở riêng lẻ', 'Kim Mã', 'Ba Đình', 41],
+  ['CH2629400934', 'Căn hộ Mỹ Đình 2 · Nam Từ Liêm', 'Căn hộ chung cư', 'Mỹ Đình 2', 'Nam Từ Liêm', 92],
+  ['CH2629930317', 'Nhà vườn Phú Thượng · Tây Hồ', 'Nhà ở riêng lẻ', 'Phú Thượng', 'Tây Hồ', 60],
+  ['CH2629299578', 'Căn hộ Việt Hưng · Long Biên', 'Căn hộ chung cư', 'Việt Hưng', 'Long Biên', 71],
+  ['CH2629924883', 'Nhà phố Bồ Đề · Long Biên', 'Nhà ở riêng lẻ', 'Bồ Đề', 'Long Biên', 58],
+  ['CH2629448427', 'Căn hộ Văn Quán · Hà Đông', 'Căn hộ chung cư', 'Văn Quán', 'Hà Đông', 84],
+  ['CH2629384266', 'Nhà phố Mộ Lao · Hà Đông', 'Nhà ở riêng lẻ', 'Mộ Lao', 'Hà Đông', 63],
 ].map(([id, label, type, ward, district, area]) => ({
   id,
   label,
@@ -187,7 +187,7 @@ export const REGISTRABLE_PROPERTIES = deepFreeze([
 // price or area, which the poster enters.
 export const UNPOSTED_PROPERTIES = deepFreeze([
   {
-    id: 'NPID-HN-10601',
+    id: 'CH2629475522',
     label: 'Nhà phố Thụy Khuê · Tây Hồ',
     type: 'Nhà ở riêng lẻ',
     certificateStatus: 'Đã có Giấy chứng nhận',
@@ -206,7 +206,7 @@ export const UNPOSTED_PROPERTIES = deepFreeze([
     },
   },
   {
-    id: 'NPID-HN-10602',
+    id: 'CH2629131637',
     label: 'Căn hộ Starlake · Tây Hồ',
     type: 'Căn hộ chung cư',
     certificateStatus: 'Đã có Giấy chứng nhận',
@@ -225,7 +225,7 @@ export const UNPOSTED_PROPERTIES = deepFreeze([
     },
   },
   {
-    id: 'NPID-HN-10603',
+    id: 'CH2629262917',
     label: 'Nhà phố Yên Hòa · Cầu Giấy',
     type: 'Nhà ở riêng lẻ',
     certificateStatus: 'Đã có Giấy chứng nhận',
@@ -249,7 +249,7 @@ export const UNPOSTED_PROPERTIES = deepFreeze([
 // HouseNow posting syncs into HNRE, then the Môi giới asks the Người bán for representation rights.
 export const HOUSENOW_LINKED_PROPERTIES = deepFreeze([
   {
-    id: 'NPID-HN-09876',
+    id: 'CH2629696626',
     label: 'Căn hộ S2-12A · Thụy Khuê',
     type: 'Căn hộ chung cư',
     certificateStatus: 'Đã có Giấy chứng nhận',
@@ -262,7 +262,7 @@ export const HOUSENOW_LINKED_PROPERTIES = deepFreeze([
 export const BROKER_DIRECTORY = deepFreeze([
   {
     personalId: '001090012345',
-    certificateId: 'CCHN-MG-HN-0208',
+    certificateId: '29001090012345320',
     reference: '14067095123456',
     name: 'Phạm Quang Minh',
     maskedName: 'Phạm Q••• M•••',

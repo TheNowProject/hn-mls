@@ -219,11 +219,11 @@ export const ecosystemConnections = Object.freeze([
 ])
 
 const monitoringProperties = Object.freeze([
-  { propertyId: 'NPID-HN-22001', propertyLabel: 'Căn hộ A3-08 · Tây Hồ' },
-  { propertyId: 'NPID-HN-22002', propertyLabel: 'Căn hộ B1-15 · Nam Từ Liêm' },
-  { propertyId: 'NPID-HN-22003', propertyLabel: 'Nhà ở · Long Biên' },
-  { propertyId: 'NPID-HN-22004', propertyLabel: 'Căn hộ C2-06 · Cầu Giấy' },
-  { propertyId: 'NPID-HN-22005', propertyLabel: 'Nhà ở · Hà Đông' },
+  { propertyId: 'CH2629390039', propertyLabel: 'Căn hộ A3-08 · Tây Hồ' },
+  { propertyId: 'CH2629444439', propertyLabel: 'Căn hộ B1-15 · Nam Từ Liêm' },
+  { propertyId: 'CH2629325426', propertyLabel: 'Nhà ở · Long Biên' },
+  { propertyId: 'CH2629976388', propertyLabel: 'Căn hộ C2-06 · Cầu Giấy' },
+  { propertyId: 'CH2629166549', propertyLabel: 'Nhà ở · Hà Đông' },
 ])
 
 const monitoringStatuses = Object.freeze([
@@ -348,14 +348,14 @@ export const demoCases = Object.freeze([
     slaDueAt: '2026-08-27T17:00:00+07:00',
     expectedRoute: 'developer',
     property: {
-      id: 'NPID-HN-09876',
+      id: 'CH2629696626',
       name: 'Căn hộ S2-12A',
       type: 'Căn hộ thuộc dự án',
       project: 'Sun Grand City Thụy Khuê Residence',
       unit: 'S2-12A',
       location: 'Thụy Khuê, Tây Hồ, Hà Nội',
       sourceRecord357: propertySourceRecord357({
-        npid: 'NPID-HN-09876',
+        npid: 'CH2629696626',
         sourceRecordId: '357-HN-09876',
         version: '2026-08-10.1',
         sourceUpdatedAt: '2026-08-10T08:20:00+07:00',
@@ -542,14 +542,14 @@ export const demoCases = Object.freeze([
     slaDueAt: '2026-08-29T17:00:00+07:00',
     expectedRoute: 'landRegistry',
     property: {
-      id: 'NPID-HN-10421',
+      id: 'CH2629522893',
       name: 'Nhà ở Phú Thượng',
       type: 'Nhà ở riêng lẻ',
       project: null,
       unit: null,
       location: 'Phú Thượng, Tây Hồ, Hà Nội',
       sourceRecord357: propertySourceRecord357({
-        npid: 'NPID-HN-10421',
+        npid: 'CH2629522893',
         sourceRecordId: '357-HN-10421',
         version: '2026-08-11.1',
         sourceUpdatedAt: '2026-08-11T07:55:00+07:00',

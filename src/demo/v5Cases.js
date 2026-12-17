@@ -133,7 +133,7 @@ function buildHistory(propertyId, code, price, index) {
 }
 
 function buildCase(property, index) {
-  const code = property.id.slice(-5)
+  const code = property.id.slice(-6)
   const sequence = String(index + 1).padStart(2, '0')
   const [askingBillions, bedrooms] = LISTING_TERMS[index]
   const price = Math.round(askingBillions * 1_000_000_000)
@@ -238,7 +238,7 @@ function buildOwnerDeclaredCase({ signalId, type, ward, district, area, bedrooms
     location: { ward, district, city: 'Hà Nội' },
     area: { value: area, unit: 'm²' },
   }, 0)
-  const code = signal.property.id.slice(-5)
+  const code = signal.property.id.slice(-6)
   const listingId = `PLID-HN-007${String(index + 1).padStart(2, '0')}`
   const listing = { ...fixtures.listing, id: listingId, askingPrice: { value: price, currency: 'VND' }, bedrooms, status: 'Đã giao dịch' }
   return {

@@ -114,14 +114,14 @@ function declareCase(caseId, signalId, broker) {
 const MINH = { memberId: 'HV-MG-0208', name: 'Phạm Quang Minh', brokerage: 'Sàn giao dịch bất động sản Hưng Thịnh Phát' }
 
 test('a declared signal becomes an ordinary transaction with NPID, PLID and PTID, handed to Thuế', () => {
-  const journey = journeyForCase('hnre-case-10701')
+  const journey = journeyForCase('hnre-case-710382')
   const unborn = journey.createV5InitialState()
   assert.equal(journey.projectV5StateForRole(unborn, 'seller'), null, 'nobody sees the case before the seller declares')
   assert.equal(journey.projectV5StateForRole(unborn, 'vmls'), null)
 
-  const { state } = declareCase('hnre-case-10701', VPCC, MINH)
+  const { state } = declareCase('hnre-case-710382', VPCC, MINH)
   const seller = journey.projectV5StateForRole(state, 'seller')
-  assert.deepEqual([seller.property.id, seller.listing.id, seller.transaction.id], ['NPID-HN-10701', 'PLID-HN-00701', 'PTID-HN-00701'])
+  assert.deepEqual([seller.property.id, seller.listing.id, seller.transaction.id], ['CH2629710382', 'PLID-HN-00701', 'PTID-HN-00701'])
   assert.equal(seller.processing.tax.status, 'Đã chuyển hồ sơ')
   assert.deepEqual([seller.declaration.submittedBy, seller.declaration.transactionValue], ['seller', 6_850_000_000], 'the seller sees his own declaration')
   assert.ok(journey.allowedV5ActionsFor(state, 'vmls').includes(V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING))
@@ -129,7 +129,7 @@ test('a declared signal becomes an ordinary transaction with NPID, PLID and PTID
 })
 
 test('only the Môi giới the seller named receives the transaction and can confirm taking part', () => {
-  const { journey, state } = declareCase('hnre-case-10701', VPCC, MINH)
+  const { journey, state } = declareCase('hnre-case-710382', VPCC, MINH)
   const agent = journey.projectV5StateForRole(state, 'agent')
   assert.deepEqual([agent.listing.id, agent.transaction.id], ['PLID-HN-00701', 'PTID-HN-00701'])
   assert.equal(agent.ownerDeclaration.brokerStatus, 'Chờ Môi giới xác nhận')
@@ -140,9 +140,9 @@ test('only the Môi giới the seller named receives the transaction and can con
   assert.equal(journey.projectV5StateForRole(confirmed, 'seller').ownerDeclaration.brokerStatus, 'Môi giới đã xác nhận')
   assert.ok(journey.projectV5StateForRole(confirmed, 'seller').notifications.some(({ title }) => title === 'Môi giới đã xác nhận tham gia giao dịch'))
 
-  const other = declareCase('hnre-case-10702', VPDK, { memberId: 'HV-MG-0315', name: 'Lê Thu Trang', brokerage: null })
+  const other = declareCase('hnre-case-829717', VPDK, { memberId: 'HV-MG-0315', name: 'Lê Thu Trang', brokerage: null })
   assert.equal(other.journey.projectV5StateForRole(other.state, 'agent'), null, 'another Môi giới does not see it')
   assert.equal(other.journey.projectV5StateForRole(other.state, 'seller').transaction.id, 'PTID-HN-00702')
-  const unbrokered = declareCase('hnre-case-10702', VPDK, null)
+  const unbrokered = declareCase('hnre-case-829717', VPDK, null)
   assert.equal(unbrokered.journey.projectV5StateForRole(unbrokered.state, 'seller').ownerDeclaration.brokerStatus, 'Không qua môi giới')
 })

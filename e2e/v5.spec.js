@@ -35,7 +35,7 @@ async function requestRepresentation(page) {
   await signIn(page, 'agent')
   await openRepresentationRegistration(page)
   await page.getByTestId('request-seller-confirmation').click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10421$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/CH2629522893$/)
   await expect(page.getByTestId('representation-lifecycle')).toContainText('Chờ xác nhận')
 }
 
@@ -67,7 +67,7 @@ async function completeRepresentation(page) {
   await page.getByTestId('role-inbox').getByRole('button', {
     name: /Có yêu cầu xác nhận quyền đại diện/,
   }).click()
-  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/NPID-HN-10421$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/CH2629522893$/)
   await expect(page.getByTestId('representation-confirmation-panel')).toBeFocused()
   await page.getByRole('checkbox', {
     name: /Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn/,
@@ -106,7 +106,7 @@ test('landing công khai chỉ hiện Listing đã tồn tại và đăng nhập
   await page.getByTestId('nav-listings').click()
   await expect(page).toHaveURL(/#\/tin-ban$/)
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(4)
-  await expect(page.getByTestId('registrable-NPID-HN-10421')).toHaveCount(0)
+  await expect(page.getByTestId('registrable-CH2629522893')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Nhà phố Phú Thượng · Tây Hồ' })).toHaveCount(0)
   for (const restrictedValue of [
     'PTID-HN-00062',
@@ -117,7 +117,7 @@ test('landing công khai chỉ hiện Listing đã tồn tại và đăng nhập
     await expect(page.getByText(restrictedValue, { exact: true })).toHaveCount(0)
   }
 
-  await page.getByTestId('landing-search').fill('NPID-HN-10421')
+  await page.getByTestId('landing-search').fill('CH2629522893')
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Chưa tìm thấy Tin bán phù hợp' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Xem Tin bán' })).toHaveCount(0)
@@ -143,7 +143,7 @@ test('landing công khai chỉ hiện Listing đã tồn tại và đăng nhập
 
   await switchRole(page, 'buyer')
   await expect(page.getByTestId('property-list')).toContainText('Chưa có Bất động sản nào được chia sẻ')
-  await expect(page.getByTestId('app-shell')).not.toContainText('NPID-HN-10421')
+  await expect(page.getByTestId('app-shell')).not.toContainText('CH2629522893')
   await expect(page.getByTestId('app-shell')).not.toContainText('PLID-HN-00208')
   await expect(page.getByTestId('app-shell')).not.toContainText('Phú Thượng')
 })
@@ -174,7 +174,7 @@ test('Người bán xác nhận quyền và dữ liệu chia sẻ trước khi M
   await page.getByTestId('role-inbox').getByRole('button', {
     name: /Có yêu cầu xác nhận quyền đại diện/,
   }).click()
-  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/NPID-HN-10421$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/seller\/ho-so\/CH2629522893$/)
   await expect(page.getByTestId('representation-confirmation-panel')).toBeFocused()
   await page.getByRole('checkbox', {
     name: /Tôi đã kiểm tra Bất động sản, người đại diện, phạm vi và thời hạn/,
@@ -223,7 +223,7 @@ test('Người bán xác nhận quyền và dữ liệu chia sẻ trước khi M
   await page.getByTestId('nav-listings').click()
   await expect(page).toHaveURL(/#\/tin-ban$/)
   await expect(page.locator('[data-testid^="public-listing-"]')).toHaveCount(5)
-  await expect(page.getByTestId('registrable-NPID-HN-10421')).toHaveCount(0)
+  await expect(page.getByTestId('registrable-CH2629522893')).toHaveCount(0)
   await expect(page.getByTestId('public-listing-PLID-HN-00208')).toContainText('HouseNow')
   await expect(page.getByTestId('public-listing-PLID-HN-00208')).toContainText('Mã tin đăngHN-LST-78421')
   await expect(page.getByTestId('public-listing-PLID-HN-00208')).not.toContainText('Phiên bản')
@@ -473,7 +473,7 @@ test('landing không tràn ở bốn viewport và reduced motion tắt chuyển 
       document.documentElement.scrollWidth > document.documentElement.clientWidth
     ))
     expect(listingsHaveHorizontalOverflow).toBe(false)
-    await page.getByTestId('register-property-NPID-HN-10421').click()
+    await page.getByTestId('register-property-CH2629522893').click()
 
     await expect(page.getByTestId('app-shell')).toBeVisible()
     await expect(page.getByTestId('representation-request-form')).toBeVisible()
@@ -560,7 +560,7 @@ test('Người bán từ chối cấp quyền đại diện, Môi giới nhận 
   await expect(page.getByTestId('dossier-action-bar').getByTestId('dossier-open-cma')).toBeDisabled()
   await openNotifications(page)
   await page.getByTestId('role-inbox').getByRole('button', { name: /Người bán từ chối cấp quyền đại diện/ }).click()
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/NPID-HN-10421$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/ho-so\/CH2629522893$/)
   await page.getByTestId('request-representation-again').click()
   await expect(page.getByTestId('representation-declined-panel')).toHaveCount(0)
   await expect(page.getByTestId('representation-lifecycle')).toContainText('Chờ xác nhận')
@@ -579,11 +579,11 @@ test('Người bán từ chối cấp quyền đại diện, Môi giới nhận 
 test('thời hạn đại diện ngoài kịch bản demo bị chặn ngay khi gửi', async ({ page }) => {
   await signIn(page, 'agent')
   await page.goto('/#/tin-ban')
-  await page.getByTestId('register-property-NPID-HN-10503').click()
+  await page.getByTestId('register-property-CH2629789172').click()
   const form = page.getByTestId('representation-request-form')
   await form.locator('input[name="startsOn"]').fill('2027-03-01')
   await form.locator('input[name="expiresOn"]').fill('2027-05-30')
   await page.getByTestId('request-seller-confirmation').click()
   await expect(form.getByRole('alert')).toContainText('bao gồm ngày đăng Tin bán và ngày khai báo giao dịch')
-  await expect(page).toHaveURL(/#\/vai-tro\/agent\/dang-ky\/NPID-HN-10503$/)
+  await expect(page).toHaveURL(/#\/vai-tro\/agent\/dang-ky\/CH2629789172$/)
 })
