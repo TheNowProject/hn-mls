@@ -57,11 +57,11 @@ export const TRANSACTION_SIGNALS = Object.freeze([
   {
     id: 'TH-VPDK-HN-0702',
     source: 'vpdkdd',
-    sourceLabel: 'Kết quả sang tên từ VPĐKĐĐ',
+    sourceLabel: 'Kết quả sang tên từ Cổng dịch vụ công quốc gia',
     scenario: 'Tình huống B',
-    scenarioTitle: 'Có kết quả sang tên từ VPĐKĐĐ',
-    sourceRecordId: 'VPDK-HN-2026-112404',
-    sourceOrganization: 'Văn phòng đăng ký đất đai Hà Nội – Chi nhánh Cầu Giấy',
+    scenarioTitle: 'Có kết quả sang tên từ Cổng dịch vụ công quốc gia',
+    sourceRecordId: 'DVCQG-HN-2026-112404',
+    sourceOrganization: 'Cổng dịch vụ công quốc gia',
     sourceDate: '2026-11-24',
     sourceDateLabel: 'Ngày trả kết quả sang tên',
     sellerUsername: SELLER_USERNAME,
@@ -72,8 +72,9 @@ export const TRANSACTION_SIGNALS = Object.freeze([
       address: 'Căn 12A08 tòa N02, phố Trần Quý Kiên, phường Cầu Giấy, Hà Nội',
       area: '86 m²',
     },
-    // The registration result names the new owner but not the price or the contract date.
     prefill: {
+      transactionDate: '2026-11-06',
+      transactionValue: 5_200_000_000,
       buyerName: 'Đặng Thu Phương',
     },
     notification: {
@@ -141,12 +142,10 @@ export function validateDeclaration(input) {
   const transactionDate = String(input?.transactionDate ?? '')
   const value = Number(input?.transactionValue)
   const buyerName = String(input?.buyerName ?? '').trim()
-  const buyerPhone = String(input?.buyerPhone ?? '').trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(transactionDate) || Number.isNaN(Date.parse(transactionDate))) return { error: 'Nhập thời điểm giao dịch.' }
   if (transactionDate > todayIso()) return { error: 'Thời điểm giao dịch không thể ở tương lai.' }
   if (!Number.isSafeInteger(value) || value <= 0) return { error: 'Nhập giá trị giao dịch lớn hơn 0 đồng.' }
   if (!buyerName) return { error: 'Nhập họ tên bên mua.' }
-  if (buyerPhone && !/^0\d{9}$/.test(buyerPhone.replace(/\s/g, ''))) return { error: 'Số điện thoại bên mua gồm 10 chữ số, bắt đầu bằng 0.' }
   if (input?.viaBroker !== true && input?.viaBroker !== false) return { error: 'Chọn giao dịch có hoặc không thông qua môi giới.' }
   let broker = null
   if (input.viaBroker) {
@@ -167,12 +166,10 @@ export function validateDeclaration(input) {
       transactionDate,
       transactionValue: value,
       buyerName,
-      buyerPhone: buyerPhone.replace(/\s/g, '') || null,
       viaBroker: input.viaBroker,
       broker,
       // A seller's word about a broker is not the broker's own confirmation.
       brokerConfirmed: false,
-      editedFromSource: Array.isArray(input.editedFromSource) ? input.editedFromSource.filter((field) => typeof field === 'string') : [],
     },
   }
 }
@@ -200,7 +197,9 @@ export function ownerDeclarationReducer(state, action) {
       return current && !current.readAt ? put({ ...current, readAt: at }) : state
     case OWNER_DECLARATION_ACTIONS.SUBMIT_DECLARATION: {
       if (current?.status !== DECLARATION_STATUS.pending || action.payload?.sellerConfirmed !== true) return state
-      const result = validateDeclaration(action.payload)
+      // Both sources already carry the transaction date, value and buyer. The seller cannot change
+      // them and only names the broker, if any.
+      const result = validateDeclaration({ ...action.payload, ...signal.prefill })
       if (!result.declaration) return state
       return put({
         ...current,

@@ -46,7 +46,7 @@ test('the VPĐKĐĐ result asks the seller to declare, with its own wording', ()
   const notification = declarationNotifications(run(), seller).find((item) => item.declarationSignalId === VPDK)
   assert.match(notification.body, /^HNRE đã nhận được kết quả sang tên liên quan đến bất động sản tại .+\. Vui lòng khai thông tin giao dịch để bổ sung hồ sơ\.$/)
   assert.equal(notification.actionLabel, 'Khai thông tin giao dịch')
-  assert.equal(notification.sourceLabel, 'Kết quả sang tên từ VPĐKĐĐ')
+  assert.equal(notification.sourceLabel, 'Kết quả sang tên từ Cổng dịch vụ công quốc gia')
 })
 
 test('opening without submitting keeps the notification waiting for a declaration', () => {
@@ -63,7 +63,6 @@ test('the broker question has no default and each branch validates its own field
   assert.equal(rejected({ ...declaration, viaBroker: true, broker: { name: 'Ngô Văn Hải', phone: '12345' } }), DECLARATION_STATUS.pending, 'bad broker phone')
   assert.equal(rejected({ ...declaration, viaBroker: false, attested: false }), DECLARATION_STATUS.pending, 'missing attestation')
   assert.equal(rejected({ ...declaration, viaBroker: false, sellerConfirmed: false }), DECLARATION_STATUS.pending, 'seller did not confirm the transaction')
-  assert.equal(rejected({ ...declaration, viaBroker: false, transactionDate: '2999-01-01' }), DECLARATION_STATUS.pending, 'future date')
 })
 
 test('a declaration without a broker stores no broker', () => {
@@ -82,6 +81,17 @@ test('a broker the seller names stays unconfirmed, whether picked on HNRE or typ
   const typed = run({ type: A.SUBMIT_DECLARATION, payload: { signalId: VPDK, ...declaration, viaBroker: true, broker: { name: ' Ngô Văn Hải ', phone: '0912 345 678' } } })
   assert.deepEqual(typed.signals[VPDK].declaration.broker, { kind: 'manual', memberId: null, name: 'Ngô Văn Hải', phone: '0912345678', brokerage: null })
   assert.equal(typed.signals[VPDK].declaration.brokerConfirmed, false)
+})
+
+test('both sources keep their own transaction values; the seller only adds the broker', () => {
+  const tampered = { ...declaration, transactionDate: '2026-10-01', transactionValue: 1_000_000_000, buyerName: 'Người khác', viaBroker: false }
+  const state = run(
+    { type: A.SUBMIT_DECLARATION, payload: { signalId: VPCC, ...tampered } },
+    { type: A.SUBMIT_DECLARATION, payload: { signalId: VPDK, ...tampered } },
+  )
+  const pick = ({ transactionDate, transactionValue, buyerName }) => ({ transactionDate, transactionValue, buyerName })
+  assert.deepEqual(pick(state.signals[VPCC].declaration), { transactionDate: '2026-11-17', transactionValue: 6_850_000_000, buyerName: 'Lê Minh Khôi' })
+  assert.deepEqual(pick(state.signals[VPDK].declaration), { transactionDate: '2026-11-06', transactionValue: 5_200_000_000, buyerName: 'Đặng Thu Phương' })
 })
 
 test('a submitted or disputed invitation accepts nothing further', () => {
@@ -113,7 +123,7 @@ function declareCase(caseId, signalId, broker) {
 
 const MINH = { memberId: 'HV-MG-0208', name: 'Phạm Quang Minh', brokerage: 'Sàn giao dịch bất động sản Hưng Thịnh Phát' }
 
-test('a declared signal becomes an ordinary transaction with NPID, PLID and PTID, handed to Thuế', () => {
+test('a declared signal becomes an ordinary transaction with NPID, PLID and PTID, handed to VPĐKĐĐ', () => {
   const journey = journeyForCase('hnre-case-710382')
   const unborn = journey.createV5InitialState()
   assert.equal(journey.projectV5StateForRole(unborn, 'seller'), null, 'nobody sees the case before the seller declares')
@@ -122,7 +132,8 @@ test('a declared signal becomes an ordinary transaction with NPID, PLID and PTID
   const { state } = declareCase('hnre-case-710382', VPCC, MINH)
   const seller = journey.projectV5StateForRole(state, 'seller')
   assert.deepEqual([seller.property.id, seller.listing.id, seller.transaction.id], ['CH2629710382', 'PLID-HN-00701', 'PTID-HN-00701'])
-  assert.equal(seller.processing.tax.status, 'Đã chuyển hồ sơ')
+  assert.equal(seller.processing.landRegistry.status, 'Đã chuyển hồ sơ')
+  assert.equal(seller.processing.tax, null, 'Thuế opens only at the step-10 information transfer')
   assert.deepEqual([seller.declaration.submittedBy, seller.declaration.transactionValue], ['seller', 6_850_000_000], 'the seller sees his own declaration')
   assert.ok(journey.allowedV5ActionsFor(state, 'vmls').includes(V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING))
   assert.equal(journey.restoreV5State(journey.serializeV5State(state)).records.transaction.id, 'PTID-HN-00701', 'replays from storage')

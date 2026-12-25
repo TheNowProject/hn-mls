@@ -295,7 +295,7 @@ export function TrackedDeal({ caseId, roleId, projection, onNavigate }) {
 const APPS = [
   { id: 'tra-cuu', Icon: MagnifyingGlass, name: 'Tra cứu Tin bán', description: 'Tin bán đang chào có Mã rao bán và giá chào.' },
   { id: 'bao-cao', Icon: ChartBar, name: 'Báo cáo NCTT được chia sẻ', description: 'Báo cáo nghiên cứu thị trường Môi giới chia sẻ với bạn.' },
-  { id: 'giao-dich', Icon: FolderOpen, name: 'Hồ sơ giao dịch của tôi', description: 'Tiến độ Thuế và VPĐKĐĐ của giao dịch.' },
+  { id: 'giao-dich', Icon: FolderOpen, name: 'Hồ sơ giao dịch của tôi', description: 'Tiến độ giao dịch trên Cổng dịch vụ công quốc gia.' },
 ]
 
 const METRICS = [

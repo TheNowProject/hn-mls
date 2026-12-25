@@ -43,7 +43,7 @@ export const APP_GROUPS = Object.freeze([
       { id: 'declaration', icon: 'upload', name: 'Khai báo giao dịch đã công chứng', description: 'Môi giới khai báo Người mua, giá trị, hợp đồng và metadata tài liệu công chứng.' },
       { id: 'transaction-dossier', icon: 'folder', name: 'Hồ sơ giao dịch', description: 'Một hồ sơ cho mỗi Mã định danh giao dịch, mở theo đúng phạm vi của từng tài khoản.' },
       { id: 'reconciliation', icon: 'compare', name: `Đối soát nguồn ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME}`, description: 'So từng trường giữa khai báo và bản ghi nguồn; nguồn không ghi đè khai báo.' },
-      { id: 'processing', icon: 'route', name: 'Theo dõi Thuế → VPĐKĐĐ', description: 'Sáu mốc xử lý tuần tự từ nghĩa vụ tài chính đến hoàn thành sang tên.' },
+      { id: 'processing', icon: 'route', name: 'Theo dõi tiến độ trên Cổng dịch vụ công quốc gia', description: 'Tiến độ 17 bước giải quyết hồ sơ, từ tiếp nhận, nghĩa vụ thuế đến trả kết quả sang tên.' },
       { id: 'buyer-handoff', icon: 'stamp', name: 'Khai báo Người mua & bàn giao VPCC', description: 'Kiểm tra mức sẵn sàng và chuyển hồ sơ đến hệ thống công chứng.' },
       { id: 'notary-readiness', icon: 'checklist', name: 'Sẵn sàng công chứng', description: 'Danh mục định danh và thông tin hợp đồng cần có trước khi công chứng.' },
       { id: 'shared-finance', icon: 'bank', name: 'Hồ sơ tài chính được chia sẻ', description: 'Ngân hàng xem đúng phần dữ liệu tài chính Người mua đã đồng ý chia sẻ.' },
@@ -85,7 +85,7 @@ export const APP_GROUPS = Object.freeze([
 export const EXTERNAL_SYSTEMS = Object.freeze([
   { id: 'housing-market', icon: 'buildings', name: HOUSING_MARKET_INFORMATION_SYSTEM_NAME, description: 'Nguồn bản ghi giao dịch để đối soát.', mode: 'Đối soát bản ghi nguồn' },
   { id: 'tax', icon: 'receipt', name: 'Cơ quan Thuế', description: 'Nghĩa vụ tài chính của Giao dịch.', mode: 'Nhận sự kiện xử lý' },
-  { id: 'land-registry', icon: 'map', name: 'Văn phòng đăng ký đất đai', description: 'Đăng ký biến động và sang tên.', mode: 'Nhận sự kiện xử lý' },
+  { id: 'land-registry', icon: 'map', name: 'Cổng dịch vụ công quốc gia', description: 'Đăng ký biến động và sang tên.', mode: 'Nhận sự kiện xử lý' },
   { id: 'housenow', icon: 'broadcast', name: 'HouseNow', description: 'Kênh đăng Tin bán của đối tác.', mode: 'Nhận phản hồi đăng tin' },
   { id: 'vneid', icon: 'idcard', name: 'VNeID', description: 'Định danh điện tử của công dân.', mode: 'Định danh điện tử' },
   { id: 'notary', icon: 'stamp', name: 'Văn phòng công chứng', description: 'Hợp đồng đã công chứng.', mode: 'Chỉ nhập metadata' },

@@ -227,8 +227,8 @@ test('expected action matching is scoped to both action type and actor', () => {
 })
 
 test('deterministic snapshots replay the approved prefix without 357 synchronization', () => {
-  const expectedActionCounts = [0, 1, 2, 3, 4, 5, 7, 11, 11]
-  const expectedExternalCounts = [0, 0, 0, 0, 0, 0, 2, 6, 6]
+  const expectedActionCounts = [0, 1, 2, 3, 4, 5, 9, 11, 11]
+  const expectedExternalCounts = [0, 0, 0, 0, 0, 0, 4, 6, 6]
 
   for (let step = 1; step <= VMLS_TUTORIAL_STEP_COUNT; step += 1) {
     const state = createVmlsTutorialState(step)
@@ -270,12 +270,13 @@ test('the nine snapshots expose each approved lifecycle milestone', () => {
 
   const step6 = createVmlsTutorialSnapshot(6)
   assert.equal(step6.records.transaction.status, 'Đã khai báo giao dịch')
-  assert.equal(step6.records.taxCase.status, 'Đã chuyển hồ sơ')
+  assert.equal(step6.records.landRegistryCase.status, 'Đã chuyển hồ sơ')
+  assert.equal(step6.records.taxCase, null)
   assert.equal(step6.externalEvents.length, 0)
 
   const step7 = createVmlsTutorialSnapshot(7)
   assert.equal(step7.records.taxCase.status, 'Cần thực hiện nghĩa vụ tài chính')
-  assert.equal(step7.records.landRegistryCase, null)
+  assert.equal(step7.records.landRegistryCase.status, 'Chờ công dân thực hiện NVTC')
   assert.deepEqual(
     step7.financialObligations.map(({ status }) => status),
     ['Cần thực hiện', 'Cần thực hiện'],
@@ -352,7 +353,7 @@ test('view models use the configured actor projection and preserve recipient bou
   assert.equal(historyView.nextMilestone, null)
 })
 
-test('step six represents one UI target while step seven restores two Tax events', () => {
+test('step six represents one UI target while step seven restores the four updates up to step 12', () => {
   const step6 = createVmlsTutorialState(6)
   const oneClick = v5Reducer(step6, {
     ...getVmlsTutorialStep(6).expectedAction,
@@ -361,8 +362,8 @@ test('step six represents one UI target while step seven restores two Tax events
   const step7 = createVmlsTutorialState(7)
 
   assert.equal(oneClick.externalEvents.length, 1)
-  assert.equal(step7.externalEvents.length, 2)
-  assert.equal(step7.externalEvents[1].normalizedStatus, 'Cần thực hiện nghĩa vụ tài chính')
+  assert.equal(step7.externalEvents.length, 4)
+  assert.equal(step7.externalEvents[3].normalizedStatus, 'Cần thực hiện nghĩa vụ tài chính')
 })
 
 test('external milestones remain separate reducer events with ordered provenance', () => {
@@ -371,14 +372,16 @@ test('external milestones remain separate reducer events with ordered provenance
   const step9 = createVmlsTutorialState(9)
 
   assert.deepEqual(step7.externalEvents.map(({ sequence, source }) => [sequence, source]), [
-    [1, 'tax'],
-    [2, 'tax'],
+    [1, 'landRegistry'],
+    [2, 'landRegistry'],
+    [3, 'landRegistry'],
+    [4, 'tax'],
   ])
   assert.deepEqual(step8.externalEvents.map(({ sequence, source }) => [sequence, source]), [
-    [1, 'tax'],
-    [2, 'tax'],
-    [3, 'tax'],
-    [4, 'landRegistry'],
+    [1, 'landRegistry'],
+    [2, 'landRegistry'],
+    [3, 'landRegistry'],
+    [4, 'tax'],
     [5, 'landRegistry'],
     [6, 'landRegistry'],
   ])

@@ -131,8 +131,7 @@
   color: var(--paper-white);
 }
 
-.od-source-tag,
-.od-missing-tag {
+.od-source-tag {
   display: inline-block;
   margin-left: 0.35rem;
   padding: 0.05rem 0.45rem;
@@ -144,11 +143,6 @@
 .od-source-tag {
   background: var(--color-brand-soft);
   color: var(--registry-green);
-}
-
-.od-missing-tag {
-  background: #fde6df;
-  color: #8a2817;
 }
 
 .od-single {

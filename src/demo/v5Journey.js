@@ -416,11 +416,10 @@ function createJourney(fx) {
     if (!isDate(payload.contractDate) || payload.contractDate > SUBMITTED_AT.slice(0, 10)) return false
     if (!isNonEmptyString(payload.notaryOffice)) return false
     if (!isPlainObject(payload.documents)) return false
+    // The Môi giới declares without uploading the contract; a preset contract may still be attached.
     const documentKeys = Object.keys(payload.documents)
-    if (!documentKeys.includes('transferContract')) return false
     if (documentKeys.some((key) => !['transferContract', 'depositContract'].includes(key))) return false
-    if (!isPdfMetadata(payload.documents.transferContract)) return false
-    return !('depositContract' in payload.documents) || isPdfMetadata(payload.documents.depositContract)
+    return documentKeys.every((key) => isPdfMetadata(payload.documents[key]))
   }
 
   function isRepresentationRequestPayload(payload) {
@@ -895,6 +894,7 @@ function createJourney(fx) {
     if (!milestone) return null
     return clone({
       sequence: milestone.sequence,
+      step: milestone.step,
       id: milestone.id,
       source: milestone.source,
       label: milestone.label,
@@ -1129,6 +1129,7 @@ function createJourney(fx) {
   function projectExternalEvents(events, roleId) {
     if (roleId === 'vmls') return clone(events)
     return events.map((event) => clone({
+      step: event.step,
       source: event.source,
       label: event.label,
       status: event.normalizedStatus,
@@ -2251,10 +2252,10 @@ function createJourney(fx) {
           status: 'Đã khai báo giao dịch',
           createdAt: SUBMITTED_AT,
         },
-        taxCase: {
-          id: `TAX-CASE-${TRANSACTION_ID}`,
+        landRegistryCase: {
+          id: `LAND-CASE-${TRANSACTION_ID}`,
           transactionId: TRANSACTION_ID,
-          source: 'tax',
+          source: 'landRegistry',
           sourceCaseId: null,
           status: 'Đã chuyển hồ sơ',
           handedOffAt: SUBMITTED_AT,
@@ -2299,9 +2300,9 @@ function createJourney(fx) {
         ...state.integrationEvents,
         {
           id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
-          type: 'tax_dossier_handoff_created',
+          type: 'land_registry_handoff_created',
           source: 'HNRE',
-          destination: 'tax',
+          destination: 'landRegistry',
           transactionId: TRANSACTION_ID,
           correlationId: TRANSACTION_ID,
           occurredAt: SUBMITTED_AT,
@@ -2375,7 +2376,7 @@ function createJourney(fx) {
 
   function advanceExternalProcessing(state, action) {
     if (action.actor !== 'vmls' || !hasExactKeys(action.payload, [])) return state
-    if (!state.records.transaction.id || !state.records.taxCase) return state
+    if (!state.records.transaction.id || !state.records.landRegistryCase) return state
     if (!hasValidExternalEventHistory(state.externalEvents, caseMilestones(state))) return state
     const milestone = caseMilestones(state)[state.externalEvents.length]
     if (!milestone) return state
@@ -2387,6 +2388,7 @@ function createJourney(fx) {
     const externalEvent = {
       id: milestone.id,
       sequence: milestone.sequence,
+      step: milestone.step,
       source: milestone.source,
       label: milestone.label,
       sourceCaseId,
@@ -2405,18 +2407,61 @@ function createJourney(fx) {
 
     switch (milestone.sequence) {
       case 1:
-        taxCase = {
-          ...taxCase,
+        landRegistryCase = {
+          ...landRegistryCase,
           sourceCaseId,
-          status: 'Chờ thông báo nghĩa vụ tài chính',
-          appointmentRef: `GIAYHEN-${fx.taxCaseId}`,
+          status: 'Đã tiếp nhận hồ sơ',
           updatedAt: milestone.sourceUpdatedAt,
         }
         break
       case 2:
+        landRegistryCase = {
+          ...landRegistryCase,
+          status: 'Niêm yết công khai kết quả kiểm tra',
+          updatedAt: milestone.sourceUpdatedAt,
+        }
+        break
+      case 3: {
+        landRegistryCase = {
+          ...landRegistryCase,
+          status: 'Đã gửi Phiếu chuyển sang Cơ quan Thuế',
+          updatedAt: milestone.sourceUpdatedAt,
+        }
+        taxCase = {
+          id: `TAX-CASE-${TRANSACTION_ID}`,
+          transactionId: TRANSACTION_ID,
+          source: 'tax',
+          sourceCaseId: null,
+          status: 'Đã nhận Phiếu chuyển thông tin',
+          handedOffAt: milestone.receivedAt,
+          updatedAt: milestone.receivedAt,
+        }
+        const integrationId = `INTEGRATION-V5-${String(integrationEvents.length + 1).padStart(3, '0')}`
+        integrationEvents = [
+          ...integrationEvents,
+          {
+            id: integrationId,
+            type: 'tax_information_transfer_received',
+            source: 'landRegistry',
+            destination: 'tax',
+            transactionId: TRANSACTION_ID,
+            correlationId: TRANSACTION_ID,
+            occurredAt: milestone.receivedAt,
+          },
+        ]
+        break
+      }
+      case 4:
         taxCase = {
           ...taxCase,
+          sourceCaseId,
           status: 'Cần thực hiện nghĩa vụ tài chính',
+          appointmentRef: `GIAYHEN-${fx.taxCaseId}`,
+          updatedAt: milestone.sourceUpdatedAt,
+        }
+        landRegistryCase = {
+          ...landRegistryCase,
+          status: 'Chờ công dân thực hiện NVTC',
           updatedAt: milestone.sourceUpdatedAt,
         }
         financialObligations = financialObligations.map((obligation) => ({
@@ -2430,7 +2475,7 @@ function createJourney(fx) {
             recipientRole: 'seller',
             type: 'financial_obligation_required',
             title: 'Có thông báo nghĩa vụ tài chính',
-            message: 'Cơ quan Thuế đã phát hành thông báo nghĩa vụ tài chính cho hồ sơ giao dịch.',
+            message: 'Cơ quan Thuế đã phát hành Thông báo thuế. Hồ sơ đang chờ công dân thực hiện nghĩa vụ tài chính.',
             transactionId: TRANSACTION_ID,
             createdAt: milestone.receivedAt,
             readAt: null,
@@ -2452,7 +2497,7 @@ function createJourney(fx) {
           },
         ]
         break
-      case 3: {
+      case 5:
         taxCase = {
           ...taxCase,
           status: 'Đã hoàn thành nghĩa vụ tài chính',
@@ -2467,41 +2512,8 @@ function createJourney(fx) {
           ? { ...item, status: 'resolved', resolvedAt: milestone.receivedAt }
           : item)
         landRegistryCase = {
-          id: `LAND-CASE-${TRANSACTION_ID}`,
-          transactionId: TRANSACTION_ID,
-          source: 'landRegistry',
-          sourceCaseId: null,
-          status: 'Đã chuyển hồ sơ',
-          handedOffAt: milestone.receivedAt,
-          updatedAt: milestone.receivedAt,
-        }
-        const integrationId = `INTEGRATION-V5-${String(integrationEvents.length + 1).padStart(3, '0')}`
-        integrationEvents = [
-          ...integrationEvents,
-          {
-            id: integrationId,
-            type: 'land_registry_handoff_created',
-            source: 'HNRE',
-            destination: 'landRegistry',
-            transactionId: TRANSACTION_ID,
-            correlationId: TRANSACTION_ID,
-            occurredAt: milestone.receivedAt,
-          },
-        ]
-        break
-      }
-      case 4:
-        landRegistryCase = {
           ...landRegistryCase,
-          sourceCaseId,
-          status: 'Đã tiếp nhận',
-          updatedAt: milestone.sourceUpdatedAt,
-        }
-        break
-      case 5:
-        landRegistryCase = {
-          ...landRegistryCase,
-          status: 'Đang xử lý TTHC',
+          status: 'Lập tờ trình, in GCN',
           updatedAt: milestone.sourceUpdatedAt,
         }
         break
@@ -2523,7 +2535,7 @@ function createJourney(fx) {
             recipientRole: 'seller',
             type: 'land_transfer_completed',
             title: 'Giao dịch đã hoàn thành sang tên',
-            message: 'VPĐKĐĐ đã hoàn thành đăng ký biến động cho Bất động sản. Giao dịch đã kết thúc.',
+            message: 'Cổng dịch vụ công quốc gia cập nhật: đã hoàn thành đăng ký biến động cho Bất động sản. Giao dịch đã kết thúc.',
             transactionId: TRANSACTION_ID,
             createdAt: milestone.receivedAt,
             readAt: null,
@@ -2665,10 +2677,10 @@ function createJourney(fx) {
           status: 'Đã khai báo giao dịch',
           createdAt: at,
         },
-        taxCase: {
-          id: `TAX-CASE-${TRANSACTION_ID}`,
+        landRegistryCase: {
+          id: `LAND-CASE-${TRANSACTION_ID}`,
           transactionId: TRANSACTION_ID,
-          source: 'tax',
+          source: 'landRegistry',
           sourceCaseId: null,
           status: 'Đã chuyển hồ sơ',
           handedOffAt: at,
@@ -2733,9 +2745,9 @@ function createJourney(fx) {
         ...state.integrationEvents,
         {
           id: `INTEGRATION-V5-${String(state.integrationEvents.length + 1).padStart(3, '0')}`,
-          type: 'tax_dossier_handoff_created',
+          type: 'land_registry_handoff_created',
           source: 'HNRE',
-          destination: 'tax',
+          destination: 'landRegistry',
           transactionId: TRANSACTION_ID,
           correlationId: TRANSACTION_ID,
           occurredAt: at,

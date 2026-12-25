@@ -280,7 +280,7 @@ test('representation commands are exact-shape, actor-scoped and one-shot', () =>
   assert.notStrictEqual(laterDeclaration, laterPublished)
 })
 
-test('the Agent declaration atomically creates PTID, audit and the Tax handoff', () => {
+test('the Agent declaration atomically creates PTID, audit and the VPĐKĐĐ handoff', () => {
   const beforeRepresentation = createV5InitialState()
   const initial = createListedState()
   const submit = V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION
@@ -294,10 +294,10 @@ test('the Agent declaration atomically creates PTID, audit and the Tax handoff',
     ...PRIMARY_DECLARATION_PAYLOAD,
     listingId: 'PLID-HN-00209',
   }), initial)
-  assert.strictEqual(reduce(initial, submit, 'agent', {
+  assert.notStrictEqual(reduce(initial, submit, 'agent', {
     ...PRIMARY_DECLARATION_PAYLOAD,
     documents: {},
-  }), initial)
+  }), initial, 'the Môi giới declares without uploading the contract')
   assert.strictEqual(reduce(initial, submit, 'agent', {
     ...PRIMARY_DECLARATION_PAYLOAD,
     unexpected: true,
@@ -357,16 +357,16 @@ test('the Agent declaration atomically creates PTID, audit and the Tax handoff',
   assert.equal(submitted.records.declaration.buyerMasked, 'Nguyễn H••• M•••')
   assert.equal(submitted.records.transaction.id, 'PTID-HN-00062')
   assert.equal(submitted.records.transaction.status, 'Đã khai báo giao dịch')
-  assert.deepEqual(submitted.records.taxCase, {
-    id: 'TAX-CASE-PTID-HN-00062',
+  assert.deepEqual(submitted.records.landRegistryCase, {
+    id: 'LAND-CASE-PTID-HN-00062',
     transactionId: 'PTID-HN-00062',
-    source: 'tax',
+    source: 'landRegistry',
     sourceCaseId: null,
     status: 'Đã chuyển hồ sơ',
     handedOffAt: '2026-11-13T08:45:00+07:00',
     updatedAt: '2026-11-13T08:45:00+07:00',
   })
-  assert.equal(submitted.records.landRegistryCase, null)
+  assert.equal(submitted.records.taxCase, null)
   assert.deepEqual(submitted.financialObligations.map(({ label, status }) => ({ label, status })), [
     { label: 'Thuế TNCN', status: 'Chờ thông báo' },
     { label: 'Lệ phí trước bạ', status: 'Chờ thông báo' },
@@ -390,7 +390,7 @@ test('the Agent declaration atomically creates PTID, audit and the Tax handoff',
     'listing_created',
     'listing_sharing_confirmation_received',
     'housenow_listing_published',
-    'tax_dossier_handoff_created',
+    'land_registry_handoff_created',
   ])
   assert.equal(submitted.integrationEvents.at(-1).correlationId, 'PTID-HN-00062')
   assert.equal(new Set(submitted.auditEvents.map(({ id }) => id)).size, submitted.auditEvents.length)
@@ -504,19 +504,38 @@ test('HNRE advances exactly one of the six external milestones per command', () 
     'agent',
     PRIMARY_DECLARATION_PAYLOAD,
   )
-  assert.equal(getNextExternalMilestone(state).label, 'Thuế đã tiếp nhận hồ sơ')
+  assert.equal(getNextExternalMilestone(state).label, 'Bước 1: Tiếp nhận hồ sơ')
   assert.strictEqual(reduce(state, advance, 'agent', {}), state)
   assert.strictEqual(reduce(state, advance, 'vmls', { source: 'tax' }), state)
 
   state = reduce(state, advance, 'vmls', {})
   assert.equal(state.externalEvents.length, 1)
-  assert.equal(state.records.taxCase.status, 'Chờ thông báo nghĩa vụ tài chính')
-  assert.equal(state.records.landRegistryCase, null)
-  assert.equal(getNextExternalMilestone(state).label, 'Cần thực hiện nghĩa vụ tài chính')
+  assert.equal(state.externalEvents[0].step, 1)
+  assert.equal(state.records.landRegistryCase.status, 'Đã tiếp nhận hồ sơ')
+  assert.equal(state.records.landRegistryCase.sourceCaseId, 'DVCQG-TTHC-2026-19844')
+  assert.equal(state.records.taxCase, null)
 
   state = reduce(state, advance, 'vmls', {})
-  assert.equal(state.externalEvents.length, 2)
+  assert.equal(state.records.landRegistryCase.status, 'Niêm yết công khai kết quả kiểm tra')
+  assert.equal(state.records.taxCase, null)
+
+  // Step 10: VPĐKĐĐ sends the information transfer form to Thuế; no obligation is due yet.
+  state = reduce(state, advance, 'vmls', {})
+  assert.equal(state.externalEvents.length, 3)
+  assert.equal(state.records.taxCase.status, 'Đã nhận Phiếu chuyển thông tin')
+  assert.equal(
+    state.integrationEvents.some(({ type }) => type === 'tax_information_transfer_received'),
+    true,
+  )
+  assert.deepEqual(state.financialObligations.map(({ status }) => status), ['Chờ thông báo', 'Chờ thông báo'])
+  assert.equal(state.notifications.some(({ id }) => id === 'NOTIF-SELLER-TAX-DUE'), false)
+
+  // Step 12: the tax notice is issued and the seller is told to pay.
+  state = reduce(state, advance, 'vmls', {})
+  assert.equal(state.externalEvents.length, 4)
+  assert.deepEqual([state.externalEvents[3].source, state.externalEvents[3].step], ['tax', 12])
   assert.equal(state.records.taxCase.status, 'Cần thực hiện nghĩa vụ tài chính')
+  assert.equal(state.records.landRegistryCase.status, 'Chờ công dân thực hiện NVTC')
   assert.deepEqual(state.financialObligations.map(({ status }) => status), [
     'Cần thực hiện',
     'Cần thực hiện',
@@ -531,32 +550,21 @@ test('HNRE advances exactly one of the six external milestones per command', () 
     { ownerRole: 'seller', status: 'resolved' },
     { ownerRole: 'seller', status: 'open' },
   ])
-  assert.equal(state.records.landRegistryCase, null)
 
   state = reduce(state, advance, 'vmls', {})
-  assert.equal(state.externalEvents.length, 3)
+  assert.equal(state.externalEvents.length, 5)
   assert.deepEqual(state.financialObligations.map(({ label, status }) => ({ label, status })), [
     { label: 'Thuế TNCN', status: 'Đã hoàn thành' },
     { label: 'Lệ phí trước bạ', status: 'Đã hoàn thành' },
   ])
   assert.equal(state.records.taxCase.status, 'Đã hoàn thành nghĩa vụ tài chính')
-  assert.equal(state.records.landRegistryCase.status, 'Đã chuyển hồ sơ')
+  assert.equal(state.records.landRegistryCase.status, 'Lập tờ trình, in GCN')
   assert.equal(state.workItems.find(({ id }) => id === 'WORK-SELLER-TAX-DUE').status, 'resolved')
-  assert.equal(
-    state.integrationEvents.some(({ type }) => type === 'land_registry_handoff_created'),
-    true,
-  )
-
-  state = reduce(state, advance, 'vmls', {})
-  assert.equal(state.externalEvents.length, 4)
-  assert.equal(state.records.landRegistryCase.status, 'Đã tiếp nhận')
-
-  state = reduce(state, advance, 'vmls', {})
-  assert.equal(state.externalEvents.length, 5)
-  assert.equal(state.records.landRegistryCase.status, 'Đang xử lý TTHC')
+  assert.equal(state.records.transaction.completedAt, null)
 
   state = reduce(state, advance, 'vmls', {})
   assert.equal(state.externalEvents.length, 6)
+  assert.equal(state.externalEvents[5].step, 17)
   assert.equal(state.records.landRegistryCase.status, 'Đã hoàn thành')
   assert.equal(state.records.transaction.status, 'Đã hoàn thành sang tên')
   assert.deepEqual(
@@ -620,7 +628,7 @@ test('duplicate, skipped or stale event history makes external advancement an at
   const [accepted] = state.externalEvents
   const invalidHistories = [
     [accepted, accepted],
-    [{ ...accepted, id: 'TAX-EVT-PT-002', sequence: 2 }],
+    [{ ...accepted, id: 'LAND-EVT-PT-002', sequence: 2 }],
     [{ ...accepted, sourceUpdatedAt: '2026-11-12T10:15:00+07:00' }],
   ]
 
@@ -643,8 +651,9 @@ test('only the recipient account can mark its notification as read', () => {
     'agent',
     PRIMARY_DECLARATION_PAYLOAD,
   )
-  state = reduce(state, V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING, 'vmls', {})
-  state = reduce(state, V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING, 'vmls', {})
+  for (let index = 0; index < 4; index += 1) {
+    state = reduce(state, V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING, 'vmls', {})
+  }
   const notificationId = 'NOTIF-SELLER-TAX-DUE'
 
   assert.equal(getUnreadNotificationCount(state, 'seller'), 1)

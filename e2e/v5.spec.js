@@ -13,11 +13,6 @@ async function openRole(page, roleId) {
 async function submitDeclaration(page) {
   await completeRepresentation(page)
   await openDeclaration(page)
-  await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({
-    name: 'hop-dong-chuyen-nhuong-cong-chung.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.7 fixture'),
-  })
   await page.getByTestId('submit-transaction-declaration').click()
   await expect(page.getByTestId('object-ptid')).toContainText('PTID-HN-00062')
 }
@@ -231,7 +226,7 @@ test('Người bán xác nhận quyền và dữ liệu chia sẻ trước khi M
   await expect(page.getByTestId('public-listing-PLID-HN-00208')).not.toContainText('Đã khởi tạo')
 })
 
-test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời PTID cùng Tax handoff', async ({ page }) => {
+test('Môi giới xác nhận khai báo không cần tải hợp đồng và hệ thống tạo đồng thời PTID cùng hồ sơ chuyển VPĐKĐĐ', async ({ page }) => {
   await completeRepresentation(page)
   await expect(page.getByTestId('house-now-snapshot')).toContainText('HN-LST-78421')
   await expect(page.getByTestId('house-now-snapshot')).toContainText('2026.11.11-03')
@@ -247,20 +242,8 @@ test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời
   await expect(page.getByLabel('Văn phòng công chứng').locator('optgroup[label="Phường Tây Hồ"] option[value="Văn phòng công chứng Thủ Đô"]')).toHaveCount(1)
   await expect(page.getByLabel('Văn phòng công chứng').locator('optgroup[label="Phường Nghĩa Đô"] option')).toHaveCount(5)
   await page.getByLabel('Văn phòng công chứng').selectOption('Văn phòng công chứng Hà Thành')
-  await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({
-    name: 'hop-dong.txt',
-    mimeType: 'text/plain',
-    buffer: Buffer.from('not a pdf'),
-  })
-  await page.getByTestId('submit-transaction-declaration').click()
-  await expect(page.getByRole('alert')).toContainText('dạng PDF')
-  await expect(page.getByTestId('object-ptid')).toContainText('Chưa cấp')
-
-  await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({
-    name: 'hop-dong-chuyen-nhuong-cong-chung.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.7 fixture'),
-  })
+  await expect(page.getByLabel('Hợp đồng chuyển nhượng đã công chứng')).toHaveCount(0)
+  await expect(page.getByTestId('submit-transaction-declaration')).toHaveText('Xác nhận khai báo thông tin giao dịch')
   await page.getByTestId('submit-transaction-declaration').click()
 
   await expect(page.getByTestId('object-ptid')).toContainText('PTID-HN-00062')
@@ -273,12 +256,7 @@ test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời
   const persisted = await page.evaluate((storageKey) => JSON.parse(window.localStorage.getItem(storageKey)), V5_STORAGE_KEY)
   expect(persisted.actionLog).toHaveLength(6)
   expect(persisted.actionLog[1].type).toBe('MARK_NOTIFICATION_READ')
-  expect(persisted.actionLog[5].payload.documents.transferContract).toEqual({
-    fileName: 'hop-dong-chuyen-nhuong-cong-chung.pdf',
-    mimeType: 'application/pdf',
-    sizeBytes: 16,
-  })
-  expect(JSON.stringify(persisted)).not.toContain('base64')
+  expect(persisted.actionLog[5].payload.documents).toEqual({})
 
   await page.reload()
   await expect(page.getByTestId('object-ptid')).toContainText('PTID-HN-00062')
@@ -289,7 +267,6 @@ test('Môi giới chỉ submit khi có PDF và hệ thống tạo đồng thời
   await expect(page.getByTestId('transaction-declaration-form')).toHaveCount(0)
   await expect(page.getByTestId('ops-controls')).toHaveCount(0)
   await expect(page.getByText('001189005180', { exact: true })).toHaveCount(0)
-  await expect(page.getByText('hop-dong-chuyen-nhuong-cong-chung.pdf', { exact: true })).toHaveCount(0)
   await expect(page.getByText('THUE-HN-2026-04821', { exact: true })).toHaveCount(0)
 })
 
@@ -299,15 +276,16 @@ test('hai nút Ops độc lập: trạng thái chạy trước 357 và cả hai 
 
   await expect(page.getByTestId('sync-357')).toBeEnabled()
   await expect(page.getByTestId('advance-processing')).toBeEnabled()
-  await expect(page.getByText('Thuế đã tiếp nhận hồ sơ', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-guide-slot="external-sync-next"]')).toContainText('Bước 1: Tiếp nhận hồ sơ')
 
   await page.getByTestId('advance-processing').click()
-  await expect(page.getByTestId('processing-panel')).toContainText('Chờ thông báo nghĩa vụ tài chính')
-  await expect(page.getByTestId('processing-panel')).toContainText('GIAYHEN-THUE-HN-2026-04821')
+  await expect(page.getByTestId('processing-panel')).toContainText('Đã tiếp nhận hồ sơ')
+  await expect(page.getByTestId('processing-panel')).toContainText('DVCQG-TTHC-2026-19844')
+  await expect(page.getByTestId('processing-panel')).toContainText('Hồ sơ đang ở bước 1: Tiếp nhận hồ sơ')
   await expect(page.getByTestId('sync-357')).toBeEnabled()
 
   await page.reload()
-  await expect(page.getByText('Cần thực hiện nghĩa vụ tài chính', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-guide-slot="external-sync-next"]')).toContainText('Bước 6: Niêm yết công khai kết quả kiểm tra')
   await page.getByTestId('sync-357').click()
   await expect(page.getByTestId('sync-357')).toBeDisabled()
   await expect(page.getByTestId('sync-357')).toContainText('Đã đồng bộ từ Hệ thống thông tin về nhà ở và thị trường bất động sản')
@@ -328,10 +306,16 @@ test('sáu lần đồng bộ tạo đúng Seller notification, hai dòng đã �
   const advance = page.getByTestId('advance-processing')
 
   await advance.click()
-  await expect(page.getByTestId('processing-panel')).toContainText('Chờ thông báo nghĩa vụ tài chính')
+  await expect(page.getByTestId('processing-panel')).toContainText('Đã tiếp nhận hồ sơ')
+  await advance.click()
+  await expect(page.getByTestId('processing-panel')).toContainText('Hồ sơ đang ở bước 6')
+  await advance.click()
+  await expect(page.getByTestId('processing-panel')).toContainText('Đã nhận Phiếu chuyển thông tin')
 
   await advance.click()
   await expect(page.getByTestId('processing-panel')).toContainText('Cần thực hiện nghĩa vụ tài chính')
+  await expect(page.getByTestId('processing-panel')).toContainText('Hồ sơ đang ở bước 12: Chờ công dân thực hiện NVTC')
+  await expect(page.getByTestId('processing-panel')).toContainText('GIAYHEN-THUE-HN-2026-04821')
   await switchRole(page, 'seller')
   await expect(page.getByTestId('notification-bell')).toHaveAccessibleName(/3 chưa đọc/)
   await openNotifications(page)
@@ -349,21 +333,17 @@ test('sáu lần đồng bộ tạo đúng Seller notification, hai dòng đã �
   await advance.click()
   await expect(page.getByTestId('processing-panel')).toContainText('Đã đóng thuế TNCN')
   await expect(page.getByTestId('processing-panel')).toContainText('Đã đóng lệ phí trước bạ')
-  await expect(page.getByTestId('processing-panel')).toContainText('Chờ mã hồ sơ nguồn')
-  await expect(page.getByTestId('processing-panel')).toContainText('Đã chuyển hồ sơ')
+  await expect(page.getByTestId('processing-panel')).toContainText('Lập tờ trình, in GCN')
 
   await advance.click()
-  await expect(page.getByTestId('processing-panel')).toContainText('Đã tiếp nhận')
-  await advance.click()
-  await expect(page.getByTestId('processing-panel')).toContainText('Đang xử lý TTHC')
-  await advance.click()
-  await expect(page.getByTestId('processing-panel')).toContainText('Đã hoàn thành sang tên')
+  await expect(page.locator('.v5-workspace-heading')).toContainText('Đã hoàn thành sang tên')
+  await expect(page.locator('[data-guide-slot="processing-timeline"] li.is-done')).toHaveCount(17)
   await expect(advance).toBeDisabled()
   await expect(advance).toHaveText('Đã hoàn thành giao dịch và thông báo đến người bán, người mua')
   await expect(page.getByTestId('ops-controls')).not.toContainText('Bản tin tiếp theo')
 
   await page.reload()
-  await expect(page.getByTestId('processing-panel')).toContainText('Đã hoàn thành sang tên')
+  await expect(page.locator('.v5-workspace-heading')).toContainText('Đã hoàn thành sang tên')
   await expect(page.getByTestId('advance-processing')).toBeDisabled()
 
   await switchRole(page, 'buyer')

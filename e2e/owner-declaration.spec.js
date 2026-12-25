@@ -21,7 +21,8 @@ test('VPCC signal: the declared transaction reaches the named broker, who confir
   await expect(page.getByTestId('confirm-seller')).toHaveText('Tôi là chủ của BĐS trong giao dịch này')
   await page.getByTestId('confirm-seller').click()
 
-  await expect(page.getByTestId('field-transaction-value')).toHaveValue('6,850,000,000')
+  await expect(page.getByTestId('transaction-readonly')).toContainText('6.850.000.000')
+  await expect(page.getByTestId('field-transaction-value')).toHaveCount(0)
   await expect(page.getByTestId('declaration-form')).toContainText('Đồng bộ từ Hệ thống thông tin về Nhà ở và Thị trường BĐS')
   await expect(page.getByTestId('via-broker-yes')).not.toBeChecked()
   await expect(page.getByTestId('via-broker-no')).not.toBeChecked()
@@ -69,7 +70,7 @@ test('VPCC signal: the declared transaction reaches the named broker, who confir
   await page.goto('/#/vai-tro/vmls/ho-so/PTID-HN-00701')
   await page.getByTestId('sync-357').click()
   await page.getByTestId('advance-processing').click()
-  await expect(page.getByTestId('processing-panel')).toContainText('Thuế đã tiếp nhận hồ sơ')
+  await expect(page.getByTestId('processing-panel')).toContainText('Đã tiếp nhận hồ sơ')
 })
 
 test('VPĐKĐĐ result: opened from the overview, leaving keeps it pending, then the seller declares without a broker', async ({ page }) => {
@@ -79,7 +80,7 @@ test('VPĐKĐĐ result: opened from the overview, leaving keeps it pending, then
   await expect(tasks.locator('[data-testid^="dash-task-NOTI-"]')).toHaveCount(2)
   await tasks.getByRole('button', { name: /Khai thông tin giao dịch/ }).click()
   await expect(page).toHaveURL(/#\/vai-tro\/seller\/khai-bao\/TH-VPDK-HN-0702$/)
-  await expect(page.getByTestId('declaration-check')).toContainText('Kết quả sang tên từ VPĐKĐĐ')
+  await expect(page.getByTestId('declaration-check')).toContainText('Kết quả sang tên từ Cổng dịch vụ công quốc gia')
 
   await page.getByTestId('nav-notifications').click()
   const item = page.getByTestId('role-inbox').getByRole('button', { name: /kết quả sang tên/ })
@@ -87,10 +88,10 @@ test('VPĐKĐĐ result: opened from the overview, leaving keeps it pending, then
   await item.click()
 
   await page.getByTestId('confirm-seller').click()
-  await expect(page.getByTestId('field-buyer-name')).toHaveValue('Đặng Thu Phương')
-  await expect(page.getByTestId('field-transaction-value')).toHaveValue('')
-  await page.getByTestId('field-transaction-date').fill('2026-11-20')
-  await page.getByTestId('field-transaction-value').fill('5200000000')
+  // The registration result already carries the transaction; the seller only answers the broker question.
+  await expect(page.getByTestId('transaction-readonly')).toContainText('Đặng Thu Phương')
+  await expect(page.getByTestId('transaction-readonly')).toContainText('5.200.000.000')
+  await expect(page.getByTestId('field-transaction-value')).toHaveCount(0)
   await page.getByTestId('via-broker-no').check()
   await expect(page.getByTestId('broker-section')).toHaveCount(0)
   await page.getByTestId('go-review').click()

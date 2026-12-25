@@ -8,7 +8,6 @@ import {
   CheckCircle,
   Clock,
   Database,
-  FileArrowUp,
   FilePdf,
   House,
   IdentificationCard,
@@ -33,6 +32,7 @@ import {
   LISTING_SHARING_GROUPS,
   PRIMARY_DECLARATION_PAYLOAD,
   TRANSACTION_357_FIXTURE,
+  V5_PROCESSING_STEPS,
 } from '../demo/v5Data.js'
 import { HOUSENOW_HIDEABLE_FIELDS, V5_ACTIONS } from '../demo/v5Journey.js'
 import { HANOI_NOTARY_OFFICES, NOTARY_WARDS } from '../demo/notaryOffices.js'
@@ -936,31 +936,12 @@ function DeclarationForm({ listing, onDispatch, presentationMode = false, presen
   const [contractNumber, setContractNumber] = useState(defaults.contractNumber)
   const [contractDate, setContractDate] = useState(defaults.contractDate)
   const [notaryOffice, setNotaryOffice] = useState(defaults.notaryOffice)
-  const [transferContract, setTransferContract] = useState(null)
-  const [depositContract, setDepositContract] = useState(null)
   const [error, setError] = useState('')
-
-  function fileMetadata(file) {
-    if (!file) return null
-    return {
-      fileName: file.name,
-      mimeType: file.type || 'application/pdf',
-      sizeBytes: file.size,
-    }
-  }
 
   function submit(event) {
     event.preventDefault()
     setError('')
-    if (!presentationDocument && (!transferContract || !transferContract.name.toLocaleLowerCase('vi').endsWith('.pdf'))) {
-      setError('Cần tải lên Hợp đồng chuyển nhượng đã công chứng dạng PDF.')
-      return
-    }
-    if (!presentationDocument && depositContract && !depositContract.name.toLocaleLowerCase('vi').endsWith('.pdf')) {
-      setError('Hợp đồng đặt cọc phải là tệp PDF.')
-      return
-    }
-
+    // The Môi giới declares the transaction details only; the VMLS tutorial still shows its preset contract.
     const documents = presentationDocument
       ? {
           transferContract: {
@@ -969,8 +950,7 @@ function DeclarationForm({ listing, onDispatch, presentationMode = false, presen
             sizeBytes: presentationDocument.sizeBytes,
           },
         }
-      : { transferContract: fileMetadata(transferContract) }
-    if (!presentationDocument && depositContract) documents.depositContract = fileMetadata(depositContract)
+      : {}
     const accepted = onDispatch({
       type: V5_ACTIONS.SUBMIT_TRANSACTION_DECLARATION,
       actor: 'agent',
@@ -1022,21 +1002,10 @@ function DeclarationForm({ listing, onDispatch, presentationMode = false, presen
             <a href={presentationDocument.href} target="_blank" rel="noreferrer">Mở PDF hợp đồng</a>
           </article>
         </div>
-      ) : <div className="v5-upload-grid" data-guide-slot="transaction-declaration-documents">
-        <label>
-          <FilePdf aria-hidden="true" />
-          <span><strong>HĐ chuyển nhượng đã công chứng</strong><small>Bắt buộc · PDF</small></span>
-          <input aria-label="Hợp đồng chuyển nhượng đã công chứng" type="file" accept="application/pdf,.pdf" onChange={(event) => setTransferContract(event.target.files?.[0] ?? null)} required />
-        </label>
-        <label>
-          <FileArrowUp aria-hidden="true" />
-          <span><strong>Hợp đồng đặt cọc</strong><small>Tùy chọn · PDF</small></span>
-          <input aria-label="Hợp đồng đặt cọc" type="file" accept="application/pdf,.pdf" onChange={(event) => setDepositContract(event.target.files?.[0] ?? null)} />
-        </label>
-      </div>}
+      ) : null}
       {error ? <p className="v5-form-error" role="alert"><Warning weight="fill" aria-hidden="true" />{error}</p> : null}
       <button className="v5-primary-button" type="submit" data-testid="submit-transaction-declaration" data-guide-slot="transaction-declaration-cta">
-        Submit và chuyển hồ sơ sang Thuế <ArrowRight weight="bold" aria-hidden="true" />
+        Xác nhận khai báo thông tin giao dịch <ArrowRight weight="bold" aria-hidden="true" />
       </button>
     </form>
   )
@@ -1212,8 +1181,8 @@ function OpsControls({ projection, nextMilestone, onDispatch, presentationMode =
         </article>
         <article data-guide-slot="external-sync-progress">
           <Clock aria-hidden="true" />
-          <div><h3>Thuế và VPĐKĐĐ</h3><p>{presentationMode ? 'Một thao tác hướng dẫn nhận lần lượt hai event Thuế đã cấu hình.' : 'Hệ thống tự đồng bộ trạng thái lúc 0h hàng ngày hoặc đồng bộ thủ công bằng cách ấn nút dưới'}</p></div>
-          <StatusBadge>{nextMilestone ? `Mốc ${nextMilestone.sequence}/6` : transactionReady ? 'Đã hoàn tất' : 'Chờ Mã định danh giao dịch'}</StatusBadge>
+          <div><h3>Cổng dịch vụ công quốc gia</h3><p>{presentationMode ? 'Một thao tác hướng dẫn nhận lần lượt bốn bản tin đến bước 12 của quy trình.' : 'Hệ thống tự đồng bộ trạng thái lúc 0h hàng ngày hoặc đồng bộ thủ công bằng cách ấn nút dưới'}</p></div>
+          <StatusBadge>{nextMilestone ? `Bước ${nextMilestone.step}/17` : transactionReady ? 'Đã hoàn tất' : 'Chờ Mã định danh giao dịch'}</StatusBadge>
           {processingDone ? null : <div className="v5-next-event" data-guide-slot="external-sync-next"><span>Bản tin tiếp theo</span><strong>{nextMilestone?.label ?? 'Chưa có'}</strong></div>}
           <button
             type="button"
@@ -1228,7 +1197,7 @@ function OpsControls({ projection, nextMilestone, onDispatch, presentationMode =
           >
             {processingDone
               ? <><Check aria-hidden="true" /> Đã hoàn thành giao dịch và thông báo đến người bán, người mua</>
-              : <><ArrowRight aria-hidden="true" /> {presentationMode ? 'Đồng bộ dữ liệu từ Cơ quan Thuế' : 'Đồng bộ từ Thuế và VPĐKĐĐ'}</>}
+              : <><ArrowRight aria-hidden="true" /> {presentationMode ? 'Đồng bộ đến bước 12 · Chờ thực hiện NVTC' : 'Đồng bộ từ Cổng dịch vụ công quốc gia'}</>}
           </button>
         </article>
       </div>
@@ -1272,21 +1241,34 @@ function ProcessingPanel({ processing }) {
   const tax = processing?.tax
   const land = processing?.landRegistry
   if (!tax && !land && !events.length) return null
+  const currentStep = events.at(-1)?.step ?? 0
+  const finished = currentStep === V5_PROCESSING_STEPS.at(-1).step
 
   return (
     <section className="v5-panel" data-testid="processing-panel" data-guide-slot="processing-summary">
-      <header><div><span className="v5-eyebrow">Tiến độ hồ sơ</span><h2>Thuế → Văn phòng đăng ký đất đai</h2></div></header>
+      <header><div><span className="v5-eyebrow">Tiến độ hồ sơ</span><h2>Cổng dịch vụ công quốc gia</h2></div></header>
       <div className="v5-processing-cases" data-guide-slot="processing-route">
-        <article data-guide-slot="processing-tax"><span>Cơ quan Thuế</span><strong>{readableStatus(tax?.status)}</strong>{tax && Object.hasOwn(tax, 'sourceCaseId') ? <small>{tax.sourceCaseId ?? 'Chưa có mã hồ sơ nguồn'}</small> : null}{tax?.appointmentRef ? <small>Giấy hẹn: {tax.appointmentRef}</small> : null}</article>
+        <article className={land ? '' : 'is-locked'} data-guide-slot="processing-land-registry"><span>Cổng dịch vụ công quốc gia</span><strong>{readableStatus(land?.status)}</strong>{land && Object.hasOwn(land, 'sourceCaseId') ? <small>{land.sourceCaseId ?? 'Chờ mã hồ sơ nguồn'}</small> : null}</article>
         <ArrowRight aria-hidden="true" />
-        <article className={land ? '' : 'is-locked'} data-guide-slot="processing-land-registry"><span>VPĐKĐĐ</span><strong>{readableStatus(land?.status)}</strong>{!land || Object.hasOwn(land, 'sourceCaseId') ? <small>{land?.sourceCaseId ?? (land ? 'Chờ mã hồ sơ nguồn' : 'Mở sau khi hoàn thành nghĩa vụ tài chính')}</small> : null}</article>
+        <article className={tax ? '' : 'is-locked'} data-guide-slot="processing-tax"><span>Cơ quan Thuế</span><strong>{readableStatus(tax?.status)}</strong>{!tax || Object.hasOwn(tax, 'sourceCaseId') ? <small>{tax?.sourceCaseId ?? (tax ? 'Chờ mã hồ sơ nguồn' : 'Mở khi Cổng dịch vụ công quốc gia gửi Phiếu chuyển thông tin (bước 10)')}</small> : null}{tax?.appointmentRef ? <small>Giấy hẹn: {tax.appointmentRef}</small> : null}</article>
       </div>
       {obligations.length ? <div className="v5-obligations" data-guide-slot="processing-obligations">{obligations.map((item) => (
         <div key={item.id ?? item.type}><span>{obligationDisplay(item)}</span><StatusBadge>{item.status === 'Đã hoàn thành' ? 'Đã đóng' : item.status}</StatusBadge></div>
       ))}</div> : null}
-      {events.length ? <ol className="v5-timeline" data-guide-slot="processing-timeline">{events.map((event) => (
-        <li key={event.id ?? `${event.source}-${event.sourceUpdatedAt}`}><span><CheckCircle weight="fill" aria-hidden="true" /></span><div><strong>{event.label ?? event.milestone}</strong><p>{event.rawStatus ?? event.normalizedStatus ?? event.status}</p><small>{event.source === 'tax' ? 'Cơ quan Thuế' : 'VPĐKĐĐ'} · {formatTimestamp(event.receivedAt ?? event.sourceUpdatedAt)}</small></div></li>
-      ))}</ol> : null}
+      <h3 className="v5-steps-title">Quá trình giải quyết hồ sơ</h3>
+      <ol className="v5-timeline v5-timeline--steps" data-guide-slot="processing-timeline">{V5_PROCESSING_STEPS.map(({ step, source, label }) => {
+        const event = events.find((item) => item.step === step)
+        const state = step < currentStep || (step === currentStep && finished) ? 'is-done' : step === currentStep ? 'is-current' : ''
+        return (
+          <li key={step} className={state} aria-current={state === 'is-current' ? 'step' : undefined}>
+            <span>{state === 'is-done' ? <CheckCircle weight="fill" aria-hidden="true" /> : step}</span>
+            <div>
+              <strong>{state === 'is-current' ? `Hồ sơ đang ở bước ${step}: ${label}` : `Bước ${step}: ${label}`}</strong>
+              <small>{source === 'tax' ? 'Cơ quan Thuế' : 'Cổng dịch vụ công quốc gia'}{event ? ` · ${formatTimestamp(event.receivedAt ?? event.sourceUpdatedAt)}` : ''}</small>
+            </div>
+          </li>
+        )
+      })}</ol>
     </section>
   )
 }
@@ -1368,7 +1350,7 @@ function dossierStatus(projection, roleId) {
   if (projection.transaction?.completedAt) return 'Đã hoàn thành sang tên'
   if (projection.processing?.landRegistry) return readableStatus(projection.processing.landRegistry.status)
   if (projection.processing?.tax) return readableStatus(projection.processing.tax.status)
-  if (projection.transaction?.id) return 'Đã tạo giao dịch và chuyển sang Thuế'
+  if (projection.transaction?.id) return 'Đã tạo giao dịch và chuyển sang Cổng dịch vụ công quốc gia'
   if (roleId === 'buyer') return 'Chưa có giao dịch được chia sẻ'
   if (projection.incomingListing && projection.listing) return 'Đã xác thực quyền đại diện trên HouseNow'
   if (projection.incomingListing && projection.representation?.status === 'Chưa gửi') return 'Đã đồng bộ với HNRE, chờ gửi yêu cầu'
@@ -1388,9 +1370,9 @@ function roleIntro(roleId, projection) {
     const copy = {
       agent: awaitingBroker
         ? ['Xác nhận tham gia giao dịch', 'Người bán đã khai giao dịch và cho biết giao dịch thông qua bạn; kiểm tra rồi xác nhận tham gia.']
-        : ['Hồ sơ giao dịch', 'Giao dịch do Người bán khai báo; theo dõi tiến độ Thuế và VPĐKĐĐ.'],
+        : ['Hồ sơ giao dịch', 'Giao dịch do Người bán khai báo; theo dõi tiến độ trên Cổng dịch vụ công quốc gia.'],
       brokerage: ['Giám sát giao dịch', 'Giao dịch do Người bán khai báo có nêu Môi giới của sàn; theo dõi xác nhận và tiến độ.'],
-      seller: ['Hồ sơ giao dịch', 'Bạn đã khai giao dịch; HNRE đã chuyển hồ sơ sang Thuế và cập nhật tiến độ tại đây.'],
+      seller: ['Hồ sơ giao dịch', 'Bạn đã khai giao dịch; HNRE đã chuyển hồ sơ sang Cổng dịch vụ công quốc gia và cập nhật tiến độ tại đây.'],
     }
     if (copy[roleId]) return copy[roleId]
   }
@@ -1405,7 +1387,7 @@ function roleIntro(roleId, projection) {
   const copy = {
     agent: listingReady
       ? projection.houseNowDistribution
-        ? ['Khai báo giao dịch', 'Tin bán đã phát hành lên HouseNow; tiếp tục khai báo giao dịch đã công chứng và bàn giao hồ sơ sang Thuế.']
+        ? ['Khai báo giao dịch', 'Tin bán đã phát hành lên HouseNow.']
         : projection.listingSharing
           ? ['Đăng Tin bán', 'Người bán đã xác nhận thông tin chia sẻ; phát hành Tin bán lên HouseNow.']
           : ['Chờ xác nhận thông tin chia sẻ', 'Tin bán đã khởi tạo; Người bán cần xác nhận phạm vi dữ liệu trước khi phát hành.']
@@ -1427,7 +1409,7 @@ function roleIntro(roleId, projection) {
     buyer: projection.transaction?.id
       ? ['Hồ sơ của Người mua', 'Theo dõi tiến độ và nhận thông báo đến lấy Giấy chứng nhận khi hoàn tất.']
       : ['Hồ sơ của Người mua', 'Chưa có giao dịch nào được chia sẻ với tài khoản này.'],
-    vmls: ['Điều phối nguồn dữ liệu', `Đồng bộ giao dịch từ ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME} và nhận từng event Thuế → VPĐKĐĐ.`],
+    vmls: ['Điều phối nguồn dữ liệu', `Đồng bộ giao dịch từ ${HOUSING_MARKET_INFORMATION_SYSTEM_NAME} và nhận tiến độ từng bước từ Cổng dịch vụ công quốc gia.`],
   }
   return copy[roleId] ?? copy.agent
 }

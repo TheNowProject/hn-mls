@@ -102,12 +102,17 @@ export function VmlsTutorialDemo() {
     if (firstResult === view.state) return false
 
     if (position.step === 6) {
-      const secondResult = v5Reducer(firstResult, {
-        type: V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING,
-        actor: 'vmls',
-        payload: {},
-      })
-      if (secondResult === firstResult || secondResult.externalEvents.length !== 2) return false
+      // One guided click receives every update up to step 12 (waiting for financial obligations).
+      let progressed = firstResult
+      while (progressed.externalEvents.length < 4) {
+        const next = v5Reducer(progressed, {
+          type: V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING,
+          actor: 'vmls',
+          payload: {},
+        })
+        if (next === progressed) return false
+        progressed = next
+      }
     }
 
     return advanceToConfiguredStep(view.stepConfig.target)

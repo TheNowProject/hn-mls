@@ -7,7 +7,6 @@ import {
   TRANSACTION_SIGNALS,
   searchBrokers,
   signalById,
-  todayIso,
   validateDeclaration,
 } from '../demo/ownerDeclaration.js'
 import { findDemoAccount } from '../demo/demoAccounts.js'
@@ -48,8 +47,8 @@ function IdentityRow({ signal }) {
   return (
     <dl className="od-identity" aria-label="Bất động sản, Tin bán và Giao dịch">
       <div><dt>Mã định danh BĐS</dt><dd className="v5-mono">{signal.property.id}</dd></div>
-      <div><dt>Mã rao bán</dt><dd>Chưa có; HNRE tạo khi bạn gửi khai báo</dd></div>
-      <div><dt>Mã định danh giao dịch</dt><dd>Chưa có; HNRE tạo khi bạn gửi khai báo</dd></div>
+      <div><dt>Mã rao bán</dt><dd>Chưa cấp</dd></div>
+      <div><dt>Mã định danh giao dịch</dt><dd>Chưa cấp</dd></div>
     </dl>
   )
 }
@@ -61,7 +60,7 @@ export function SignalSimulator({ state, onDispatch }) {
       <header className="v5-workspace-heading">
         <div><span className="v5-eyebrow">Vận hành HNRE</span><h1>Tín hiệu giao dịch từ nguồn ngoài</h1><p>Hai nguồn đã gửi tín hiệu về Bất động sản chưa có Tin bán trên HNRE, và Người bán đã nhận thông báo. Tín hiệu chỉ gửi thông báo và điền sẵn thông tin; Người bán vẫn phải tự xác nhận và khai giao dịch.</p></div>
       </header>
-      <p className="od-callout" data-testid="signal-simulation-note"><Warning aria-hidden="true" />HNRE chưa kết nối trực tiếp với Hệ thống thông tin về Nhà ở và Thị trường BĐS hay VPĐKĐĐ; tín hiệu dưới đây được tạo trong trình duyệt.</p>
+      <p className="od-callout" data-testid="signal-simulation-note"><Warning aria-hidden="true" />HNRE chưa kết nối trực tiếp với Hệ thống thông tin về Nhà ở và Thị trường BĐS hay Cổng dịch vụ công quốc gia; tín hiệu dưới đây được tạo trong trình duyệt.</p>
       <div className="od-signal-grid">
         {TRANSACTION_SIGNALS.map((signal) => {
           const record = state.signals[signal.id]
@@ -129,10 +128,6 @@ function SourceTag({ signal }) {
   return <small className="od-source-tag">{signal.sourceLabel}</small>
 }
 
-function MissingTag() {
-  return <small className="od-missing-tag">Cần bổ sung</small>
-}
-
 function BrokerSection({ draft, setDraft }) {
   const [query, setQuery] = useState('')
   const results = searchBrokers(query)
@@ -198,10 +193,6 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack, onOp
   const [step, setStep] = useState('check')
   const [error, setError] = useState('')
   const [draft, setDraft] = useState(() => ({
-    transactionDate: signal?.prefill.transactionDate ?? '',
-    transactionValue: signal?.prefill.transactionValue ? String(signal.prefill.transactionValue) : '',
-    buyerName: signal?.prefill.buyerName ?? '',
-    buyerPhone: '',
     viaBroker: null,
     brokerMode: 'search',
     broker: null,
@@ -218,10 +209,7 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack, onOp
   }, [step])
 
   if (!signal || !record) return null
-  const prefilled = (field) => signal.prefill[field] !== undefined
-  const editedFromSource = Object.keys(signal.prefill).filter((field) => String(signal.prefill[field]) !== String(draft[field]).trim())
-  const payload = { ...draft, transactionValue: Number(draft.transactionValue), sellerConfirmed: true, editedFromSource }
-  const set = (field) => (event) => setDraft((current) => ({ ...current, [field]: event.target.value }))
+  const payload = { ...draft, ...signal.prefill, sellerConfirmed: true }
 
   const heading = (
     <header className="v5-workspace-heading od-heading">
@@ -236,7 +224,7 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack, onOp
     return <>
       {heading}
       <section className="v5-panel od-success" data-testid="declaration-success" tabIndex="-1">
-        <header><div><span className="v5-eyebrow">Giao dịch <span className="v5-mono">{fixtures.transactionId}</span></span><h2><CheckCircle weight="fill" aria-hidden="true" />Đã tiếp nhận khai báo giao dịch</h2><p>HNRE đã lưu khai báo của bạn lúc {formatDateTime(declaration.submittedAt)}, tạo Tin bán và giao dịch, rồi chuyển hồ sơ sang Thuế. Thông báo ban đầu được chuyển sang “Đã khai báo”.</p></div></header>
+        <header><div><span className="v5-eyebrow">Giao dịch <span className="v5-mono">{fixtures.transactionId}</span></span><h2><CheckCircle weight="fill" aria-hidden="true" />Đã tiếp nhận khai báo giao dịch</h2><p>HNRE đã lưu khai báo của bạn lúc {formatDateTime(declaration.submittedAt)}, tạo Tin bán và giao dịch, rồi chuyển hồ sơ sang Cổng dịch vụ công quốc gia. Thông báo ban đầu được chuyển sang “Đã khai báo”.</p></div></header>
         <dl className="od-identity" aria-label="Bất động sản, Tin bán và Giao dịch" data-testid="declaration-identities">
           <div><dt>Mã định danh BĐS</dt><dd className="v5-mono">{signal.property.id}</dd></div>
           <div><dt>Mã rao bán</dt><dd className="v5-mono">{fixtures.listing.id}</dd></div>
@@ -299,8 +287,8 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack, onOp
           <div><dt>Địa chỉ</dt><dd>{signal.property.address}</dd></div>
           <div><dt>Diện tích</dt><dd>{signal.property.area}</dd></div>
           <div><dt>{signal.sourceDateLabel}</dt><dd>{formatDate(signal.sourceDate)}</dd></div>
-          <div><dt>Giá trị giao dịch</dt><dd>{prefilled('transactionValue') ? formatMoney(signal.prefill.transactionValue) : 'Nguồn không cung cấp'}</dd></div>
-          <div><dt>Bên mua</dt><dd>{signal.prefill.buyerName ?? 'Nguồn không cung cấp'}</dd></div>
+          <div><dt>Giá trị giao dịch</dt><dd>{formatMoney(signal.prefill.transactionValue)}</dd></div>
+          <div><dt>Bên mua</dt><dd>{signal.prefill.buyerName}</dd></div>
         </dl>
         <div className="v5-form-actions">
           <button type="button" className="v5-primary-button" onClick={() => setStep('form')} data-testid="confirm-seller">Tôi là chủ của BĐS trong giao dịch này <ArrowRight aria-hidden="true" /></button>
@@ -315,17 +303,14 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack, onOp
 
     {step === 'form' ? (
       <form className="v5-panel" data-testid="declaration-form" onSubmit={(event) => { event.preventDefault(); goReview() }} noValidate>
-        <header><div><span className="v5-eyebrow">Bước 2</span><h2>Khai thông tin giao dịch</h2><p>Thông tin có nhãn nguồn đã được điền sẵn; bạn có thể sửa nếu chưa đúng và bổ sung phần còn thiếu.</p></div></header>
-        <dl className="v5-form-readonly">
+        <header><div><span className="v5-eyebrow">Bước 2</span><h2>Khai thông tin giao dịch</h2><p>{`Giá trị và thông tin giao dịch lấy từ ${signal.sourceLabel} và không chỉnh sửa được; bạn chỉ cần cho biết môi giới đã tham gia (nếu có).`}</p></div></header>
+        <dl className="v5-form-readonly" data-testid="transaction-readonly">
           <div><dt>Bất động sản giao dịch</dt><dd>{signal.property.label}<span className="v5-secondary-identity">{signal.property.address} · <span className="v5-mono">{signal.property.id}</span></span></dd></div>
           <div><dt>Người bán</dt><dd>Bạn (tài khoản đang đăng nhập)</dd></div>
+          <div><dt>Thời điểm giao dịch <SourceTag signal={signal} /></dt><dd>{formatDate(signal.prefill.transactionDate)}</dd></div>
+          <div><dt>Giá trị giao dịch <SourceTag signal={signal} /></dt><dd>{formatMoney(signal.prefill.transactionValue)}</dd></div>
+          <div><dt>Bên mua <SourceTag signal={signal} /></dt><dd>{signal.prefill.buyerName}</dd></div>
         </dl>
-        <div className="v5-form-grid">
-          <label><span>Thời điểm giao dịch {prefilled('transactionDate') ? <SourceTag signal={signal} /> : <MissingTag />}</span><input type="date" value={draft.transactionDate} max={todayIso()} onChange={set('transactionDate')} data-testid="field-transaction-date" /></label>
-          <label><span>Giá trị giao dịch (VND) {prefilled('transactionValue') ? <SourceTag signal={signal} /> : <MissingTag />}</span><input type="text" inputMode="numeric" value={draft.transactionValue.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} onChange={(event) => setDraft((current) => ({ ...current, transactionValue: event.target.value.replace(/\D/g, '') }))} data-testid="field-transaction-value" /></label>
-          <label><span>Họ tên bên mua {prefilled('buyerName') ? <SourceTag signal={signal} /> : <MissingTag />}</span><input value={draft.buyerName} maxLength={120} onChange={set('buyerName')} data-testid="field-buyer-name" /></label>
-          <label><span>Số điện thoại bên mua (không bắt buộc)</span><input value={draft.buyerPhone} inputMode="tel" maxLength={12} onChange={set('buyerPhone')} data-testid="field-buyer-phone" /></label>
-        </div>
         <fieldset className="od-question" data-testid="broker-question">
           <legend>Giao dịch này có thông qua môi giới không? <span aria-hidden="true">*</span></legend>
           <div className="od-choices od-choices--row">
@@ -348,12 +333,11 @@ export function OwnerDeclarationPage({ signalId, state, onDispatch, onBack, onOp
         <dl className="v5-confirmation-summary" data-testid="review-summary">
           <div><dt>Bất động sản</dt><dd>{signal.property.label}<span className="v5-secondary-identity v5-mono">{signal.property.id}</span></dd></div>
           <div><dt>Nguồn thông báo</dt><dd>{signal.sourceLabel}</dd></div>
-          <div><dt>Thời điểm giao dịch</dt><dd>{formatDate(draft.transactionDate)}</dd></div>
-          <div><dt>Giá trị giao dịch</dt><dd>{formatMoney(Number(draft.transactionValue))}</dd></div>
-          <div><dt>Bên mua</dt><dd>{draft.buyerName}{draft.buyerPhone ? <span className="v5-secondary-identity">{draft.buyerPhone}</span> : null}</dd></div>
+          <div><dt>Thời điểm giao dịch</dt><dd>{formatDate(signal.prefill.transactionDate)}</dd></div>
+          <div><dt>Giá trị giao dịch</dt><dd>{formatMoney(signal.prefill.transactionValue)}</dd></div>
+          <div><dt>Bên mua</dt><dd>{signal.prefill.buyerName}</dd></div>
           <div><dt>Thông qua môi giới</dt><dd data-testid="review-broker">{brokerSummary(draft)}{draft.viaBroker ? <span className="v5-secondary-identity">Người bán khai báo; môi giới chưa xác nhận tham gia</span> : null}</dd></div>
         </dl>
-        {editedFromSource.length ? <p className="od-callout od-callout--info">Bạn đã sửa {editedFromSource.length} thông tin so với nguồn; HNRE lưu cả hai giá trị để đối soát.</p> : null}
         <label className="v5-review-checkbox">
           <input type="checkbox" checked={draft.attested} onChange={(event) => setDraft((current) => ({ ...current, attested: event.target.checked }))} data-testid="declaration-attest" />
           <span>Tôi xác nhận thông tin khai báo là đúng theo hiểu biết của mình</span>

@@ -49,7 +49,7 @@ export const PRIMARY_CASE = deepFreeze({
   transactionId: 'PTID-HN-00062',
   source357: TRANSACTION_357_FIXTURE,
   taxCaseId: 'THUE-HN-2026-04821',
-  landCaseId: 'VPĐK-TTHC-2026-19844',
+  landCaseId: 'DVCQG-TTHC-2026-19844',
   milestones: V5_EXTERNAL_MILESTONES,
 })
 
@@ -210,7 +210,7 @@ function buildCase(property, index) {
       notaryOffice,
     },
     taxCaseId: `THUE-HN-2026-0${4900 + index + 1}`,
-    landCaseId: `VPĐK-TTHC-2026-2${String(index + 1).padStart(4, '0')}`,
+    landCaseId: `DVCQG-TTHC-2026-2${String(index + 1).padStart(4, '0')}`,
     milestones: V5_EXTERNAL_MILESTONES.map((milestone) => ({
       ...milestone,
       id: milestone.id.replace('-PT-', `-${code}-`),
@@ -253,7 +253,7 @@ function buildOwnerDeclaredCase({ signalId, type, ward, district, area, bedrooms
     declarationPayload: { ...fixtures.declarationPayload, listingId },
     transactionId: `PTID-HN-007${String(index + 1).padStart(2, '0')}`,
     taxCaseId: `THUE-HN-2026-0${7000 + index + 1}`,
-    landCaseId: `VPĐK-TTHC-2026-3${String(index + 1).padStart(4, '0')}`,
+    landCaseId: `DVCQG-TTHC-2026-3${String(index + 1).padStart(4, '0')}`,
     // What the 357 system holds for the transfer; a VPĐKĐĐ result carries no contract or notary.
     source357: {
       transactionCode: `357-GD-2026-${String(701 + index).padStart(6, '0')}`,

@@ -70,7 +70,7 @@ Storyboard V2/V3 vẫn `SUPERSEDED`. V5 khôi phục seam trước giao dịch t
 2. Tutorial chuyển sang Người bán; Người bán kiểm tra và xác nhận quyền đại diện. VMLS tạo PLID `Đã khởi tạo`.
 3. Người bán xác nhận riêng phạm vi thông tin được chia sẻ khi đăng Tin bán.
 4. Tutorial chuyển lại Môi giới; Môi giới review và đăng Tin bán lên HouseNow.
-5. Môi giới review khai báo cùng PDF synthetic đã bundle, rồi submit để tạo PTID và Tax handoff.
+5. Môi giới review khai báo cùng PDF synthetic đã bundle, rồi submit để tạo PTID và hồ sơ chuyển sang Cổng dịch vụ công quốc gia.
 6. Vận hành VMLS chạy một CTA tutorial; controller đưa riêng Tax event 1 và 2 qua reducer.
 7. Người bán thấy notification/work item về nghĩa vụ tài chính, không có số tiền hoặc kết luận người chịu nghĩa vụ. CTA coachmark mô phỏng event 3–6 bằng actor VMLS, không gắn tiến độ với việc đọc notification.
 8. Người mua thấy đủ sáu event, trạng thái sang tên hoàn thành và hướng dẫn đến VPĐKĐĐ nhận kết quả; UI không khẳng định Giấy chứng nhận đã được nhận.
@@ -117,11 +117,11 @@ Tất cả identity, organization, document, timestamp, source record, obligatio
 
 10. Trong tài khoản Môi giới, mở hồ sơ Phú Thượng. So sánh NPID, PLID và HouseNow external Listing ID; ba giá trị không thay thế nhau.
 11. Điền Buyer reference của đúng tài khoản Người mua demo, giá giao dịch nguyên VND, số/ngày hợp đồng, VPCC và ngày công chứng; bảo đảm ngày hợp đồng ≤ thời điểm công chứng ≤ thời điểm submit và toàn bộ nằm trong thời hạn Representation đã xác nhận.
-12. Gắn metadata PDF của HĐ chuyển nhượng đã công chứng; HĐ đặt cọc là tùy chọn. Giao diện không upload hoặc giữ byte nội dung.
-13. Submit. Kiểm tra đồng thời xuất hiện:
+12. Xác nhận form không yêu cầu tải hợp đồng lên. Chỉ tutorial VMLS còn dùng PDF synthetic đã bundle.
+13. Chọn `Xác nhận khai báo thông tin giao dịch`. Kiểm tra đồng thời xuất hiện:
    - `TransactionDeclaration`;
    - PTID;
-   - hồ sơ/handoff Thuế;
+   - hồ sơ/handoff sang Cổng dịch vụ công quốc gia (chưa có hồ sơ Thuế);
    - Audit Event cho hành động Môi giới;
    - Integration Event cho handoff hệ thống.
 14. Kiểm tra submit lần hai bị vô hiệu/no-op. Chuyển sang Sàn, xác nhận Sàn chỉ theo dõi và không có nút request/confirm Representation, khai báo, phê duyệt, hoặc handoff.
@@ -130,31 +130,31 @@ Tất cả identity, organization, document, timestamp, source record, obligatio
 
 15. Chuyển sang Vận hành VMLS. Hai nút phải cùng được bật sau submit:
     - `Đồng bộ từ 357`;
-    - `Đồng bộ từ Thuế và VPĐKĐĐ` với preview mốc kế tiếp.
+    - `Đồng bộ từ Cổng dịch vụ công quốc gia` với preview bước kế tiếp.
 16. Chọn `Đồng bộ từ 357`. So sánh khai báo Môi giới và bản ghi 357 theo từng trường; fixture chính hiển thị `matched`. Hai source card vẫn tồn tại riêng.
 17. Kiểm tra nút 357 chuyển thành `Đã đồng bộ` và không thể tạo bản ghi/event thứ hai.
 18. Trong một lần chạy QA riêng, reset, hoàn tất lại Representation/declaration, rồi bấm status trước 357 để chứng minh 357 không gate tiến độ.
 
-### E — Sáu mốc Thuế → VPĐKĐĐ
+### E — Quy trình 17 bước trên Cổng dịch vụ công quốc gia
 
-Mỗi lần bấm `Đồng bộ từ Thuế và VPĐKĐĐ` chỉ nhận mốc kế tiếp. Trước khi bấm, đọc preview; sau khi bấm, kiểm tra event/timeline và side effect.
+Sáu lần bấm `Đồng bộ từ Cổng dịch vụ công quốc gia` lần lượt đưa hồ sơ đến bước 1, 6, 10, 12, 13 và 17. Trước khi bấm, đọc preview; sau khi bấm, kiểm tra event/timeline và side effect.
 
 | Lần bấm | Kết quả bắt buộc | Kiểm tra chéo |
 |---:|---|---|
-| 1 | Thuế đã tiếp nhận; có giấy hẹn/chờ thông báo nghĩa vụ tài chính | Chưa có Seller notification; chưa có VPĐKĐĐ case |
-| 2 | Có nghĩa vụ tài chính cần xử lý | Tạo đúng một Seller notification + open work item, không có số tiền/người chịu khoản |
-| 3 | Hai dòng riêng: `Đã đóng thuế TNCN`, `Đã đóng lệ phí trước bạ` | Seller work item đóng; VPĐKĐĐ handoff/case mới được tạo |
-| 4 | VPĐKĐĐ đã tiếp nhận hồ sơ TTHC đăng ký sang tên | Processing source/timestamp hiện đúng; PTID chưa complete |
-| 5 | VPĐKĐĐ đang xử lý TTHC | Không dùng phần trăm hoặc SLA giả |
-| 6 | Hoàn tất xử lý sang tên | PTID complete; tạo đúng một Buyer notification + work item lấy Giấy chứng nhận tại VPĐKĐĐ |
+| 1 | Bước 1: Tiếp nhận hồ sơ | Chưa có Seller notification; chưa có hồ sơ Thuế |
+| 2 | Bước 6: Niêm yết công khai kết quả kiểm tra | Bước 1–5 hiện đã hoàn thành |
+| 3 | Bước 10: Gửi Phiếu chuyển sang Cơ quan Thuế | Hồ sơ Thuế mới được tạo |
+| 4 | Bước 12: Chờ công dân thực hiện NVTC | Tạo đúng một Seller notification + open work item, không có số tiền/người chịu khoản |
+| 5 | Bước 13: Lập tờ trình, in GCN | Hai dòng riêng: `Đã đóng thuế TNCN`, `Đã đóng lệ phí trước bạ`; Seller work item đóng |
+| 6 | Bước 17: Trả kết quả | PTID complete; tạo đúng một Buyer notification + work item lấy Giấy chứng nhận tại VPĐKĐĐ |
 
-19. Sau lần bấm 2, chuyển sang Người bán. Xác nhận unread badge, mở notification và kiểm tra:
+19. Sau lần bấm 4, chuyển sang Người bán. Xác nhận unread badge, mở notification và kiểm tra:
     - notification chỉ dành cho Seller;
     - wording yêu cầu xử lý nghĩa vụ tài chính nhưng không có amount hoặc legal-liability claim;
     - mở notification đánh dấu read và đi tới đúng safe dossier;
-    - work item vẫn open cho đến event 3.
-20. Quay lại Ops, bấm event 3. Trở lại Seller và xác nhận work item đã đóng nhưng notification/history còn nguyên.
-21. Hoàn tất event 4–6. Chuyển sang Người mua, mở notification và kiểm tra chỉ dẫn nhận Giấy chứng nhận tại VPĐKĐĐ.
+    - work item vẫn open cho đến lần bấm 5.
+20. Quay lại Ops, bấm lần 5. Trở lại Seller và xác nhận work item đã đóng nhưng notification/history còn nguyên.
+21. Bấm lần 6. Chuyển sang Người mua, mở notification và kiểm tra chỉ dẫn nhận Giấy chứng nhận tại VPĐKĐĐ.
 22. Xác nhận Buyer không có nút `Đã nhận sổ`; hệ thống không tạo Closing Record.
 
 ### F — Projection, replay, và reset
@@ -214,7 +214,7 @@ Không có mutable command cho Brokerage. Không có runtime command/workspace c
 ## Fallback khi trình diễn
 
 - Nếu Representation request/confirmation không tiến, kiểm tra đúng Agent/Seller, state hiện tại và exact payload; không tự tạo PLID bằng DevTools.
-- Nếu declaration không submit, kiểm tra Representation, Seller sharing consent, HouseNow publication/snapshot, đúng Agent, required PDF metadata, media type, value/date, và extra field.
+- Nếu declaration không submit, kiểm tra Representation, Seller sharing consent, HouseNow publication/snapshot, đúng Agent, value/date, và extra field.
 - Nếu 357 không sync, kiểm tra declaration đã tồn tại và nút chưa chạy; không dùng source record để overwrite khai báo.
 - Nếu status không tiến, kiểm tra đúng Ops và preview next event; không truyền/ép source hoặc status tùy ý.
 - Nếu Seller/Buyer thấy dữ liệu của Party kia, dừng demo: đây là lỗi privacy, không dùng CSS/crop để che.
@@ -230,10 +230,10 @@ Không có mutable command cho Brokerage. Không có runtime command/workspace c
 - [ ] Representation confirmation chỉ tạo PLID; Seller sharing confirmation và Agent publication là hai bước riêng.
 - [ ] HouseNow snapshot chỉ xuất hiện sau publication, có external ID/version/timestamps và không bị mutate.
 - [ ] Sau seam trên, Agent submit post-notary declaration; Sàn monitoring-only.
-- [ ] Submit tạo PTID, Tax handoff, Audit Event, và Integration Event atomically.
+- [ ] Submit tạo PTID, handoff sang Cổng dịch vụ công quốc gia, Audit Event, và Integration Event atomically.
 - [ ] 357 là transaction source riêng, one-shot, đối soát từng field, không overwrite/gate.
-- [ ] Status sync tiến đúng sáu mốc Thuế → VPĐKĐĐ, mỗi lần một event.
-- [ ] Seller notification ở event 2; hai obligations complete và Land handoff ở event 3.
+- [ ] Status sync tiến đúng bước 1, 6, 10, 12, 13, 17, mỗi lần một event.
+- [ ] Hồ sơ Thuế mở ở event 3; Seller notification ở event 4; hai obligations complete ở event 5.
 - [ ] Buyer notification ở event 6; không acknowledgement hoặc Closing Record.
 - [ ] `Lịch sử BĐS` dùng đúng một mua bán, một chuyển nhượng và một thế chấp vay; thế chấp vay chỉ liên kết hai collection đăng ký bảo đảm và khoản vay, không nhập chúng thành một record và không chứa PTID hiện tại hoặc giả làm Closing Record.
 - [ ] Năm tài khoản thấy cùng history synthetic khi đã có dossier; public landing và Buyer chưa được khai báo không có history trong projection/DOM.

@@ -178,7 +178,7 @@ test('five account projections independently allowlist operational data', () => 
     'vmls',
     TRANSACTION_357_FIXTURE,
   )
-  state = advance(state, 2)
+  state = advance(state, 4)
 
   const agent = projectV5StateForRole(state, 'agent')
   assert.equal(agent.representation.status, 'Đã xác nhận')
@@ -190,8 +190,9 @@ test('five account projections independently allowlist operational data', () => 
   assert.deepEqual(agent.notifications, [])
   assert.equal('sourceCaseId' in agent.processing.tax, false)
   assert.equal('appointmentRef' in agent.processing.tax, false)
-  assert.equal(agent.processing.externalEvents[0].label, 'Thuế đã tiếp nhận hồ sơ')
-  assert.equal(agent.processing.externalEvents[0].status, 'Chờ thông báo nghĩa vụ tài chính')
+  assert.equal(agent.processing.externalEvents[0].label, 'Bước 1: Tiếp nhận hồ sơ')
+  assert.equal(agent.processing.externalEvents[0].status, 'Đã tiếp nhận hồ sơ')
+  assert.equal(agent.processing.externalEvents[3].step, 12)
   assert.equal('id' in agent.processing.externalEvents[0], false)
   assert.equal('sequence' in agent.processing.externalEvents[0], false)
 
@@ -239,10 +240,10 @@ test('five account projections independently allowlist operational data', () => 
   assert.equal(vmls.reconciliation.status, 'matched')
   assert.equal(vmls.auditEvents.length > 0, true)
   assert.equal(vmls.integrationEvents.length > 0, true)
-  assert.equal(vmls.processing.externalEvents[0].id, 'TAX-EVT-PT-001')
+  assert.equal(vmls.processing.externalEvents[0].id, 'LAND-EVT-PT-001')
   assert.equal(vmls.processing.tax.sourceCaseId, 'THUE-HN-2026-04821')
   assert.equal(vmls.processing.tax.appointmentRef, 'GIAYHEN-THUE-HN-2026-04821')
-  assert.equal(vmls.processing.externalEvents[0].rawStatus, 'Đã tiếp nhận hồ sơ xác định nghĩa vụ tài chính')
+  assert.equal(vmls.processing.externalEvents[3].rawStatus, 'Cơ quan Thuế đã phát hành Thông báo thuế; chờ công dân thực hiện NVTC')
   assert.deepEqual(vmls.availableActions, [V5_ACTIONS.ADVANCE_EXTERNAL_PROCESSING])
 
   assert.equal(projectV5StateForRole(state, 'developer'), null)

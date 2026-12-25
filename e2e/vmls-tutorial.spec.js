@@ -167,13 +167,14 @@ test('the full nine-step journey preserves consent gates, events, history and lo
   await expect(page.getByTestId('sync-357')).toContainText('Không cần thao tác')
   await expect(page.getByTestId('app-shell')).not.toContainText('Nguồn 357')
   await expect(page.getByTestId('advance-processing')).toContainText(
-    'Đồng bộ dữ liệu từ Cơ quan Thuế',
+    'Đồng bộ đến bước 12 · Chờ thực hiện NVTC',
   )
-  await expect(page.locator('[data-guide-slot="processing-timeline"] li')).toHaveCount(0)
+  await expect(page.locator('[data-guide-slot="processing-timeline"] li.is-done')).toHaveCount(0)
 
   await stepTarget(page, 6).click()
   await expectPosition(page, 7)
-  await expect(page.locator('[data-guide-slot="processing-timeline"] li')).toHaveCount(2)
+  await expect(page.locator('[data-guide-slot="processing-timeline"] li.is-done')).toHaveCount(11)
+  await expect(page.locator('[data-guide-slot="processing-timeline"] li.is-current')).toContainText('Hồ sơ đang ở bước 12')
   await expect(page.locator('[data-guide-slot="processing-tax"]')).toContainText(
     'Cần thực hiện nghĩa vụ tài chính',
   )
@@ -184,7 +185,7 @@ test('the full nine-step journey preserves consent gates, events, history and lo
   await expect(sellerNotification).toBeDisabled()
   await expect(sellerNotification).toContainText('Có thông báo nghĩa vụ tài chính')
   await expect(sellerNotification).toContainText(
-    'Cơ quan Thuế đã phát hành thông báo nghĩa vụ tài chính cho hồ sơ giao dịch.',
+    'Cơ quan Thuế đã phát hành Thông báo thuế. Hồ sơ đang chờ công dân thực hiện nghĩa vụ tài chính.',
   )
   const sellerMessage = await sellerNotification.innerText()
   expect(sellerMessage).not.toMatch(/18[.,\s]?400|VND|₫|đồng|phải chịu|người chịu/iu)
@@ -196,7 +197,7 @@ test('the full nine-step journey preserves consent gates, events, history and lo
   )
   await page.locator('[data-tutorial-coachmark-action]').click()
   await expectPosition(page, 8)
-  await expect(page.locator('[data-guide-slot="processing-timeline"] li')).toHaveCount(6)
+  await expect(page.locator('[data-guide-slot="processing-timeline"] li.is-done')).toHaveCount(17)
 
   const buyerNotification = page.locator(
     '[data-guide-slot="role-inbox-notifications"] .v5-inbox-item.is-unread',
@@ -258,8 +259,8 @@ test('all deep links restore their independent actor snapshot and invalid querie
     if (step === 3) await expect(page.getByTestId('object-plid')).not.toContainText('Chưa cấp')
     if (step === 5) await expect(page.getByTestId('house-now-snapshot')).toBeVisible()
     if (step === 6) await expect(page.getByTestId('object-ptid')).not.toContainText('Chưa cấp')
-    if (step === 7) await expect(page.locator('[data-guide-slot="processing-timeline"] li')).toHaveCount(2)
-    if (step === 8) await expect(page.locator('[data-guide-slot="processing-timeline"] li')).toHaveCount(6)
+    if (step === 7) await expect(page.locator('[data-guide-slot="processing-timeline"] li.is-done')).toHaveCount(11)
+    if (step === 8) await expect(page.locator('[data-guide-slot="processing-timeline"] li.is-done')).toHaveCount(17)
     if (step === 9) {
       await expect(page.locator('[data-guide-slot="property-history-panel"]')).toBeVisible()
       await expect(page.locator('[data-guide-slot="property-history-tab"]')).toHaveAttribute(

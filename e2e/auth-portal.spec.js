@@ -556,9 +556,6 @@ test('BĐS ngoài Phú Thượng đi hết luồng và có trang hồ sơ riêng
   await page.goto('/#/vai-tro/agent/ho-so/CH2629609855')
   await openDeclaration(page)
   await expect(page.getByLabel('Số hợp đồng')).toHaveValue('HDCN-2026-1111-609855')
-  await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({
-    name: 'hop-dong-10501.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4'),
-  })
   await page.getByTestId('submit-transaction-declaration').click()
   await expect(page.getByTestId('object-ptid')).toContainText('PTID-HN-00101')
 

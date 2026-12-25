@@ -181,7 +181,6 @@ test('Môi giới đăng HouseNow có NPID → Người bán xác nhận và s�
   await page.goto('/#/vai-tro/agent/ho-so/CH2629696626')
   await expect(page.getByText('Chuẩn bị công chứng')).toHaveCount(0)
   await openDeclaration(page)
-  await page.getByLabel('Hợp đồng chuyển nhượng đã công chứng').setInputFiles({ name: 'hop-dong.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 fixture') })
   await page.getByTestId('submit-transaction-declaration').click()
   await expect(page.getByTestId('object-ptid')).toContainText('PTID-HN-00117')
 })

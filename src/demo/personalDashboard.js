@@ -177,7 +177,7 @@ export function newMatches(listings, data) {
   return listings.filter((listing) => matchesNeeds(listing, data.needs) && !seen.has(listing.id))
 }
 
-const PROCESSING_SOURCE_LABELS = Object.freeze({ tax: 'Cơ quan Thuế', landRegistry: 'VPĐKĐĐ' })
+const PROCESSING_SOURCE_LABELS = Object.freeze({ tax: 'Cơ quan Thuế', landRegistry: 'Cổng dịch vụ công quốc gia' })
 
 /**
  * Progress of one transaction from its own case: the received Thuế/VPĐKĐĐ events and that case's
